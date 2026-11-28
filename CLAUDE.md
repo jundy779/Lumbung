@@ -1,10 +1,12 @@
-# CLAUDE.md · Peta Teknis Lumbung v45
+# CLAUDE.md · Peta Teknis Lumbung v45.1
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
 Patokan versi: `package.json` 28.0.0, CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v45.1 (28 Nov 2026), uji otomatis**: `.github/workflows/uji.yml` (rakit: `index.html` harus sama dengan hasil build; regresi 22 skenario dibagi 4 mesin; browser via Playwright Chromium). `tests/regresi.mjs` (`npm run uji`, `--perbarui`, `--bagian k/n`, `--tanpa-sidik`, `--paralel n`) membandingkan sidik jari dengan `tests/sidik-jari.json`: **perubahan yang mengubah perilaku simulasi wajib menjalankan `--perbarui` dan menyebutnya di CHANGELOG**; perubahan tampilan tidak boleh mengubah file itu. `tests/uji-browser.mjs` (`npm run uji:browser`, env `CHROME_PATH`, `THREE_LOKAL`, `MENIT/SEED/JAM`) juga memastikan sidik jari `?selftest` sama dengan harness Node. Skenario baru `15 11 17.9`, `15 12 5.9` (ganti shift); pagi (07.00) dan sore (17.24) identik untuk seed yang sama karena keduanya jam sibuk & shift pagi.
 
 **Perubahan v45 (28 Nov 2026), performa & sisa temuan audit (simulasi tidak berubah: sidik jari 20 skenario regresi sama dengan v44.2)**:
 - e_ui (sebelum `frame`): `PERF` = batas 60 fps berjadwal (`PERF.drawn`, frame dilewati bila `now < drawn+16,67-2`; tidak berlaku saat `SIM_PAUSED`), `perfTick(rdt)` tiap 2 dtk: rata-rata > 26 ms → `perfSetPR(pr-0,25)` sampai `PERF.min` (1 desktop, 0,75 `LOWP`), lalu shadow map dibagi dua (min 1024, `sun.shadow.map` di-dispose); < 20 ms tiga kali → naik lagi sampai `PERF.base`. Abaikan frame > 0,25 dtk dan tab tersembunyi. `?hq` mematikan. Status di `window.__perf`.
@@ -491,7 +493,7 @@ node tests/headless-sim.mjs 13 7 malam
 node tests/headless-sim.mjs 13 7 cycle
 node tests/headless-sim.mjs 30 11 siang   # ketahanan
 ```
-Regresi lengkap (16 skenario, dipakai sejak v33; sejak v39 tambah 4 skenario jam makan `15 7 11.9`, `15 8 12.9`, `15 9 23.9`, `15 10 0.4`): `13 7` siang/malam/cycle/pagi/sore, `30 11 siang`, `30 12 malam`, `20 13 pagi`, `20 14 sore`, `20 21 cycle`, `15 3 siang`, `15 5 pagi`, `15 8 sore`, `15 9 malam`, `20 31 siang`, `20 42 cycle`. Semua harus LULUS sebelum push.
+Regresi lengkap: `npm run uji` (`tests/regresi.mjs`, daftar skenario ada di sana, sejak v45.1 22 skenario termasuk jam makan dan ganti shift `15 11 17.9`, `15 12 5.9`; juga jalan otomatis di GitHub Actions). Daftar asalnya (16 skenario sejak v33 + 4 jam makan sejak v39 `15 7 11.9`, `15 8 12.9`, `15 9 23.9`, `15 10 0.4`): `13 7` siang/malam/cycle/pagi/sore, `30 11 siang`, `30 12 malam`, `20 13 pagi`, `20 14 sore`, `20 21 cycle`, `15 3 siang`, `15 5 pagi`, `15 8 sore`, `15 9 malam`, `20 31 siang`, `20 42 cycle`. Semua harus LULUS sebelum push.
 
 Atau di browser: `index.html?selftest&menit=13&jam=malam&seed=7`. Untuk menyelidiki kegagalan, ulangi seed yang sama: hasilnya identik. Menambah invariant baru: tambahkan label di `SAFETY_LABELS` dan pemeriksaannya di `check()` dalam `makeSafetyChecker`.
 

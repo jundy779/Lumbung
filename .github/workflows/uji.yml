@@ -1,0 +1,68 @@
+# Uji otomatis Lumbung: jalan di setiap push dan pull request.
+# 1. rakit    : index.html di repo harus sama persis dengan hasil npm run build (jangan edit index.html langsung)
+# 2. regresi  : 22 skenario simulasi headless dibagi ke 4 mesin, pemeriksa keselamatan + sidik jari (tests/sidik-jari.json)
+# 3. browser  : Chromium sungguhan, halaman termuat tanpa error, ?selftest, sidik jari browser = Node, ?ujixss
+name: Uji Lumbung
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rakit:
+    name: Rakit index.html
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: index.html sinkron dengan src/
+        run: |
+          if ! git diff --quiet -- index.html; then
+            echo "::error file=index.html::index.html tidak sama dengan hasil npm run build. Edit di src/, jalankan npm run build, lalu commit index.html."
+            git diff --stat -- index.html
+            exit 1
+          fi
+
+  regresi:
+    name: Regresi simulasi ${{ matrix.bagian }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        bagian: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/regresi.mjs --bagian ${{ matrix.bagian }}/4
+
+  browser:
+    name: Uji browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: Pasang Playwright (khusus uji, tidak masuk package.json)
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - run: node tests/uji-browser.mjs

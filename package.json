@@ -1,12 +1,14 @@
 {
   "name": "lumbung",
-  "version": "45.0.0",
+  "version": "45.1.0",
   "private": true,
   "description": "Dashboard operasional gudang 3D · PT Fusionify Digital Store",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "start": "npx --yes serve ."
+    "start": "npx --yes serve .",
+    "uji": "node tests/regresi.mjs",
+    "uji:browser": "node tests/uji-browser.mjs"
   },
   "license": "UNLICENSED"
 }

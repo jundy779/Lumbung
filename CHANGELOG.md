@@ -1,5 +1,15 @@
 # Changelog
 
+## v45.1 · 28 Nov 2026
+- **Uji otomatis di GitHub Actions** (`.github/workflows/uji.yml`), jalan di setiap push ke `main` dan setiap pull request:
+  - **Rakit:** `index.html` di repo harus sama persis dengan hasil `npm run build`. Menangkap `index.html` yang diedit langsung atau lupa di-build.
+  - **Regresi simulasi:** 22 skenario dibagi ke 4 mesin. Lulus bila semua pemeriksa keselamatan lulus **dan** sidik jari sama dengan yang tercatat di `tests/sidik-jari.json`. Jadi perubahan yang mestinya hanya tampilan tapi ternyata mengubah perilaku simulasi langsung ketahuan.
+  - **Browser:** Chromium sungguhan memuat halaman tanpa error JavaScript, menjalankan `?selftest`, memastikan sidik jari browser sama dengan harness Node, dan menjalankan `?ujixss`.
+- **`npm run uji`** (`tests/regresi.mjs`): regresi lengkap paralel sesuai jumlah inti CPU. `--perbarui` mencatat ulang sidik jari bila perubahan perilaku memang disengaja, `--bagian 2/4` untuk membagi ke beberapa mesin, `--tanpa-sidik` untuk pemeriksa keselamatan saja.
+- **`npm run uji:browser`** (`tests/uji-browser.mjs`): uji browser yang sama dengan CI. Playwright dipasang terpisah (`npm i --no-save playwright`), tidak masuk `package.json`. `THREE_LOKAL=…` untuk menguji tanpa internet.
+- **Skenario baru: ganti shift** `15 11 17.9` dan `15 12 5.9` (melewati 18.00 dan 06.00). Ternyata skenario "pagi" (07.00) dan "sore" (17.24) selalu menghasilkan simulasi identik untuk seed yang sama: keduanya jam sibuk lalu lintas dan sama-sama shift pagi, dan durasi ujinya tidak sampai melewati 18.00. Pergantian shift dengan jam berjalan normal sebelumnya hanya teruji di mode Siklus cepat.
+- Tidak ada perubahan aplikasi.
+
 ## v45 · 28 Nov 2026
 Fokus rilis ini: membereskan sisa temuan audit dan membuat Lumbung lebih ringan, terutama di HP.
 

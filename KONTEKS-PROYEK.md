@@ -312,6 +312,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 ## 15. Status & Backlog
 
+**Selesai (v45.1):** uji otomatis GitHub Actions (`.github/workflows/uji.yml`): rakit sinkron, regresi 22 skenario + sidik jari `tests/sidik-jari.json` (`npm run uji`, `--perbarui` bila perilaku simulasi sengaja diubah), uji browser `npm run uji:browser`.
+
 **Selesai (v45):** performa (lihat §13) dan sisa temuan audit: #4 model stok disatukan (`invMove` di c_sim: palet & unit barang bergerak bersama saat muat/bongkar, restock menambah palet `ceil(unit/50)`, barang antar-gudang = baris `extra` Titipan/Retur tanpa peringatan, `newPallet` hanya memilih barang inti), #6 notifikasi tidak dirender ulang saat sama/ditekan, #7 pemanasan dipecah dengan `breathe()` (urutan langkah sama, sidik jari tetap), #9 toast memakai `simNow()`, #10 kursor satu listener, #11 kode mati dibuang, #19 angka rumus ditandai perkiraan. #8 (bawaan Tampilan Bersih) dipertahankan karena juga paling ringan.
 
 **Selesai (v42):** animasi manusia (`spr` pegas teredam kritis per sendi, `nz` derau halus, posisi & arah tampilan `v.rx/v.rz/v.rh` dihaluskan di `animPerson`, gerak khas per pose termasuk makan `eat` saat `p.lunch.phase==='eat'`) dan burung (`BIRD`, `initBirds`, `syncBirds`: merpati per gudang dengan spot tanah + tengger kanopi kantin, kabur oleh `birdThreat`; 4 kawanan kota; suara `flutter`). Hanya tampilan.

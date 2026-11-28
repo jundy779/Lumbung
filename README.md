@@ -186,7 +186,11 @@ Lumbung/
 │   └── e_ui.js        # antarmuka, panel, KPI, interaksi
 ├── assets/            # logo Lumbung (og:image, apple-touch-icon), disalin ke public/assets saat build
 ├── tests/
-│   └── headless-sim.mjs  # uji simulator tanpa browser: node tests/headless-sim.mjs 30
+│   ├── headless-sim.mjs  # uji simulator tanpa browser: node tests/headless-sim.mjs 30
+│   ├── regresi.mjs       # 22 skenario paralel + sidik jari (npm run uji)
+│   ├── sidik-jari.json   # sidik jari tercatat tiap skenario
+│   └── uji-browser.mjs   # Chromium: halaman, ?selftest, ?ujixss (npm run uji:browser)
+├── .github/workflows/uji.yml  # uji otomatis di GitHub Actions
 ├── index.html         # hasil rakitan — file yang di-deploy
 ├── build.mjs          # merakit src/ → index.html
 ├── package.json
@@ -255,6 +259,9 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 - **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 27 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, dan perpindahan truk antar-gudang). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
 - **Uji XSS:** buka `lumbung.fusionify.id/?ujixss`. Semua teks data dikotori potongan HTML berbahaya lalu semua panel dirender; lulus bila tidak ada yang berubah jadi elemen hidup. Muat ulang tanpa `?ujixss` setelahnya.
 - **Di terminal:** `node tests/headless-sim.mjs 13 7 siang` (menit, seed, jam). Keluar dengan kode 1 bila ada pemeriksaan yang gagal, jadi bisa dipakai sebelum push.
+- **Regresi lengkap:** `npm run uji` menjalankan 22 skenario sekaligus dan membandingkan sidik jarinya dengan `tests/sidik-jari.json`. Kalau perilaku simulasi memang sengaja diubah, catat ulang dengan `node tests/regresi.mjs --perbarui`.
+- **Uji browser:** `npm i --no-save playwright && npx playwright install chromium`, lalu `npm run build && npm run uji:browser`.
+- **Otomatis:** semua uji di atas jalan di GitHub Actions setiap push ke `main` dan setiap pull request (`.github/workflows/uji.yml`).
 - **Seed:** `?seed=123` membuat keputusan acak simulator bisa diulang. Seed yang sedang dipakai tampil di menu Waktu & Cuaca, lengkap dengan tombol salin tautan. Browser dan terminal menghasilkan sidik jari keadaan yang sama untuk seed, durasi, dan jam yang sama.
 
 | Pemeriksaan | Hasil |
