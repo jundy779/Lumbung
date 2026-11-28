@@ -309,11 +309,14 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 | Mobil saling kunci di persimpangan (v38→v39) | mobil depan keluar antrean (mengalah ke penyeberang), mobil di belakangnya merebut klaim | hanya kendaraan terdepan di lajurnya yang boleh mengklaim persimpangan |
 | Dua operator gudang berhadapan selamanya (sejak v29) | keduanya menganggap yang lain penghalang diam | pejalan kaki yang tertahan 1,5 dtk mengalah (ID lebih besar) dan menyingkir; selalu ada pemeriksa "tertahan > 30 dtk" untuk setiap jenis agen |
 | Warga menembus tangga stasiun (v36→v42.1) | tangga KRL ditambahkan di lapis tampilan tanpa memberi tahu rute pejalan kaki di simulasi | objek tampilan yang berdiri di jalur pejalan kaki wajib didaftarkan ke simulasi (`STATION_STAIRS` → `stairDetour`) |
+| Tangga stasiun tidak tersambung (v36→v47) | tangga & peron dibuat terpisah tanpa memeriksa ketinggian dan jejak satu sama lain | objek yang menghubungkan dua lantai diperiksa dari kedua ujung (foto dari beberapa sudut), dan pohon/lampu kota tidak boleh berdiri di jejak bangunan tampilan |
 | Uji bergantung jam dinding | pemanasan startup berjalan di jam 12 bawaan, jendela makan ikut aktif | fitur berbasis jam ditahan selama pemanasan (`LUNCH_HOLD`) |
 
 ---
 
 ## 15. Status & Backlog
+
+**Selesai (v47):** Stasiun Cibinong hidup (d_part2, hanya tampilan): concourse kaca di bawah peron (`STN.CY`/`STN.FL`, `STN.CX` = ±64), tangga utama + eskalator ke plaza utara (`ST_MAIN`), tangga samping di jejak `STATION_STAIRS` lama (`ST_SIDE`) yang kini naik ke concourse, lubang tangga di peron (`ST_OPEN`), atap polikarbonat, pintu KRL bergeser (`R.leaves`, `tr.door`), `railSvc` (KRL berhenti 00.30–04.15), plaza (parkir motor, ojek `STN.ojek`, gerobak `ST_CART`), penumpang (`stSpawn`/`stRun` antrean langkah, `stDemand` menurut jam), `stationInfo` (tooltip), `krlTitle`/`stationTexts` (sinematik & uji bahasa). buildCityView melewati pohon & lampu di jejak tangga tanpa mengubah urutan `R()`; `CITY_TREES`/`CITY_BLDG` dicatat.
 
 **Selesai (v46):** versi bahasa Inggris (ID/EN): `a_i18n.js` + `a_i18n_en.js`, tombol `#langBtn`, baris Bahasa di menu Waktu & cuaca, `?lang=`, `setLang()` menyimpan lalu memuat ulang, uji `?ujibahasa` (`runLangTest` di e_ui) masuk `tests/uji-browser.mjs`. Simulasi tidak berubah.
 

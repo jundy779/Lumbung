@@ -598,7 +598,12 @@ function cineCandidates(){
   }
   /* v36: KRL di Stasiun Cibinong (shot tetap di peron, kereta yang bergerak) */
   for(const tr of RAIL.trains||[]){ const st=tr.st; if(!st||!['melambat','berhenti','berangkat'].includes(st.ph)) continue;
-    c.push({key:'krl',score:5,pos:new THREE.Vector3(RAIL.stX+tr.dir*14,0,RAIL.z),zoom:1.05,phi:0.42,title:st.ph==='melambat'?`KRL ${tr.name} memasuki ${RAIL.stName}`:st.ph==='berhenti'?`KRL berhenti di ${RAIL.stName}`:`KRL berangkat dari ${RAIL.stName}`,sub:tr.name}); break; }
+    c.push({key:'krl',score:5,pos:new THREE.Vector3(RAIL.stX+tr.dir*14,0,RAIL.z),zoom:1.05,phi:0.42,title:krlTitle(tr,st.ph),sub:tr.name}); break; }
+  /* v47: kehidupan stasiun: pintu KRL terbuka (penumpang naik turun), plaza dari arah utara, ojek mengantar penumpang */
+  for(const tr of RAIL.trains||[]) if(tr.door>0.5){ const s=tr.dir>0?-1:1; const k=STN.PT/Math.tan(0.5), x0=stPick([-30,0,30]); c.push({key:'peron',score:5.5,pos:new THREE.Vector3(x0-Math.sin(cam.theta)*k,0,RAIL.z+s*3-Math.cos(cam.theta)*k),zoom:2.3,phi:0.5,title:`Penumpang naik turun KRL di ${RAIL.stName}`,sub:s<0?'Jalur 1 · Arah Jakarta Kota':'Jalur 2 · Arah Bogor'}); break; }
+  if(STN.on){ const out=STN.ojek.find(o=>o.st==='out'&&o.z>-80);
+    c.push({key:'plaza',score:2.4,pos:new THREE.Vector3(8,0,-53),zoom:1.7,phi:0.6,theta:-2.36,title:`Plaza ${RAIL.stName}`,sub:'Ojek pangkalan, gerobak jajanan & parkir motor'});
+    if(out) c.push({key:'ojek',score:3.5,rec:{pos:{get x(){ return out.x; },get z(){ return out.z; }}},zoom:2.4,phi:0.5,theta:-2.36,title:'Ojek pangkalan mengantar penumpang',sub:`Plaza ${RAIL.stName}`}); }
   c.push({key:'jx',score:1.6,pos:new THREE.Vector3(250,0,-38),zoom:1.25,phi:0.55,title:'Persimpangan Jl. Raya',sub:'Lampu lalu lintas & antrean kendaraan'});
   c.push({key:'wide',score:1.3,pos:new THREE.Vector3(40,0,60),zoom:0.42,phi:0.88,title:'Kawasan Gudang Lumbung',sub:`5 site · ${[...Store.tables.trucks.values()].filter(t=>t.state!=='away').length} truk aktif`});
   return c.filter(x=>x.key!==cine.last);
@@ -672,7 +677,7 @@ function stepCine(dt){
   if(sh.t>sh.dur||!shotValid(sh)){ pickShot(); return; }
   const goal=shotTarget(sh), dist=glide(goal,()=>0.85,dt), zg=dist>60?Math.min(sh.zoom,clamp(0.95-dist/600,0.5,0.8)):sh.zoom;
   cam.zoom+=(zg-cam.zoom)*(1-Math.exp(-dt*0.55)); cam.zoomGoal=cam.zoom;
-  cam.phi+=(sh.phi-cam.phi)*(1-Math.exp(-dt*0.6)); cam.theta+=sh.orbit*dt; cam.thetaGoal=cam.theta;
+  cam.phi+=(sh.phi-cam.phi)*(1-Math.exp(-dt*0.6)); if(sh.theta!=null) cam.theta+=angDiff(cam.theta,sh.theta+sh.orbit*sh.t)*(1-Math.exp(-dt*0.5)); else cam.theta+=sh.orbit*dt; cam.thetaGoal=cam.theta;
 }
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>canvas.addEventListener(ev,()=>canvas.classList.remove('grabbing')));
 const tipEl=$('#hoverTip'); let tipT=0;
@@ -695,9 +700,14 @@ function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0
   if(hz!=null) return [ROAD_NAMES_H[hz],CAR_H.includes(hz)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang'];
   if(vx!=null){ if(z<(GRID.z0-0.5)*PZ-ROAD/2&&z>ZHW) return ['Jalan akses tol',`${ROAD_NAMES_V[vx]} · menuju Jl. Lingkar Utara`]; return [ROAD_NAMES_V[vx],CAR_V.includes(vx)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang']; }
   return null; }
+/* v47: tooltip Stasiun Cibinong (peron layang dicek di bidang lantai peron, plaza & concourse di tanah) */
+const stPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0), _stp=new THREE.Vector3();
+function stationAt(cx,cy){ if(!STN.on) return null; setNDC(cx,cy); stPlane.constant=-STN.PT;
+  if(ray.ray.intersectPlane(stPlane,_stp)&&Math.abs(_stp.x)<84&&Math.abs(_stp.z-RAIL.z)<8) return stationInfo(_stp.x,_stp.z);
+  const g=groundAt(cx,cy); return g?stationInfo(g.x,g.z):null; }
 canvas.addEventListener('pointermove',ev=>{ if(ptrs.size||cine.on||ev.pointerType==='touch'){ tipEl.classList.remove('show'); canvas.classList.remove('hover'); return; }
   const now=performance.now(); if(now-tipT<70) return; tipT=now;
-  let info=null, road=false; try{ info=hoverInfo(recordAt(ev.clientX,ev.clientY)); if(!info&&cam.zoom<2.4){ const gp=groundAt(ev.clientX,ev.clientY); if(gp){ info=roadInfo(gp.x,gp.z); road=!!info; } } }catch(_){}
+  let info=null, road=false; try{ info=hoverInfo(recordAt(ev.clientX,ev.clientY)); if(!info&&cam.zoom<2.4){ info=stationAt(ev.clientX,ev.clientY); if(!info){ const gp=groundAt(ev.clientX,ev.clientY); if(gp) info=roadInfo(gp.x,gp.z); } road=!!info; } }catch(_){}
   if(info){ tipEl.classList.remove('flip'); tipEl.style.right='auto'; tipEl.firstChild.textContent=info[0]; tipEl.lastChild.textContent=info[1]; tipEl.style.left=ev.clientX+'px'; tipEl.style.top=ev.clientY+'px'; tipEl.classList.add('show'); canvas.classList.toggle('hover',!road); }
   else { tipEl.classList.remove('show'); canvas.classList.remove('hover'); } });
 canvas.addEventListener('pointerleave',()=>{ tipEl.classList.remove('show'); canvas.classList.remove('hover'); });
@@ -806,7 +816,7 @@ await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'M
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has('debug')) window.__L={renderer,scene,camera,View,Store}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
+if(QS.has('debug')) window.__L={renderer,scene,camera,View,Store,cam,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 { let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
 syncView(0,performance.now());
@@ -1211,7 +1221,7 @@ async function runLangTest(){
     q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
     for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });
@@ -1219,6 +1229,8 @@ async function runLangTest(){
   for(let k=0;k<total;k++){ tickClock(dt); for(const st of SITES()) simSite(st,dt); for(const st of stores()) simStore(st,dt); simCity(dt);
     if(k%300===0){ syncView(dt,performance.now()); for(const tb of ['trucks','forklifts','people']) for(const r of all(tb)){ select(r,false); renderDetail(); renderTrack(); } select(null);
       for(let i=0;i<SITES().length;i++){ switchSite(i); renderDetail(); for(const tb of ['dock','fork','truck']){ tab=tb; renderOps(); } } notifTab='events'; renderNotif(); notifTab='alerts'; renderNotif();
+      /* teks sinematik: shot biasa + bingkai cerita tiap truk aktif (dulu hanya teruji bila kebetulan terpilih) */
+      for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } for(const t of all('trucks')) if(t.state!=='away') for(const kind of ['arrive','x']) try{ const F=storyFrame({story:true,rec:t,kind,t:0,dock:0,orbit:0},0); if(F){ T(F.title); if(F.cap) T(F.cap); } }catch(_){}
       for(const a of openAlerts()) for(const x of a.actions) if(x.id!=='ack'&&!/focus|look/.test(x.id)) try{ const r=runAlert(a.id,x.id); if(r&&r.msg) showToast(r.msg); }catch(_){}
       await new Promise(r=>setTimeout(r,0)); } }
   await pass('akhir');

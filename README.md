@@ -6,7 +6,7 @@
 
 <img src="assets/lumbung-logo.png" width="96" alt="Logo Lumbung">
 
-**Lumbung v46** · oleh PT Fusionify Digital Store
+**Lumbung v47** · oleh PT Fusionify Digital Store
 
 <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=2600&pause=900&color=2E5BFF&center=true&vCenter=true&width=760&lines=Lima+gudang+dalam+satu+tampilan+3D;Truk%2C+forklift%2C+dan+pekerja+bergerak+real-time;Arahkan+pengiriman+langsung+dari+peta;Siang%2C+malam%2C+hujan%2C+badai+%E2%80%94+semua+tersimulasi" alt="Animasi manfaat Lumbung">
 
@@ -63,6 +63,9 @@ Tema terang, gelap, atau ikuti sistem (menu Waktu & cuaca atau tombol bulan di k
 
 ### 🌐 Bahasa Indonesia & English
 Seluruh antarmuka tersedia dalam dua bahasa: panel, tabel, peringatan, log kejadian, tur, pencarian, sampai tulisan di peta 3D (papan nama, marka, gantry tol). Ganti lewat tombol **EN/ID** di kontrol peta atau menu Waktu & cuaca, atau buka `?lang=en`. Pilihan disimpan di browser. Angka ikut format bahasanya (1.303 jadi 1,303) dan ID data seperti TRK-3104 tetap apa adanya.
+
+### 🚆 Stasiun Cibinong yang Hidup
+Stasiun KRL layang bergaya stasiun MRT di atas jalan: concourse kaca di bawah peron, tangga + eskalator ke plaza utara, dan dua tangga samping ke trotoar. Penumpang datang dari gedung kantor, parkiran motor, atau diantar ojek, naik eskalator, menunggu di samping tanda pintu, lalu naik saat pintu KRL bergeser terbuka. Yang turun keluar lewat tangga peron ke ojek pangkalan, gerobak kopi dan gorengan, parkiran, atau kantor. Petugas peron memberi isyarat sebelum kereta berangkat. Ramainya mengikuti jam (sibuk pagi ke arah Jakarta, sibuk sore dari Jakarta), dan KRL berhenti beroperasi pukul 00.30 sampai 04.15. Arahkan kursor ke stasiun untuk melihat kereta berikutnya.
 
 ### 🛣️ Kota, Jalan Raya & Tol
 Grid jalan kota dengan lampu lalu lintas, zebra cross, dan garis stop di lajur kiri; Jalan Lingkar; serta **Tol Jagorawi** 4 lajur dengan median beton, guardrail, dan gantry hijau.
@@ -336,6 +339,7 @@ Sejak v45:
 - [x] Gaya peta realistis: tekstur permukaan, cahaya filmis, sawah & kampung, efek hujan · v44
 - [x] Lebih ringan (batas 60 fps, kualitas menyesuaikan perangkat) & model stok palet-unit disatukan · v45
 - [x] Versi bahasa Inggris (ID/EN) · v46
+- [x] Stasiun KRL hidup: concourse, eskalator, penumpang naik turun, ojek & pedagang · v47
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

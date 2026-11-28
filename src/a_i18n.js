@@ -58,9 +58,13 @@ function i18nTemplate(s){
   return {key:out,toks,kinds}; }
 /* terjemahkan satu teks; mengembalikan teks asli bila tidak ada padanan.
    Urutan: cocok persis → cocok pola (token) → dipecah per bagian " · " / " → " lalu tiap bagian dicari lagi. */
+/* v47: keluaran Inggris yang sudah jadi (teks maupun pola {n}) tidak diterjemahkan ulang. Dulu setelah cache I18N.made dikosongkan,
+   teks Inggris yang diproses ulang tercatat sebagai "belum diterjemahkan" */
+let I18N_OUT=null; const i18nOut=()=>I18N_OUT||(I18N_OUT=new Set([...Object.values(I18N_EN),...Object.values(I18N_NAMES)]));
 function trCore(core,miss){
-  let out=I18N_EN[core]??I18N_NAMES[core]; if(out!=null) return out;
+  let out=I18N_EN[core]??I18N_NAMES[core]; if(out!=null) return out; if(i18nOut().has(core)) return core;
   const {key,toks,kinds}=i18nTemplate(core), fill=t=>t.replace(/\{(\d+)\}/g,(_,i)=>i18nTokOut(toks[+i],kinds[+i]));
+  if(I18N_EN[key]==null&&i18nOut().has(key)) return core;
   if(!/\p{L}/u.test(key.replace(/\{\d+\}/g,''))) return fill(key);
   if(I18N_EN[key]!=null) return fill(I18N_EN[key]);
   const parts=core.split(/( · | → |, |: )/);
@@ -74,7 +78,7 @@ function trText(s){
     const {key,toks,kinds}=i18nTemplate(s), r=key.replace(/\{(\d+)\}/g,(_,i)=>i18nTokOut(toks[+i],kinds[+i])); I18N.made.add(r); return r; }
   const m=s.match(/^([\s·→]*)([\s\S]*?)([\s·→]*)$/), core=m[2];
   let out=trCore(core,true); if(out==null) return s; out=i18nOne(out);
-  const r=m[1]+out+m[3]; if(I18N.made.size>6000) I18N.made.clear(); I18N.made.add(r); return r; }
+  const r=m[1]+out+m[3]; if(I18N.made.size>20000) I18N.made.clear(); I18N.made.add(r); return r; }
 const T=trText;   /* untuk teks kanvas, judul dokumen, dan string yang tidak lewat DOM */
 function trNode(n){
   if(n.nodeType===3){ const p=n.parentNode; if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE'||(p.closest&&p.closest('[data-noi18n]'))) return; const t=trText(n.data); if(t!==n.data) n.data=t; return; }

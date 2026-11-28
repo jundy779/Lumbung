@@ -475,6 +475,8 @@ const ROAD_NAMES_V={'-250':'Jl. Sukahati','-150':'Jl. Cikaret','-50':'Jl. Pemda'
 /* v44: warna fasad gedung kota di gaya realistis, dipilih dari posisi (bukan RAND/R) supaya tata letak kota sama di kedua gaya */
 const FACADES=[0xE8E3D9,0xD9CEBC,0xCBC8C2,0xE3D7C7,0xC4CACF,0xEDE9E1,0xD3C2AE];
 const FACADE=(x,z)=>FACADES[Math.abs(Math.floor(x*7.13+z*3.71))%FACADES.length];
+/* v47: posisi pohon & gedung kota dicatat supaya plaza stasiun (d_part2) tidak menabraknya. Hanya mencatat, urutan R() tidak berubah */
+const CITY_TREES=[], CITY_BLDG=[];
 function buildCityView(){
   const g=new THREE.Group(); scene.add(g);
   const R=rng(4242);
@@ -496,12 +498,15 @@ function buildCityView(){
   }
   for(const x of vx) for(const z of hz) for(const s of [-1,1]) for(let k=-3.6;k<=3.6;k+=0.9){ L.box(0.5,0.01,2.4,0,W,x+k,0.046,z+s*(ROAD/2+1.6)); L.box(2.4,0.01,0.5,0,W,x+s*(ROAD/2+1.6),0.046,z+k); }
   const plates=new Parts(), city=new Parts(), bldg=new Parts(), glass=new Parts(), trees=new Parts(), BB=new BlobBatch();
-  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1);
+  /* v47: jejak tangga samping Stasiun Cibinong (STATION_STAIRS + ruang bebas) dulu tertembus pohon & tiang lampu trotoar.
+     Pohon di sana tidak digambar, tetapi R() tetap dipanggil sama banyak supaya tata letak kota lainnya tidak bergeser */
+  const inStation=(x,z)=>(z>-45.9&&z<-42.3&&x>-84.8&&x<-57.2)||(z>-33.7&&z<-30.1&&x>57.2&&x<84.8);
+  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } CITY_TREES.push([x,z,s]);
     if(LOOK.real){ if(kind===0) R(); realTree(trees,x,z,s,kind); BB.add(s*2.4,s*2.4,x,z,0.1); return; }
     if(kind===0){ trees.add(gCyl(0.11,1.0,6),0xB58B63,x,0.58,z); trees.add(gSph(1,10),R()<.5?0x6BC48C:0x5AB47C,x,1.03+s*1.05,z,0,s,s*1.25,s); }
     else { trees.add(gCyl(0.1,0.8,6),0xA97E58,x,0.5,z); for(let k=0;k<3;k++) trees.add(gCone(s*(1.0-k*0.24),s*1.1,9),k%2?0x4FA872:0x5DB57E,x,0.9+s*(0.5+k*0.62),z); }
     BB.add(s*2.4,s*2.4,x,z,0.1); };
-  const lamp=(x,z,ry)=>{ View.lampPts.push([x+Math.sin(ry)*1.0,4.5,z+Math.cos(ry)*1.0]); city.add(gCyl(0.07,4.6,6),0x9AA3BA,x,2.38,z); city.add(gR(0.08,0.08,1.1,0),0x9AA3BA,x+Math.sin(ry)*0.5,4.62,z+Math.cos(ry)*0.5,ry); city.add(gR(0.32,0.12,0.5,0),0xEEF1F8,x+Math.sin(ry)*1.0,4.58,z+Math.cos(ry)*1.0,ry); };
+  const lamp=(x,z,ry)=>{ if(inStation(x,z)) return; View.lampPts.push([x+Math.sin(ry)*1.0,4.5,z+Math.cos(ry)*1.0]); city.add(gCyl(0.07,4.6,6),0x9AA3BA,x,2.38,z); city.add(gR(0.08,0.08,1.1,0),0x9AA3BA,x+Math.sin(ry)*0.5,4.62,z+Math.cos(ry)*0.5,ry); city.add(gR(0.32,0.12,0.5,0),0xEEF1F8,x+Math.sin(ry)*1.0,4.58,z+Math.cos(ry)*1.0,ry); };
   const bench=(x,z,ry)=>{ city.add(gR(1.5,0.08,0.45,0.03),0xB58B63,x,0.55,z,ry); city.add(gR(1.5,0.4,0.07,0.03),0xB58B63,x-Math.sin(ry)*0.2,0.8,z-Math.cos(ry)*0.2,ry); for(const s of [-0.6,0.6]) city.add(gR(0.07,0.45,0.4,0.02),0x5B6378,x+Math.cos(ry)*s,0.32,z-Math.sin(ry)*s,ry); };
   const busStop=(x,z,ry)=>{ city.add(gR(3.2,0.08,1.4,0.04),0x2E5BFF,x,2.6,z,ry); for(const s of [-1.4,1.4]) city.add(gR(0.08,2.5,0.08,0.03),0x9AA3BA,x+Math.cos(ry)*s,1.35,z-Math.sin(ry)*s,ry); city.add(gR(3.0,1.6,0.05,0.02),0xCFE0FF,x-Math.sin(ry)*0.6,1.5,z-Math.cos(ry)*0.6,ry); bench(x,z-0,ry); };
   const roofStuff=(x,z,top,w,d)=>{ if(R()<0.6){ city.add(gCyl(0.9,1.4,16),0xF4F6FB,x-w*0.25,top+1.2,z-d*0.2); for(const a of [-0.5,0.5]) for(const b of [-0.5,0.5]) city.add(gR(0.08,0.6,0.08,0.02),0x9AA3BA,x-w*0.25+a,top+0.3,z-d*0.2+b); }
@@ -521,14 +526,14 @@ function buildCityView(){
     if(kind===0){
       const n=2+Math.floor(R()*2);
       for(let i=0;i<n;i++){ const w=14+R()*8, d=12+R()*6, h=8+Math.floor(R()*4)*3.2, x=cx-ix+8+w/2+i*(w+8), z=cz-6+R()*6; if(x+w/2>cx+ix-2) break;
-        const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
+        CITY_BLDG.push([x,z,w,d]); const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
         city.box(w+0.3,0.3,d+0.3,0.08,LK(0xF2F4FA,0x8D9097),x,h+0.23,z); city.box(w*0.5,0.5,0.6,0.1,LK(0x3463F2,0x41546E),x,1.8,z+d/2+0.3); roofStuff(x,z,h+0.38,w,d);
         BB.add(w+5,d+5,x,z,0.1,true); }
       for(let i=0;i<8;i++) addCar(city,pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B],R),cx-ix+6+i*3.1,cz+iz-5,0);
       for(let i=0;i<=8;i++) city.box(0.08,0.01,4.8,0,0xFFFFFF,cx-ix+4.45+i*3.1,0.1,cz+iz-5);
     } else if(kind===1){
       for(let i=0;i<3;i++){ const w=10, d=26+R()*6, h=12+Math.floor(R()*4)*3.2, x=cx-ix+8+i*16, z=cz;
-        bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
+        CITY_BLDG.push([x,z,w,d]); bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
         city.box(w+0.4,0.35,d+0.4,0.1,LK(0x3463F2,0x7E8189),x,h+0.25,z); roofStuff(x,z,h+0.42,w,d); BB.add(w+6,d+6,x,z,0.1,true); }
       for(let i=0;i<6;i++) tree(cx+ix-8-R()*12,cz-iz+6+R()*(iz*2-12),0.8+R()*0.4);
     } else if(kind===2){

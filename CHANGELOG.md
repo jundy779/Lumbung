@@ -1,5 +1,34 @@
 # Changelog
 
+## v47 · 28 Nov 2026
+Fokus rilis ini: Stasiun Cibinong yang dulu terasa ditinggalkan kini hidup seperti stasiun sungguhan.
+
+**Bug yang diperbaiki**
+- **Tangga stasiun tidak tersambung ke mana pun.** Tangga di x 62..82 naik ke bawah dek, padahal peron membentang sampai x ±82, jadi tidak ada jalan dari trotoar ke peron. Sekarang tangga samping naik ke bordes lalu masuk concourse, dengan jejak yang sama persis (rute warga di simulasi tidak berubah).
+- **Pohon dan tiang lampu menembus tangga.** Dua pohon dan empat lampu trotoar berdiri di jejak tangga. Sekarang tidak digambar di sana, tanpa menggeser tata letak kota lainnya.
+- **Kereta yang berhenti tertutup atap peron.** Dari kamera bawaan, KRL di stasiun nyaris tidak kelihatan. Atap peron kini panel polikarbonat tembus pandang di atas peron saja.
+- **Papan nama bertumpuk.** "Stasiun Cibinong" menabrak tulisan "KRL · Commuter". Ukuran huruf kini menyesuaikan lebar teks.
+- **Tiang listrik aliran atas hilang di dalam stasiun**, sehingga kabel melayang. Tiangnya kini berdiri di antara dua jalur.
+- Lapis terjemahan (v46): setelah cache teks penuh, teks yang sudah berbahasa Inggris diproses ulang dan tercatat "belum diterjemahkan". Keluaran Inggris kini dikenali dan dilewati.
+
+**Stasiun baru**
+- Concourse berdinding kaca di bawah peron, membentang di atas jalan (jendelanya menyala hangat saat malam), tangga + eskalator ke plaza utara, lubang tangga di tiap peron dengan pagar kaca dan papan "Pintu Keluar".
+- Peron: jalur pemandu kuning, bangku menghadap rel, tempat sampah, papan "Jalur 1 · Arah Jakarta Kota" dan "Jalur 2 · Arah Bogor", lampu atap.
+- Plaza utara: gapura dan mesin tiket, parkir motor beratap dengan juru parkir, pangkalan ojek, tiga gerobak (kopi, gorengan, nasi uduk) di bawah pohon peneduh, lampu plaza.
+
+**Kehidupan**
+- Pintu KRL bergeser terbuka di sisi peron, berhenti 30 detik. KRL tidak beroperasi pukul 00.30 sampai 04.15 (diputuskan per putaran, jadi kereta tidak hilang di tengah jalan).
+- Penumpang datang dari gedung, parkiran, ujung plaza, atau diantar ojek, naik eskalator, muncul dari tangga peron, menunggu di samping tanda pintu (sebagian duduk, main HP, melihat sekeliling), lalu naik saat pintu terbuka. Penumpang yang turun keluar lewat tangga peron dan tangga utama atau samping, lalu menuju ojek, gerobak, parkiran, atau kantor.
+- Petugas peron mondar-mandir dan memberi isyarat sebelum kereta berangkat. Ojek mengantar penumpang keluar plaza lalu kembali, kadang membawa penumpang baru.
+- Kepadatan mengikuti jam: sibuk pagi ke arah Jakarta, sibuk sore dari Jakarta, sepi larut malam.
+- Tooltip stasiun: kereta berikutnya per jalur dan jumlah penumpang di peron. Tiga shot sinematik baru (penumpang naik turun, plaza, ojek); shot kini bisa memilih sudut putar kamera.
+- Hemat performa: figur di luar layar tidak dihitung dan saat kamera jauh animasinya diperbarui selang-seling. Biaya JavaScript per frame di profil HP sama dengan v46 (Chrome headless, dalam batas derau).
+
+**Uji**
+- `?ujibahasa` kini juga memeriksa semua teks stasiun, semua judul sinematik, dan bingkai cerita tiap truk. Uji yang lebih lengkap ini menemukan puluhan teks lama (judul sinematik, bingkai cerita, alasan batal antar-gudang, teks jam makan) yang belum diterjemahkan karena dulu hanya muncul bila kebetulan terpilih. Semuanya sudah diterjemahkan, dan tiga putaran uji berturut-turut bersih.
+- Semua kehidupan stasiun ada di lapis tampilan (tidak menulis Store), jadi 22 skenario regresi sidik jarinya sama dengan v46.
+
+
 ## v46 · 28 Nov 2026
 - **Versi bahasa Inggris.** Seluruh Lumbung kini bisa dipakai dalam English: bar atas, panel gudang/truk/forklift/dock/pekerja/toko/palet, kartu pelacakan, tabel data, peringatan dan aksinya, log kejadian, toast, menu Waktu & cuaca, tur perkenalan, pencarian, mode foto, sinematik, grafik KPI dan analitik dock, sampai tulisan di peta 3D (papan nama gedung, AREA TUNGGU, gantry tol, marka jalur truk).
 - Cara ganti: tombol **EN/ID** di kontrol peta, baris **Bahasa · Language** di menu Waktu & cuaca, atau `?lang=en` / `?lang=id` di URL. Pilihan disimpan di browser (`lumbung.lang`), dan ganti bahasa memuat ulang halaman supaya teks di peta 3D ikut berganti.
