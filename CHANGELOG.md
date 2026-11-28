@@ -28,6 +28,7 @@ Fokus rilis ini: isi gudang. Sekarang Lumbung memperlihatkan siklus kerja gudang
 - **Pejalan kaki yang memberi jalan memotong halaman.** Setelah menyingkir, jalurnya dihitung ulang dari titik pertama rute, sehingga satpam bisa berbalik melintasi halaman dan menyerempet forklift di stasiun pengisian, dan petugas QC bisa menyerempet truk parkir. Sekarang titik yang sudah dilewati dibuang dulu, dan arah menyingkir dipilih ke sisi yang jauh dari truk/forklift. Bug ini ada sejak v39.
 - **Sopir mengejar truk yang berangkat.** Sopir yang memutari truk diam lalu truk itu mulai berjalan, dulu terus menempel di depan truk > 20 detik. Sekarang jalan memutarnya dibatalkan dan sopir menyingkir ke samping.
 - **Pekerja kembali dari kantin memotong jalan.** Bila urutan istirahat makan terpotong (misalnya oleh ganti shift), pekerja dulu kembali lewat titik awal rute kantin. Sekarang ia melanjutkan dari titik rute pulang yang paling dekat.
+- Status truk di panel dock (misalnya "TRK-… · docking", "membongkar") sekarang ikut diterjemahkan dalam versi Inggris.
 
 ## v47.1 · 28 Nov 2026
 Sorot lampu depan kendaraan dibuat seperti di dunia nyata (hanya tampilan, sidik jari 22 skenario regresi sama dengan v47).
