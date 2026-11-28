@@ -1,10 +1,18 @@
-# CLAUDE.md · Peta Teknis Lumbung v45.1
+# CLAUDE.md · Peta Teknis Lumbung v46
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 28.0.0, CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 46.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v46 (28 Nov 2026), bahasa Inggris (hanya tampilan, sidik jari 22 skenario regresi sama dengan v45.1)**:
+- build.mjs: urutan rakit `shell.html, a_core.js, a_i18n.js, a_i18n_en.js, b_layout.js, c_sim.js, d_part1.js, d_part2.js, e_ui.js`.
+- a_i18n.js: `LANG` (`?lang=` > `localStorage['lumbung.lang']` > `id`), `EN`, `I18N` (cache `made`, `miss`), `I18N_ATTR=['title','aria-label','placeholder','alt','data-tip']`. `i18nNames()` membangun regex nama data (kota, pelanggan, sopir, pekerja, carrier, `SITE_CONFIG`, `STORE_CONFIG`, nama jalan, record Store). `I18N_TOK` menukar ID (`TRK-3104`, `BGR-01-B2`), kode lot/slot, plat, jam, bulan, dan angka dengan `{n}`; `i18nTemplate` → kunci; `trCore` mencari persis → templat → dipecah di ` · `, ` → `, `, `, `: `. `trText(s)` (= `T`) juga mengubah format angka (1.303 → 1,303) dan `i18nOne` ("1 trucks" → "1 truck"). `i18nStart()` memasang `html lang="en"`, menerjemahkan body, lalu MutationObserver (childList, characterData, atribut di `I18N_ATTR`). Elemen `[data-noi18n]` dilewati (JSON data mentah, pilihan bahasa, hasil pencarian yang sudah diterjemahkan sendiri). `setLang(l)` menyimpan lalu memuat ulang tanpa `?lang`.
+- a_i18n_en.js: `I18N_NAMES` (jenis & nama gudang/toko, barang, kota) dan `I18N_EN` (±650 entri, dikelompokkan per bagian UI), diakhiri `i18nStart()`. **Teks UI baru wajib ditambahkan di sini**, kalau tidak `?ujibahasa` di CI gagal.
+- d_part1/d_part2: semua `fillText` kanvas dibungkus `T()` (papan nama, AREA TUNGGU, gantry tol, JALUR TRUK, slogan trailer).
+- e_ui: `#langBtn` (shell.html, sebelum `#themeBtn`), baris `[data-lang]` di menu Waktu & cuaca, `searchIndex`/`renderResults` memakai `T()`, `<pre data-noi18n>` untuk data mentah. `runLangTest()` (`?ujibahasa&menit=n`): menjelajah semua gudang & entitas, data mentah, tabel, menu, notifikasi, pencarian, tur, foto, sinematik, enam cuaca (`alertsTick(5)`), semua mode jam, lalu n menit siklus cepat dengan aksi peringatan; hasil `window.__ujibahasa={pass,lang,miss,views,galat}`. Tur otomatis tidak jalan saat `ujibahasa`. Perbaikan `drawLabels`: dock toko mencari site di `stores` juga.
+- tests/uji-browser.mjs: uji ke-5 `?lang=en&ujibahasa` (env `MENIT_BAHASA`, bawaan 3).
 
 **Perubahan v45.1 (28 Nov 2026), uji otomatis**: `.github/workflows/uji.yml` (rakit: `index.html` harus sama dengan hasil build; regresi 22 skenario dibagi 4 mesin; browser via Playwright Chromium). `tests/regresi.mjs` (`npm run uji`, `--perbarui`, `--bagian k/n`, `--tanpa-sidik`, `--paralel n`) membandingkan sidik jari dengan `tests/sidik-jari.json`: **perubahan yang mengubah perilaku simulasi wajib menjalankan `--perbarui` dan menyebutnya di CHANGELOG**; perubahan tampilan tidak boleh mengubah file itu. `tests/uji-browser.mjs` (`npm run uji:browser`, env `CHROME_PATH`, `THREE_LOKAL`, `MENIT/SEED/JAM`) juga memastikan sidik jari `?selftest` sama dengan harness Node. Skenario baru `15 11 17.9`, `15 12 5.9` (ganti shift); pagi (07.00) dan sore (17.24) identik untuk seed yang sama karena keduanya jam sibuk & shift pagi.
 

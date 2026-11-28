@@ -175,7 +175,7 @@ function buildSiteView(s){
     LN.box(0.14,0.012,2.9,0,0xFFFFFF,G.armX-0.55,0.1,yZ);
     const ax0=G.armX+1.2, ax1=s.bays[0].x-3.0; if(ax1>ax0+4){ rectLine(LN,(ax0+ax1)/2,yZ,ax1-ax0,3.1,0.1,0xF0B43C);
       for(let x=ax0+0.6;x<ax1-0.4;x+=1.6) LN.box(0.7,0.012,0.12,0,0xF0B43C,x+0.35,0.1,yZ-1.95);
-      const tex=canvasTex(512,80,(x,w,h)=>{ x.fillStyle='rgba(183,110,0,.92)'; x.font='800 46px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('AREA TUNGGU',w/2,h/2+2); });
+      const tex=canvasTex(512,80,(x,w,h)=>{ x.fillStyle='rgba(183,110,0,.92)'; x.font='800 46px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(T('AREA TUNGGU'),w/2,h/2+2); });
       decal(g,tex,Math.min(5.2,ax1-ax0-1),0.8,(ax0+ax1)/2,0.11,yZ+0.95,0,-Math.PI/2); } }
   /* Pos Sopir + jalur pejalan kaki */
   if(s.lounge){ const L=s.lounge, LX=L.x, LZ=L.z, WD=0x9C6B3E;
@@ -902,7 +902,7 @@ function animDust(dt,now,m){
     D.S.update(D.n); }
 }
 /* ---------- toko & mal (dibangun dari record store) ---------- */
-function storeSign(text,bg){ return canvasTex(1024,160,(x,w,h)=>{ x.fillStyle=bg; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 96px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text.toUpperCase(),w/2,h/2+4); }); }
+function storeSign(text,bg){ return canvasTex(1024,160,(x,w,h)=>{ x.fillStyle=bg; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 96px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(T(text).toUpperCase(),w/2,h/2+4); }); }
 function buildStoreView(s){
   const g=new THREE.Group(); g.position.set(s.ox,0,s.oz); scene.add(g); View.sites.set(s.id,{g});
   const W=s.W,D=s.D,H=s.H,fz=s.fz, mall=s.type==='Mal', acc=C(s.color).getHex(), R=rng(strHash(s.id));
@@ -971,7 +971,7 @@ function trainAt(t){ const R=RAIL, S=railSchedule(); let u=((t%S.P)+S.P)%S.P;
   if(u<S.td) return {s:S.L0+0.5*R.acc*u*u,v:R.acc*u,ph:'berangkat',dep:u}; u-=S.td;
   if(u<S.cruise) return {s:S.L0+S.D+R.v*u,v:R.v,ph:'jalan'}; return {s:2*S.L0+400,v:0,ph:'luar'}; }
 function railTex(text){ return canvasTex(512,64,(x,w,h)=>{ x.fillStyle='#1B2A6B'; x.fillRect(0,0,w,h); x.fillStyle='#F2B53A'; x.fillRect(0,h-6,w,6);
-  x.fillStyle='#fff'; x.font='700 34px "Plus Jakarta Sans",system-ui,sans-serif'; x.textBaseline='middle'; x.fillText(text,22,h/2-2); x.textAlign='right'; x.font='600 24px system-ui'; x.fillStyle='#BFD0FF'; x.fillText('KRL · Commuter',w-20,h/2-2); }); }
+  x.fillStyle='#fff'; x.font='700 34px "Plus Jakarta Sans",system-ui,sans-serif'; x.textBaseline='middle'; x.fillText(T(text),22,h/2-2); x.textAlign='right'; x.font='600 24px system-ui'; x.fillStyle='#BFD0FF'; x.fillText('KRL · Commuter',w-20,h/2-2); }); }
 function buildRailView(){
   const R=RAIL, Z=R.z, Y=R.y, g=new THREE.Group(); scene.add(g); const P=new Parts(), TOP=Y+0.45;
   const vx=[]; for(let k=GRID.x0;k<=GRID.x1+1;k++) vx.push((k-0.5)*PX);

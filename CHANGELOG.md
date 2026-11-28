@@ -1,5 +1,15 @@
 # Changelog
 
+## v46 · 28 Nov 2026
+- **Versi bahasa Inggris.** Seluruh Lumbung kini bisa dipakai dalam English: bar atas, panel gudang/truk/forklift/dock/pekerja/toko/palet, kartu pelacakan, tabel data, peringatan dan aksinya, log kejadian, toast, menu Waktu & cuaca, tur perkenalan, pencarian, mode foto, sinematik, grafik KPI dan analitik dock, sampai tulisan di peta 3D (papan nama gedung, AREA TUNGGU, gantry tol, marka jalur truk).
+- Cara ganti: tombol **EN/ID** di kontrol peta, baris **Bahasa · Language** di menu Waktu & cuaca, atau `?lang=en` / `?lang=id` di URL. Pilihan disimpan di browser (`lumbung.lang`), dan ganti bahasa memuat ulang halaman supaya teks di peta 3D ikut berganti.
+- Angka mengikuti bahasa (1.303 → 1,303; 97,1% → 97.1%; 12.30 → 12:30). ID data (TRK-3104, BGR-01-B2, plat nomor, kode lot) tidak diterjemahkan, nama gudang punya padanan Inggris (mis. Gudang Dingin Cileungsi → Cileungsi Cold Store), nama orang dan kota tetap.
+- Cara kerjanya: teks Indonesia tetap sumber utama. Lapis terjemahan (`src/a_i18n.js`) mengamati perubahan halaman dan menerjemahkan teks serta atribut (`title`, `aria-label`, `placeholder`, `data-tip`) lewat kamus `src/a_i18n_en.js` (±650 entri). Angka, jam, dan ID diganti token dulu, jadi satu entri seperti `{0} palet disiapkan` berlaku untuk semua angka. JSON data mentah tidak diterjemahkan karena itu kontrak data.
+- **Uji bahasa `?lang=en&ujibahasa`:** menjelajahi ±500 tampilan (semua gudang dan entitas, tabel, menu, peringatan, tur, enam cuaca, semua mode jam, beberapa menit simulasi) lalu melaporkan teks yang belum diterjemahkan. Ikut dijalankan di CI (`tests/uji-browser.mjs`), jadi teks UI baru yang lupa diterjemahkan langsung ketahuan.
+- Perbaikan: memilih dock toko tidak lagi membuat label peta error (mencari site dari tabel `stores` juga). Deskripsi halaman tidak lagi memakai em dash.
+- Simulasi tidak berubah: 22 skenario regresi sidik jarinya sama dengan v45.1.
+
+
 ## v45.1 · 28 Nov 2026
 - **Uji otomatis di GitHub Actions** (`.github/workflows/uji.yml`), jalan di setiap push ke `main` dan setiap pull request:
   - **Rakit:** `index.html` di repo harus sama persis dengan hasil `npm run build`. Menangkap `index.html` yang diedit langsung atau lupa di-build.

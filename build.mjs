@@ -3,7 +3,7 @@
 // Pemakaian: node build.mjs
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
 
-const parts = ['shell.html', 'a_core.js', 'b_layout.js', 'c_sim.js', 'd_part1.js', 'd_part2.js', 'e_ui.js'];
+const parts = ['shell.html', 'a_core.js', 'a_i18n.js', 'a_i18n_en.js', 'b_layout.js', 'c_sim.js', 'd_part1.js', 'd_part2.js', 'e_ui.js'];
 const out = parts.map((f) => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8')).join('');
 
 writeFileSync(new URL('./index.html', import.meta.url), out);

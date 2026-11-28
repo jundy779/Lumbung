@@ -120,7 +120,7 @@ function header(icon,cls,small,title,sub,extra=''){
   return `<div class="dh"><div class="dic ${cls}">${icon}</div><div><small>${esc(small)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>
   <div class="acts">${extra}<button data-act="data" aria-pressed="${showData}" aria-label="Lihat data mentah" title="Data mentah (JSON)" class="${showData?'on':''}">${IC.code}</button><button data-act="focus" aria-label="Fokus" title="Fokus">${IC.focus}</button>${sel||document.body.classList.contains('site-sheet')?`<button data-act="close" aria-label="Tutup" title="Tutup">${IC.close}</button>`:''}</div></div>`;
 }
-const dataBlock=rec=>showData?`<div class="rawdata"><div class="rawh"><b>Store.${Store.tableOf(rec)}</b><small>record yang dibaca tampilan 3D &amp; panel ini</small></div><pre>${JSON.stringify(publicRecord(rec),null,2).replace(/</g,'&lt;')}</pre></div>`:'';
+const dataBlock=rec=>showData?`<div class="rawdata"><div class="rawh"><b>Store.${Store.tableOf(rec)}</b><small>record yang dibaca tampilan 3D &amp; panel ini</small></div><pre data-noi18n>${JSON.stringify(publicRecord(rec),null,2).replace(/</g,'&lt;')}</pre></div>`:'';
 function renderDetail(){
   const e=sel, el=$('#detail'); let h='';
   const s=(e&&e.siteId&&Store.get('stores',e.siteId))||S_();
@@ -378,7 +378,7 @@ function drawHeat(s){ const cv=$('#kHeat'), m=s.metrics; if(!cv||!m||!m.heat) re
   const X=x=>(x-g.x0)*cs, Z=z=>(z-g.z0)*cs; c.strokeStyle=dark?'#AEB6DA':'#56608A'; c.lineWidth=1.2; c.setLineDash([]);
   c.strokeRect(X(-s.W/2),Z(g.z0)-1,s.W*cs,Z(s.fz)+1);   /* muka gedung (sisi dock) */
   c.setLineDash([3,3]); for(const b of s.bays) c.strokeRect(X(b.x-1.3),Z(s.zDock-1.6),2.6*cs,3.2*cs); c.setLineDash([]);
-  c.fillStyle=dark?'#AEB6DA':'#56608A'; c.font='600 10px "Plus Jakarta Sans",system-ui,sans-serif'; c.textBaseline='top'; c.fillText('Gudang',X(-s.W/2)+4,2); c.textBaseline='bottom'; c.fillText('Dock',X(s.bays[0].x-1.3),Hh-2); c.fillText('Staging & charger',3,Hh-2);
+  c.fillStyle=dark?'#AEB6DA':'#56608A'; c.font='600 10px "Plus Jakarta Sans",system-ui,sans-serif'; c.textBaseline='top'; c.fillText(T('Gudang'),X(-s.W/2)+4,2); c.textBaseline='bottom'; c.fillText(T('Dock'),X(s.bays[0].x-1.3),Hh-2); c.fillText(T('Staging & charger'),3,Hh-2);
   cv.onpointermove=ev=>{ const rc=cv.getBoundingClientRect(), q=Math.floor((ev.clientX-rc.left)/cs), r=Math.floor((ev.clientY-rc.top)/cs); if(q<0||r<0||q>=g.cols||r>=g.rows) return;
     const v=g.g[r*g.cols+q]; cv.dataset.tip=`Sel ${q},${r} (1 × 1 m)|${mx?Math.round(v/mx*100):0}% dari sel terpadat`; }; }
 const hms=h=>{ const S=Math.floor(((h%24)+24)%24*3600), p2=x=>String(x).padStart(2,'0'); return p2(Math.floor(S/3600))+':'+p2(Math.floor(S/60)%60)+':'+p2(S%60); };
@@ -389,7 +389,7 @@ function renderEnvMenu(){
   $('#envMenu').innerHTML=`<button class="cleanrow" role="switch" aria-checked="${CLEAN}" data-clean="1"><span><b>Tampilan bersih</b><small>Sembunyikan lalu lintas, gedung & rambu kota</small></span><i></i></button>
     <h4>Ukuran tampilan</h4><div class="seg seg3">${[['s','Ringkas'],['auto','Otomatis'],['l','Besar']].map(([k,l])=>`<button data-uiscale="${k}" aria-pressed="${UISCALE===k}">${l}</button>`).join('')}</div>
     <h4>Tema</h4><div class="seg seg3">${[['auto','Ikuti sistem'],['light','Terang'],['dark','Gelap']].map(([k,l])=>`<button data-themepick="${k}" aria-pressed="${THEME.pref===k}">${l}</button>`).join('')}</div>
-    <h4>Gaya peta</h4><div class="seg seg2">${[['real','Realistis'],['classic','Klasik']].map(([k,l])=>`<button data-look="${k}" aria-pressed="${(LOOK.real?'real':'classic')===k}" title="${k==='real'?'Tanah, aspal, pepohonan, sawah & kampung di pinggir kota, cahaya filmis':'Gaya isometrik bersih yang lama'}">${l}</button>`).join('')}</div><div class="clk"><span>${phaseOf(c.hour)} · ${c.mode==='live'?'mengikuti jam WIB':'simulasi'}</span><b>${hhmm(c.hour)}</b></div>
+    <h4>Bahasa · Language</h4><div class="seg seg2" data-noi18n>${[['id','Indonesia'],['en','English']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join('')}</div><h4>Gaya peta</h4><div class="seg seg2">${[['real','Realistis'],['classic','Klasik']].map(([k,l])=>`<button data-look="${k}" aria-pressed="${(LOOK.real?'real':'classic')===k}" title="${k==='real'?'Tanah, aspal, pepohonan, sawah & kampung di pinggir kota, cahaya filmis':'Gaya isometrik bersih yang lama'}">${l}</button>`).join('')}</div><div class="clk"><span>${phaseOf(c.hour)} · ${c.mode==='live'?'mengikuti jam WIB':'simulasi'}</span><b>${hhmm(c.hour)}</b></div>
     <button class="cleanrow seedrow" data-photo="1"><span><b>Mode foto</b><small>Sembunyikan panel, atur kamera, lalu simpan gambar PNG (P)</small></span></button>
     <button class="cleanrow seedrow" data-tour="1"><span><b>Tur perkenalan</b><small>Kenali bagian-bagian layar dalam 1 menit (?)</small></span></button>
     <button class="cleanrow seedrow" data-copyseed="1"><span><b>Seed simulasi ${SEED}</b><small>${SEEDED?'Dipakai dari tautan':'Acak'} · salin tautan untuk mengulang kondisi awal</small></span></button>
@@ -422,6 +422,7 @@ $('#envMenu').addEventListener('click',e=>{ e.stopPropagation(); const b=e.targe
   if(b.dataset.uiscale){ setUiScale(b.dataset.uiscale); renderEnvMenu(); return; }
   if(b.dataset.photo){ $('#envMenu').hidden=true; startPhoto(); return; }
   if(b.dataset.themepick){ applyTheme(b.dataset.themepick); renderEnvMenu(); return; }
+  if(b.dataset.lang){ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); return; }
   if(b.dataset.look){ const want=b.dataset.look==='real'; if(want===LOOK.real) return; try{ localStorage.setItem('lumbung.look',b.dataset.look); }catch(_){} showToast('Memuat ulang peta dengan gaya '+(want?'realistis':'klasik')+'…','#2E5BFF'); const u=new URL(location.href); u.searchParams.delete('look'); setTimeout(()=>location.replace(u.toString()),450); return; }
   if(b.dataset.tour){ $('#envMenu').hidden=true; startTour(); return; }
   if(b.dataset.copyseed){ const u=new URL(location.href); u.searchParams.set('seed',String(SEED)); const done=()=>showToast(`Tautan seed ${SEED} disalin`,'#16A34A');
@@ -503,7 +504,7 @@ function renderNotif(){ const n=$('#notif'), open=openAlerts(), handling=[...ALE
   const tabs=`<div class="ntabs"><button data-tab="alerts" class="${notifTab==='alerts'?'on':''}">Peringatan${open.length?` <em>${open.length}</em>`:''}</button><button data-tab="events" class="${notifTab==='events'?'on':''}">Aktivitas</button></div>`;
   let body='';
   if(notifTab==='alerts'){
-    body=open.length?open.map(card).join(''):'<div class="empty ok">✓ Semua aman — tidak ada peringatan aktif.</div>';
+    body=open.length?open.map(card).join(''):'<div class="empty ok">✓ Semua aman, tidak ada peringatan aktif.</div>';
     if(handling.length) body+=`<h5>Sedang ditindaklanjuti</h5>`+handling.map(a=>`<div class="alx"><span>${SEVI[a.sev]}</span><div><b>${esc(a.title)}</b><small>${esc(a.doneLabel||'Ditindaklanjuti')}</small></div></div>`).join('');
     if(ALERT_LOG.length) body+=`<h5>Riwayat</h5>`+ALERT_LOG.slice(0,6).map(a=>`<div class="alx done"><span>✓</span><div><b>${esc(a.title)}</b><small>${esc(a.how==='auto'?'Selesai otomatis':'Selesai · '+(a.doneLabel||'ditangani'))} · ${hm(a.t)}</small></div></div>`).join('');
   } else body=ev.length?ev.slice(0,14).map((v,i)=>`<button data-ev="${i}"><i class="ni" style="background:${cssColor(v.color)}"></i><span><b>${esc(v.text)}</b><small>${esc(v.siteId)} · ${hm(v.t)}</small></span></button>`).join(''):'<div class="empty">Belum ada aktivitas.</div>';
@@ -532,7 +533,7 @@ function searchIndex(){
   for(const p of Store.tables.pallets.values()) items.push({label:p.id,sub:`Palet · ${p.item} · ${palletWhere(p)}`,icon:IC.box,go:()=>select(p,true)});
   for(const s of Store.tables.shipments.values()) items.push({label:s.id,sub:`Pengiriman · ${s.origin} → ${s.destination}`,icon:IC.doc.replace(/14/g,'22'),go:()=>select(s,true)});
   for(const p of Store.tables.people.values()) if(p.siteId) items.push({label:p.name,sub:`Pekerja · ${p.role} · ${p.siteId}`,icon:IC.person,go:()=>select(p,true)});
-  return items;
+  return EN?items.map(it=>({...it,label:T(it.label),sub:T(it.sub)})):items;   /* v46: mode EN mencari & menyorot teks Inggris */
 }
 /* v32.1 · pencarian ramah ponsel: layar penuh di ≤820 px, saran cepat saat kolom kosong, teks yang cocok disorot */
 const phoneUI=()=>matchMedia('(max-width:820px)').matches;
@@ -541,13 +542,13 @@ function hl(text,v){ const t=String(text), i=v?t.toLowerCase().indexOf(v):-1; re
 const rowHTML=(h,i,v)=>`<button data-i="${i}" class="${i===hi?'on':''}"><span class="dic" style="width:30px;height:30px;border-radius:8px">${h.icon}</span><span class="rtx"><b>${hl(h.label,v)}</b><small>${hl(h.sub,v)}</small></span>${phoneUI()?`<span class="rgo">${IC.chev}</span>`:''}</button>`;
 function renderResults(){ const v=q.value.trim().toLowerCase(); $('#qClear').hidden=!q.value;
   if(!v){ if(document.activeElement!==q&&!document.body.classList.contains('search-open')){ res.hidden=true; return; }
-    hits=SITES().map((s,i)=>({label:s.name,sub:`${s.type} · ${s.id}`,icon:IC.depot,go:()=>switchSite(i)})); hi=-1;
+    hits=SITES().map((s,i)=>({label:T(s.name),sub:T(`${s.type} · ${s.id}`),icon:IC.depot,go:()=>switchSite(i)})); hi=-1;
     const idx=searchIndex().map(it=>(it.label+' '+it.sub).toLowerCase()), cnt=x=>{ const k=x.toLowerCase(); let n=0; for(const t of idx) if(t.includes(k)) n++; return n; };
-    res.innerHTML=`<div class="rh">Pencarian cepat</div><div class="chips2">${Q_SUGGEST.map(x=>{ const n=cnt(x); return `<button data-sug="${esc(x)}" class="${n?'':'nil'}">${esc(x)}<i>${n}</i></button>`; }).join('')}</div><div class="rh">Gudang</div>`+hits.map((h,i)=>rowHTML(h,i,'')).join('');
+    res.innerHTML=`<div class="rh">${T('Pencarian cepat')}</div><div class="chips2">${Q_SUGGEST.map(T).map(x=>{ const n=cnt(x); return `<button data-sug="${esc(x)}" class="${n?'':'nil'}">${esc(x)}<i>${n}</i></button>`; }).join('')}</div><div class="rh">${T('Gudang')}</div>`+hits.map((h,i)=>rowHTML(h,i,'')).join('');
     res.hidden=false; return; }
   const all=searchIndex().filter(it=>(it.label+' '+it.sub).toLowerCase().includes(v)), lim=phoneUI()?12:8; hits=all.slice(0,lim); hi=0;
-  res.innerHTML=hits.length?`<div class="rh">Hasil<span>${all.length>lim?`${lim} dari ${all.length} · ketik lebih spesifik`:`${all.length} ditemukan`}</span></div>`+hits.map((h,i)=>rowHTML(h,i,v)).join('')
-    :`<div class="empty">Tidak ada yang cocok dengan “${esc(q.value)}”. Coba ID truk (mis. TRK-3104), forklift, bay, palet, nomor pengiriman, atau status seperti “area tunggu”.</div>`;
+  res.innerHTML=hits.length?`<div class="rh">${T('Hasil')}<span>${T(all.length>lim?`${lim} dari ${all.length} · ketik lebih spesifik`:`${all.length} ditemukan`)}</span></div>`+hits.map((h,i)=>rowHTML(h,i,v)).join('')
+    :`<div class="empty">${esc(T('Tidak ada yang cocok dengan “{q}”. Coba ID truk (mis. TRK-3104), forklift, bay, palet, nomor pengiriman, atau status seperti “area tunggu”.')).replace('{q}',esc(q.value))}</div>`;
   res.hidden=false; }
 const Q_PH=q.placeholder;
 function openSearch(){ if(document.body.classList.contains('search-open')) return; q.placeholder='Cari truk, palet, gudang, status…'; document.body.classList.add('search-open'); q.focus({preventScroll:true}); renderResults(); }
@@ -769,7 +770,7 @@ function drawLabels(){
     for(const t of s.trucks){ if(t.state==='away'||(t.state!=='parked'&&t.presence<0.5)) continue; const el=tag(n++);
       const isSel=sel===t; tagSet(el,'tag'+(isSel?' sel':'')+(t.state==='parked'&&!isSel?' dim':''),isSel?`${esc(t.id)}<span class="st">${esc(truckStatus(t)[0])}</span>`:esc(t.id));
       place(el,t.pos.x+s.ox,3.95,t.pos.z+s.oz); }
-    if(sel&&sel.kind!=='truck'&&sel.kind!=='shipment'){ const el=tag(n++); const ss=Store.get('sites',sel.siteId);
+    if(sel&&sel.kind!=='truck'&&sel.kind!=='shipment'){ const el=tag(n++); const ss=Store.get('sites',sel.siteId)||Store.get('stores',sel.siteId);
       if(sel.kind==='dock'){ tagSet(el,'tag bay',`${esc(sel.label)}<span class="st">${esc(dockStatus(sel)[0])}</span>`); place(el,sel.x+ss.ox,PH+3.6,ss.fz+0.5+ss.oz); }
       else { const p=worldPos(sel), hgt={forklift:PH+2.6,person:(sel.y||0)+2.3,pallet:2.6}[sel.kind]||2; tagSet(el,'tag',sel.kind==='forklift'?`${esc(sel.short)}<span class="st">${esc(forkStatus(sel)[0])}</span>`:esc(sel.kind==='person'?sel.name:sel.id)); place(el,p.x,hgt,p.z); } }
     if(routeEnd){ const el=tag(n++); tagSet(el,'tag',`🛣 ${esc(routeEnd.text)}<span class="st">${esc(routeEnd.sub)}</span>`); place(el,routeEnd.x,7.5,routeEnd.z); }
@@ -1064,7 +1065,7 @@ function takePhoto(){ renderer.render(scene,camera); const src=renderer.domEleme
   const L=64*k; drawLogo(x,pad+L/2,H-pad-L/2+4*k,L); const tx=pad+L+14*k; /* v42.2: logo di keterangan foto */
   x.fillStyle='#fff'; x.font=`800 ${30*k}px "Plus Jakarta Sans",system-ui,sans-serif`; x.textBaseline='alphabetic'; x.fillText('Lumbung',tx,H-pad-30*k);
   x.font=`600 ${17*k}px "Plus Jakarta Sans",system-ui,sans-serif`; x.fillStyle='rgba(255,255,255,.85)';
-  x.fillText(`${s.name} · ${hhmm(Store.clock.hour)} · ${Store.weather.label}`,tx,H-pad);
+  x.fillText(T(`${s.name} · ${hhmm(Store.clock.hour)} · ${Store.weather.label}`),tx,H-pad);
   x.textAlign='right'; x.fillStyle='rgba(255,255,255,.7)'; x.fillText('lumbung.fusionify.id',W-pad,H-pad);
   const a=document.createElement('a'); a.download=`lumbung-${s.id}-${hhmm(Store.clock.hour).replace(':','')}.png`; a.href=cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
   const f=$('#photoFlash'); f.classList.add('on'); requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on'))); showToast('Foto disimpan ke folder unduhan','#16A34A'); }
@@ -1139,6 +1140,8 @@ function applyTheme(pref,save=true){ THEME.pref=pref; const r=document.documentE
   const tb=$('#themeBtn'); if(tb){ tb.setAttribute('aria-pressed',dk); tb.title=dk?'Tema gelap aktif · klik untuk terang':'Tema terang aktif · klik untuk gelap'; }
   refreshUI(true); }
 MQ_DARK.addEventListener('change',()=>{ if(THEME.pref==='auto') applyTheme('auto',false); });
+/* v46: tombol bahasa ID/EN (memuat ulang halaman, teks kanvas 3D dibuat sekali saat startup) */
+{ const lb=$('#langBtn'); lb.setAttribute('data-noi18n',''); lb.querySelector('b').textContent=EN?'ID':'EN'; lb.setAttribute('aria-label',EN?'Language: switch to Bahasa Indonesia':'Bahasa: ganti ke English'); lb.onclick=()=>setLang(EN?'id':'en'); }
 $('#themeBtn').onclick=()=>{ applyTheme(isDark()?'light':'dark'); if(!$('#envMenu').hidden) renderEnvMenu(); showToast(isDark()?'Tema gelap aktif':'Tema terang aktif','#2E5BFF'); };
 THEME_U.uDark.value=THEME_U.want=isDark()&&!LOOK.real?1:0; applyTheme(THEME.pref,false);
 
@@ -1185,7 +1188,44 @@ addEventListener('keydown',e=>{ const ae=document.activeElement;
     else if(e.key==='Tab'){ const bs=[...TOUR.el.querySelectorAll('button')].filter(b=>!b.hidden); const k=bs.indexOf(ae); e.preventDefault(); bs[(k+(e.shiftKey?-1:1)+bs.length)%bs.length].focus(); } return; }
   if(e.key==='?'&&ae!==q&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))){ e.preventDefault(); startTour(); } },true); /* capture: selama tur, pintasan lain (P, M, /) tidak ikut jalan */
 /* pengunjung pertama: tur dibuka otomatis setelah dunia siap (tidak saat uji mandiri, putar ulang, atau mode foto) */
-{ let seen=false; try{ seen=localStorage.getItem('lumbung.tour')==='1'; }catch(_){} if(!seen&&!QS.has('selftest')&&!QS.has('ujixss')&&!QS.has('notour')) setTimeout(()=>{ if(!TOUR.on&&!PHOTO.on&&!RP.on&&!cine.on) startTour(); },1400); }
+{ let seen=false; try{ seen=localStorage.getItem('lumbung.tour')==='1'; }catch(_){} if(!seen&&!QS.has('selftest')&&!QS.has('ujixss')&&!QS.has('ujibahasa')&&!QS.has('notour')) setTimeout(()=>{ if(!TOUR.on&&!PHOTO.on&&!RP.on&&!cine.on) startTour(); },1400); }
+/* ---------- v46: uji bahasa ?ujibahasa (mode EN) ----------
+   Menjelajahi semua tampilan (semua gudang, semua entitas, tabel, menu, notifikasi, pencarian, tur, cuaca, mode jam,
+   foto, sinematik) sambil simulasi berjalan 24 jam dalam mode Siklus cepat, lalu melaporkan teks yang belum punya
+   terjemahan Inggris. Hasil di window.__ujibahasa (Playwright, tests/uji-browser.mjs). Halaman kotor setelah uji. */
+async function runLangTest(){
+  const views=[], step=async(name,fn)=>{ try{ fn(); views.push(name); }catch(e){ views.push(name+' (galat: '+e.message+')'); } await new Promise(r=>setTimeout(r,0)); };
+  const menit=clamp(+(QS.get('menit')||8)||8,1,30);
+  SIM_PAUSED=true; stopCine(); select(null);
+  const all=tb=>Store.all(tb), every=async(tb,n=999)=>{ for(const r of all(tb).slice(0,n)) await step(tb+' '+r.id,()=>{ select(r,false); renderDetail(); renderTrack(); drawLabels(); }); };
+  const tour=async()=>{ startTour(); for(let i=0;i<TOUR.steps.length;i++) await step('tur '+i,()=>tourGo(i)); endTour(); };
+  const pass=async(tag)=>{
+    for(let i=0;i<SITES().length;i++) await step(tag+' gudang '+i,()=>{ switchSite(i); renderDetail(); renderTrack(); for(const tb of ['dock','fork','truck']){ tab=tb; renderOps(); } drawLabels(); renderKPIs(); });
+    for(const tb of ['trucks','forklifts','docks','people','stores']) await every(tb);
+    await every('pallets',25); await every('shipments',25); select(null);
+    showData=true; await step(tag+' data mentah',()=>{ select(all('trucks')[0],false); renderDetail(); }); showData=false; select(null);
+    tableOpen=true; for(const k of Object.keys(TABLES)) await step(tag+' tabel '+k,()=>{ tableTab=k; renderTable(); }); tableOpen=false; $('#tvBody').innerHTML='';
+    await step(tag+' menu site',()=>$('#siteBtn').click()); closeMenus();
+    for(const nt of ['alerts','events']) await step(tag+' notif '+nt,()=>{ notifTab=nt; renderNotif(); });
+    for(const qq of ['','trk','gudang','forklift','palet','krm']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
+    q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
+    for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
+  await pass('awal'); await tour();
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
+  setWeather('clear',true);
+  for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });
+  setTimeMode('cycle'); const dt=1/15, total=Math.round(menit*60/dt);
+  for(let k=0;k<total;k++){ tickClock(dt); for(const st of SITES()) simSite(st,dt); for(const st of stores()) simStore(st,dt); simCity(dt);
+    if(k%300===0){ syncView(dt,performance.now()); for(const tb of ['trucks','forklifts','people']) for(const r of all(tb)){ select(r,false); renderDetail(); renderTrack(); } select(null);
+      for(let i=0;i<SITES().length;i++){ switchSite(i); renderDetail(); for(const tb of ['dock','fork','truck']){ tab=tb; renderOps(); } } notifTab='events'; renderNotif(); notifTab='alerts'; renderNotif();
+      for(const a of openAlerts()) for(const x of a.actions) if(x.id!=='ack'&&!/focus|look/.test(x.id)) try{ const r=runAlert(a.id,x.id); if(r&&r.msg) showToast(r.msg); }catch(_){}
+      await new Promise(r=>setTimeout(r,0)); } }
+  await pass('akhir');
+  await new Promise(r=>setTimeout(r,300));
+  const miss=[...I18N.miss].map(([k,v])=>({kunci:k,contoh:v})), R={pass:EN&&miss.length===0, lang:LANG, miss, views:views.length, galat:views.filter(v=>/galat/.test(v))};
+  window.__ujibahasa=R; try{ console.log('ujibahasa',R.miss.length,'teks belum diterjemahkan'); }catch(_){} }
+if(QS.has('ujibahasa')) setTimeout(runLangTest,500);
 })();
 </script>
 </body>

@@ -48,7 +48,7 @@ npm start       # server lokal (npx serve) → http://localhost:3000
 ```
 
 Urutan rakitan (penting — modul saling bergantung secara global):
-`shell.html → a_core.js → b_layout.js → c_sim.js → d_part1.js → d_part2.js → e_ui.js`
+`shell.html → a_core.js → a_i18n.js → a_i18n_en.js → b_layout.js → c_sim.js → d_part1.js → d_part2.js → e_ui.js`
 
 `shell.html` diakhiri dengan `<script>` terbuka; `e_ui.js` menutupnya. Semua deklarasi top-level berbagi satu scope global.
 
@@ -61,6 +61,8 @@ Lumbung/
 ├── src/
 │   ├── shell.html   (~550 baris)  kerangka HTML + seluruh CSS
 │   ├── a_core.js    (~100)  konstanta dunia, konfigurasi gudang, Store data, utilitas
+│   ├── a_i18n.js            lapis terjemahan ID → EN (MutationObserver, token angka/ID, `T()` untuk teks kanvas)
+│   ├── a_i18n_en.js         kamus bahasa Inggris (`I18N_EN`, `I18N_NAMES`), diakhiri `i18nStart()`
 │   ├── b_layout.js  (~140)  pembuatan gudang/toko, slot, palet, armada, pekerja, shift
 │   ├── c_sim.js     (~890)  SIMULATOR: truk, forklift, sopir, persimpangan, rute, cuaca, peringatan
 │   ├── d_part1.js   (~620)  pembuat model 3D, pool instancing, kota & jalan & tol
@@ -267,7 +269,8 @@ Siklus: `open` → (aksi) `done` "Sedang ditindaklanjuti" → hilang dari daftar
 - **Kartu "Arahkan pengiriman"** di panel truk (`destBlock`).
 - **Seleksi:** kotak biru transparan + label status; tooltip saat hover (`hoverInfo`); toast (`showToast`).
 - **Mode sinematik** (`startCine/stepCine`), **Tampilan Bersih**, **Ukuran tampilan** Ringkas/Otomatis/Besar.
-- **Penyimpanan browser:** `lumbung.clean`, `lumbung.uiScale`.
+- **Penyimpanan browser:** `lumbung.clean`, `lumbung.uiScale`, `lumbung.lang` (`id`/`en`).
+- **Bahasa (v46):** teks UI tetap ditulis dalam Bahasa Indonesia. Setiap teks UI baru WAJIB ditambahkan padanannya di `src/a_i18n_en.js`; angka/jam/ID ditulis sebagai `{0}`, `{1}` di kunci. Teks di kanvas (papan nama, label) dibungkus `T()`. Elemen yang tidak boleh diterjemahkan diberi `data-noi18n`. Cek dengan `?lang=en&ujibahasa` (ikut di CI).
 - **Urutan lapisan:** kanvas 3D → tilt-shift & vinyet (`z-index:1`) → label (`2`) → UI (`3`) → toast (`7`) → tooltip (`8`) → layar pembuka (`20`).
 - **Variabel lebar panel detail:** `--dw` (354 px; 330 px di 821–1280 px). Kartu pelacakan dibatasi `calc(100% - 48px - var(--dw))`.
 - **Skala otomatis:** hanya membesar bila layar lebar **dan** tinggi (≥1640×940 → 1,06; ≥1820×1020 → 1,12; ≥2300×1260 → 1,28); tinggi <620 px → 0,9.
@@ -311,6 +314,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 ---
 
 ## 15. Status & Backlog
+
+**Selesai (v46):** versi bahasa Inggris (ID/EN): `a_i18n.js` + `a_i18n_en.js`, tombol `#langBtn`, baris Bahasa di menu Waktu & cuaca, `?lang=`, `setLang()` menyimpan lalu memuat ulang, uji `?ujibahasa` (`runLangTest` di e_ui) masuk `tests/uji-browser.mjs`. Simulasi tidak berubah.
 
 **Selesai (v45.1):** uji otomatis GitHub Actions (`.github/workflows/uji.yml`): rakit sinkron, regresi 22 skenario + sidik jari `tests/sidik-jari.json` (`npm run uji`, `--perbarui` bila perilaku simulasi sengaja diubah), uji browser `npm run uji:browser`.
 
@@ -356,7 +361,7 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Belum dikerjakan (urutan disarankan):**
 
-1. Ide lain: laporan/ekspor, analitik dock, tombol mode gelap manual, tur perkenalan, pintasan keyboard, bahasa Inggris, Gunung Salak, bloom.
+1. Ide lain: laporan/ekspor, pintasan keyboard lengkap, bloom.
 2. Jangka panjang: integrasi data nyata / Toko Live FUSIONIFY BOT; migrasi ke TypeScript + Three.js terbaru.
 
 **Batasan yang diketahui:** data masih simulasi; laporan "beberapa glitch" belum terdiagnosis (butuh rekaman layar).

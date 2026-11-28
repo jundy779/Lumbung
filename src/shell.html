@@ -5,7 +5,7 @@
 <script>/* v40: pasang tema tersimpan sebelum CSS dibaca, supaya tidak berkedip terang */try{var t=localStorage.getItem("lumbung.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumbung · Pusat Kendali Gudang</title>
-<meta name="description" content="Lumbung — dashboard operasional gudang 3D real-time: dock, truk, forklift, stok, dan pengiriman dalam satu tampilan.">
+<meta name="description" content="Lumbung: dashboard operasional gudang 3D real-time: dock, truk, forklift, stok, dan pengiriman dalam satu tampilan.">
 <meta property="og:title" content="Lumbung · Dashboard Gudang 3D">
 <meta property="og:description" content="Pantau dock, truk, forklift, stok, dan pengiriman di lima gudang secara real-time dalam tampilan 3D.">
 <meta property="og:type" content="website">
@@ -164,6 +164,7 @@ svg{display:block}
 /* map controls */
 .mapctl{position:absolute;right:384px;top:calc(env(safe-area-inset-top,0px) + 74px);display:flex;flex-direction:column;background:var(--panel);border-radius:var(--r-md);box-shadow:var(--shadow);padding:4px}
 .mapctl button{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--ink-2)}
+.mapctl button.lang b{font-size:11px;font-weight:800;letter-spacing:.02em}
 .mapctl button:hover{background:var(--panel-2);color:var(--ink)}
 .mapctl hr{border:0;border-top:1px solid var(--line);margin:3px 6px}
 
@@ -736,7 +737,7 @@ body.cine .legend,body.photo .legend,body.replay .legend{display:none!important}
         <button id="qClear" class="qclear" type="button" aria-label="Hapus teks pencarian" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <kbd>/</kbd>
       </div>
-      <div id="results" class="results" hidden></div>
+      <div id="results" class="results" hidden data-noi18n></div>
     </div>
     <div class="spacer"></div>
     <div class="sitewrap"><button id="siteBtn" class="site" aria-haspopup="true" aria-expanded="false">
@@ -770,6 +771,7 @@ body.cine .legend,body.photo .legend,body.replay .legend{display:none!important}
     <button id="cineBtn" aria-label="Mode sinematik" title="Mode sinematik" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
     <button id="stormBtn" aria-label="Waktu dan cuaca" title="Waktu & cuaca" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M13 8a5 5 0 0 0-9 3"/><path d="M17 18a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.8A3.2 3.2 0 0 0 7 18z"/></svg></button>
     <button id="soundBtn" aria-label="Suara suasana" title="Suara suasana (M)" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="sw" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="sx" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <button id="langBtn" class="lang" aria-label="Bahasa: ganti ke English" title="Bahasa / Language"><b>EN</b></button>
     <button id="themeBtn" aria-label="Tema gelap" title="Tema gelap / terang" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     <button id="replayBtn" aria-label="Putar ulang" title="Putar ulang beberapa menit terakhir" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg></button>
     <button id="home" aria-label="Kembali ke tampilan awal" title="Tampilan awal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
@@ -811,7 +813,7 @@ body.cine .legend,body.photo .legend,body.replay .legend{display:none!important}
     <div id="opsList"></div>
   </section>
   <section id="tableView" aria-label="Tampilan tabel">
-    <div class="tvh"><div><h2>Data operasional</h2><p>Data yang sama dengan tampilan 3D — tanpa 3D</p></div><div id="tvTabs" role="tablist"></div><input id="tvq" type="search" placeholder="Filter baris…" aria-label="Filter baris"></div>
+    <div class="tvh"><div><h2>Data operasional</h2><p>Data yang sama dengan tampilan 3D, tanpa 3D</p></div><div id="tvTabs" role="tablist"></div><input id="tvq" type="search" placeholder="Filter baris…" aria-label="Filter baris"></div>
     <div id="tvBody"></div>
     <div class="tvf"><span id="tvCount"></span><span>Sumber: simulator demo · bisa diganti WMS / GPS live tanpa mengubah tampilan</span></div>
   </section>

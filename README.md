@@ -6,14 +6,14 @@
 
 <img src="assets/lumbung-logo.png" width="96" alt="Logo Lumbung">
 
-**Lumbung v44** · oleh PT Fusionify Digital Store
+**Lumbung v46** · oleh PT Fusionify Digital Store
 
 <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=2600&pause=900&color=2E5BFF&center=true&vCenter=true&width=760&lines=Lima+gudang+dalam+satu+tampilan+3D;Truk%2C+forklift%2C+dan+pekerja+bergerak+real-time;Arahkan+pengiriman+langsung+dari+peta;Siang%2C+malam%2C+hujan%2C+badai+%E2%80%94+semua+tersimulasi" alt="Animasi manfaat Lumbung">
 
 Pantau dock, truk, forklift, stok, pekerja, dan pengiriman di lima gudang — dalam satu peta 3D isometrik yang hidup.
 
 [![Three.js](https://img.shields.io/badge/THREE.JS-r128-2E5BFF?style=flat-square)](#teknologi)
-[![Single File](https://img.shields.io/badge/SATU_FILE-~580_KB-0EA5E9?style=flat-square)](#struktur-proyek)
+[![Single File](https://img.shields.io/badge/SATU_FILE-~650_KB-0EA5E9?style=flat-square)](#struktur-proyek)
 [![Gudang](https://img.shields.io/badge/GUDANG-5_KARAKTER-7C3AED?style=flat-square)](#lima-gudang-lima-karakter)
 [![Tabrakan](https://img.shields.io/badge/TABRAKAN-0-22C55E?style=flat-square)](#kualitas--pengujian)
 [![Mobile](https://img.shields.io/badge/PONSEL-%E2%89%A4150_DRAW_CALL-38BDF8?style=flat-square)](#performa)
@@ -60,6 +60,9 @@ Aspal, beton, dan rumput bertekstur, bekas ban dan noda oli di halaman gudang, c
 
 ### 🌙 Tema & Tur
 Tema terang, gelap, atau ikuti sistem (menu Waktu & cuaca atau tombol bulan di kontrol peta). Di gaya Klasik peta 3D ikut gelap tanpa dimuat ulang; di gaya Realistis hanya panel yang gelap, sedangkan peta tetap mengikuti jam dan cuaca. Pengunjung pertama mendapat tur singkat yang bisa diulang dengan tombol **?**.
+
+### 🌐 Bahasa Indonesia & English
+Seluruh antarmuka tersedia dalam dua bahasa: panel, tabel, peringatan, log kejadian, tur, pencarian, sampai tulisan di peta 3D (papan nama, marka, gantry tol). Ganti lewat tombol **EN/ID** di kontrol peta atau menu Waktu & cuaca, atau buka `?lang=en`. Pilihan disimpan di browser. Angka ikut format bahasanya (1.303 jadi 1,303) dan ID data seperti TRK-3104 tetap apa adanya.
 
 ### 🛣️ Kota, Jalan Raya & Tol
 Grid jalan kota dengan lampu lalu lintas, zebra cross, dan garis stop di lajur kiri; Jalan Lingkar; serta **Tol Jagorawi** 4 lajur dengan median beton, guardrail, dan gantry hijau.
@@ -179,6 +182,8 @@ Lumbung/
 ├── src/
 │   ├── shell.html     # kerangka HTML & seluruh CSS
 │   ├── a_core.js      # store data, konfigurasi gudang & toko, utilitas
+│   ├── a_i18n.js      # lapis terjemahan (ID → EN) berbasis DOM
+│   ├── a_i18n_en.js   # kamus bahasa Inggris
 │   ├── b_layout.js    # pembuatan gudang, slot, palet, armada, pekerja
 │   ├── c_sim.js       # simulator: truk, forklift, sopir, shift, persimpangan, rute, cuaca
 │   ├── d_part1.js     # model 3D, pool instancing, kota & jalan
@@ -189,7 +194,7 @@ Lumbung/
 │   ├── headless-sim.mjs  # uji simulator tanpa browser: node tests/headless-sim.mjs 30
 │   ├── regresi.mjs       # 22 skenario paralel + sidik jari (npm run uji)
 │   ├── sidik-jari.json   # sidik jari tercatat tiap skenario
-│   └── uji-browser.mjs   # Chromium: halaman, ?selftest, ?ujixss (npm run uji:browser)
+│   └── uji-browser.mjs   # Chromium: halaman, ?selftest, ?ujixss, ?ujibahasa (npm run uji:browser)
 ├── .github/workflows/uji.yml  # uji otomatis di GitHub Actions
 ├── index.html         # hasil rakitan — file yang di-deploy
 ├── build.mjs          # merakit src/ → index.html
@@ -249,6 +254,7 @@ Panduan lengkap — termasuk Cloudflare Pages dan Nginx — ada di [`CARA-DEPLOY
 | Ukuran tampilan | Menu Waktu & Cuaca → **Ringkas / Otomatis / Besar** |
 | Mode sinematik | Tombol kamera di kontrol peta |
 | Tabel data | Tombol **Tabel** di bar atas |
+| Bahasa | Tombol **EN/ID** di kontrol peta, atau `?lang=en` / `?lang=id` |
 
 ---
 
@@ -258,6 +264,7 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 
 - **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 27 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, dan perpindahan truk antar-gudang). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
 - **Uji XSS:** buka `lumbung.fusionify.id/?ujixss`. Semua teks data dikotori potongan HTML berbahaya lalu semua panel dirender; lulus bila tidak ada yang berubah jadi elemen hidup. Muat ulang tanpa `?ujixss` setelahnya.
+- **Uji bahasa:** buka `lumbung.fusionify.id/?lang=en&ujibahasa`. Semua gudang, entitas, tabel, menu, peringatan, tur, cuaca, dan jam dijelajahi otomatis dalam bahasa Inggris, lalu muncul daftar teks yang belum diterjemahkan. Lulus bila kosong.
 - **Di terminal:** `node tests/headless-sim.mjs 13 7 siang` (menit, seed, jam). Keluar dengan kode 1 bila ada pemeriksaan yang gagal, jadi bisa dipakai sebelum push.
 - **Regresi lengkap:** `npm run uji` menjalankan 22 skenario sekaligus dan membandingkan sidik jarinya dengan `tests/sidik-jari.json`. Kalau perilaku simulasi memang sengaja diubah, catat ulang dengan `node tests/regresi.mjs --perbarui`.
 - **Uji browser:** `npm i --no-save playwright && npx playwright install chromium`, lalu `npm run build && npm run uji:browser`.
@@ -328,6 +335,7 @@ Sejak v45:
 - [x] Analitik dock: okupansi bay per jam, waktu tunggu, bay tersibuk · v43
 - [x] Gaya peta realistis: tekstur permukaan, cahaya filmis, sawah & kampung, efek hujan · v44
 - [x] Lebih ringan (batas 60 fps, kualitas menyesuaikan perangkat) & model stok palet-unit disatukan · v45
+- [x] Versi bahasa Inggris (ID/EN) · v46
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

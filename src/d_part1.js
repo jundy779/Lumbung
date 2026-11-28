@@ -198,7 +198,7 @@ function trailerTex(car){if(trailC[car.name])return trailC[car.name];
     else { rr(x,40,50,64,64,14);x.fill();x.strokeStyle='#fff';x.lineWidth=7;x.lineCap='round';x.lineJoin='round';
     x.beginPath();x.moveTo(54,86);x.lineTo(72,71);x.lineTo(90,86);x.stroke();x.beginPath();x.moveTo(59,99);x.lineTo(85,99);x.stroke(); }
     x.fillStyle=car.cs;x.font='800 54px "Plus Jakarta Sans", system-ui, sans-serif';x.textBaseline='middle';x.fillText(car.name,122,78);
-    x.fillStyle='#8B93B4';x.font='600 22px "Plus Jakarta Sans", system-ui, sans-serif';x.fillText('Kirim cepat, sampai tepat',124,120);
+    x.fillStyle='#8B93B4';x.font='600 22px "Plus Jakarta Sans", system-ui, sans-serif';x.fillText(T('Kirim cepat, sampai tepat'),124,120);
     x.fillStyle='rgba(255,255,255,.85)';x.font='700 20px "Plus Jakarta Sans", system-ui, sans-serif';x.fillText('lumbung.fusionify.id',40,222);});}
 const windowTex=(()=>{const t=canvasTex(64,64,(x,w,h)=>{x.fillStyle='#F4F6FC';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,10,0,48);g.addColorStop(0,'#A9BCEB');g.addColorStop(1,'#8FA6E0');x.fillStyle=g;rr(x,10,12,44,34,4);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.fillRect(12,14,14,30);});
   t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
@@ -214,7 +214,7 @@ class BlobBatch{ constructor(){this.l=[];} add(w,d,x,z,y=GY+0.02,rect){this.l.pu
     const pos=[],uv=[],ind=[]; items.forEach((b,i)=>{const [w,d,x,z,y]=b;pos.push(x-w/2,y,z-d/2, x+w/2,y,z-d/2, x+w/2,y,z+d/2, x-w/2,y,z+d/2);uv.push(0,0,1,0,1,1,0,1);const o=i*4;ind.push(o,o+2,o+1,o,o+3,o+2);});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,blobMat(rect?1:.5,rect));m.renderOrder=1;p.add(m);} } }
-function plateTex(text,bg='#16224D'){ return canvasTex(96,80,(x,w,h)=>{ x.fillStyle=bg; rr(x,3,3,w-6,h-6,10); x.fill(); x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=3; rr(x,9,9,w-18,h-18,6); x.stroke(); x.fillStyle='#fff'; x.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,w/2,h/2+2); }); }
+function plateTex(text,bg='#16224D'){ return canvasTex(96,80,(x,w,h)=>{ x.fillStyle=bg; rr(x,3,3,w-6,h-6,10); x.fill(); x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=3; rr(x,9,9,w-18,h-18,6); x.stroke(); x.fillStyle='#fff'; x.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(T(text),w/2,h/2+2); }); }
 function decal(p,tex,w,h,x,y,z,ry=0,rx=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,y,z);m.rotation.set(rx,ry,0);p.add(m);return m;}
 function roofDecal(id){return logoTex(256,320,(x)=>{x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.arc(128,118,104,0,Math.PI*2);x.fill();
   drawLogo(x,128,118,192);
@@ -469,7 +469,7 @@ const paveTex=(()=>{const t=canvasTex(64,64,(x,w,h)=>{x.fillStyle=LK('#EEF1FA','
 const glassTex=(()=>{const t=canvasTex(64,64,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#9FB8F2');g.addColorStop(1,'#6E8FE6');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.55)';x.fillRect(0,0,w,3);x.fillRect(0,0,2,h);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(6,6,18,52);});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
 function gantryTex(lines){return canvasTex(512,200,(x,w,h)=>{x.fillStyle='#1E7A4E';rr(x,4,4,w-8,h-8,16);x.fill();x.strokeStyle='#FFFFFF';x.lineWidth=5;rr(x,14,14,w-28,h-28,10);x.stroke();
   x.fillStyle='#fff';x.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif';x.textBaseline='middle';
-  lines.forEach((l,i)=>x.fillText(l,36,58+i*54));});}
+  lines.forEach((l,i)=>x.fillText(T(l),36,58+i*54));});}
 const ROAD_NAMES_H={'-114':'Jl. Raya Jakarta–Bogor','-38':'Jl. Mayor Oking','38':'Jl. Industri Cibinong','114':'Jl. Tegar Beriman','190':'Jl. Pajajaran'};
 const ROAD_NAMES_V={'-250':'Jl. Sukahati','-150':'Jl. Cikaret','-50':'Jl. Pemda','50':'Jl. Karadenan','150':'Jl. Pakansari','250':'Jl. Raya Citeureup'};
 /* v44: warna fasad gedung kota di gaya realistis, dipilih dari posisi (bukan RAND/R) supaya tata letak kota sama di kedua gaya */
@@ -591,7 +591,7 @@ function buildCityView(){
       for(let x=x0+14;x<x1-6;x+=32){ SH.add(gCyl(0.12,7.2,8),0x9AA3BA,x,3.6,ZHW); for(const s of [-1,1]){ SH.add(gR(0.1,0.1,2.4,0),0x9AA3BA,x,7.05,ZHW+s*1.2); SH.add(gR(0.42,0.14,0.7,0.05),0x5A6178,x,6.98,ZHW+s*2.4); View.lampPts.push([x,6.8,ZHW+s*2.4]); } }
       const gx=x0+58; for(const s of [-1,1]) SH.add(gR(0.4,7.0,0.4,0.08),0x9AA3BA,gx,3.5,ZHW+s*9.7); SH.add(gR(0.5,0.5,19.8,0.1),0x9AA3BA,gx,6.9,ZHW);
       const gboard=(txt,sub,ry,zc)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.0),new THREE.MeshBasicMaterial({map:canvasTex(760,200,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=6; x.strokeRect(10,10,w-20,h-20);
-          x.fillStyle='#fff'; x.textAlign='center'; x.font='800 66px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(txt,w/2,95); x.font='600 38px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(sub,w/2,158); })}));
+          x.fillStyle='#fff'; x.textAlign='center'; x.font='800 66px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(txt),w/2,95); x.font='600 38px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(sub),w/2,158); })}));
         m.position.set(gx+(ry>0?0.28:-0.28),5.9,zc); m.rotation.y=ry; g.add(m);
         const bk=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.0),new THREE.MeshStandardMaterial({color:C(0x8A93A8),roughness:.7})); bk.position.set(gx+(ry>0?0.24:-0.24),5.9,zc); bk.rotation.y=ry+Math.PI; g.add(bk); };
       gboard('Jakarta ↑','Tol Jagorawi · 42 km',-Math.PI/2,ZHW+4.4); gboard('Bogor · Cibinong','Keluar 500 m',Math.PI/2,ZHW-4.4); }
@@ -603,7 +603,7 @@ function buildCityView(){
     for(const [bx,bz] of [[xt-7,cz-RW/2+0.2],[xt+7,cz+RW/2-0.2]]){ SH.add(gR(1.4,0.25,4.2,0.1),0xE9EDF8,bx,0.17,bz); SH.add(gR(1.2,2.4,1.6,0.12),0xF4F6FB,bx,1.45,bz); SH.add(gR(1.25,0.9,1.65,0.05),0x9DB4EE,bx,1.85,bz); SH.add(gR(1.4,0.16,1.8,0.06),0x2E5BFF,bx,2.72,bz); }
     SH.add(gR(1.2,0.12,RW+2,0.04),0xF0B43C,xt,0.06,cz);
     g.add(SH.build(.6));
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,0.62),new THREE.MeshBasicMaterial({map:canvasTex(1024,72,(x,w,h)=>{x.fillStyle='#2E5BFF';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='800 44px "Plus Jakarta Sans", system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('GERBANG TOL JAGORAWI',w/2,h/2+2);}),side:THREE.DoubleSide}));
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,0.62),new THREE.MeshBasicMaterial({map:canvasTex(1024,72,(x,w,h)=>{x.fillStyle='#2E5BFF';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='800 44px "Plus Jakarta Sans", system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(T('GERBANG TOL JAGORAWI'),w/2,h/2+2);}),side:THREE.DoubleSide}));
     for(const s of [-1,1]){ const m=sign.clone(); m.rotation.y=s>0?Math.PI/2:-Math.PI/2; m.position.set(xt+s*8.02,6.4,cz); g.add(m); }
     const armMat=new THREE.MeshStandardMaterial({color:C(0xFFFFFF),roughness:.5});
     for(const [bx,bz,dir] of [[xt-7,cz-RW/2+0.2,1],[xt+7,cz+RW/2-0.2,-1]]){ const piv=new THREE.Group(); piv.position.set(bx,1.0,bz+dir*0.8); g.add(piv);
@@ -642,10 +642,10 @@ function buildCityView(){
       const by=448;
       icon('speed40',0,by,()=>{ x.fillStyle='#fff'; x.beginPath(); x.arc(62,62,60,0,7); x.fill(); x.lineWidth=14; x.strokeStyle='#D7262E'; x.beginPath(); x.arc(62,62,52,0,7); x.stroke(); x.fillStyle='#111'; x.font='800 50px system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('40',62,66); });
       icon('speed30',128,by,()=>{ x.fillStyle='#fff'; x.beginPath(); x.arc(62,62,60,0,7); x.fill(); x.lineWidth=14; x.strokeStyle='#D7262E'; x.beginPath(); x.arc(62,62,52,0,7); x.stroke(); x.fillStyle='#111'; x.font='800 50px system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('30',62,66); });
-      icon('truckok',256,by,()=>{ x.fillStyle='#1F4FD8'; x.fillRect(2,2,120,120); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(8,8,108,108); truck('#fff'); x.fillStyle='#fff'; x.font='700 15px system-ui'; x.textAlign='center'; x.fillText('JALUR TRUK',62,34); });
+      icon('truckok',256,by,()=>{ x.fillStyle='#1F4FD8'; x.fillRect(2,2,120,120); x.strokeStyle='#fff'; x.lineWidth=5; x.strokeRect(8,8,108,108); truck('#fff'); x.fillStyle='#fff'; x.font='700 15px system-ui'; x.textAlign='center'; x.fillText(T('JALUR TRUK'),62,34); });
       icon('notruck',384,by,()=>{ x.fillStyle='#fff'; x.beginPath(); x.arc(62,62,60,0,7); x.fill(); truck('#111'); x.lineWidth=12; x.strokeStyle='#D7262E'; x.beginPath(); x.arc(62,62,52,0,7); x.stroke(); x.beginPath(); x.moveTo(25,25); x.lineTo(99,99); x.stroke(); });
       icon('ped',512,by,()=>{ x.fillStyle='#1F4FD8'; x.fillRect(2,2,120,120); x.fillStyle='#fff'; x.beginPath(); x.moveTo(62,12); x.lineTo(112,104); x.lineTo(12,104); x.closePath(); x.fill(); x.fillStyle='#111'; x.beginPath(); x.arc(62,46,7,0,7); x.fill(); x.fillRect(58,54,8,24); x.fillRect(50,76,6,20); x.fillRect(68,76,6,20); for(let i=0;i<4;i++) x.fillRect(20+i*22,98,14,4); });
-      icon('toll',640,by,()=>{ x.fillStyle='#17804A'; x.fillRect(2,2,120,120); x.fillStyle='#fff'; x.font='800 30px system-ui'; x.textAlign='center'; x.fillText('TOL',62,48); x.font='700 16px system-ui'; x.fillText('Jagorawi',62,74); x.font='800 26px system-ui'; x.fillText('→',62,104); });
+      icon('toll',640,by,()=>{ x.fillStyle='#17804A'; x.fillRect(2,2,120,120); x.fillStyle='#fff'; x.font='800 30px system-ui'; x.textAlign='center'; x.fillText(T('TOL'),62,48); x.font='700 16px system-ui'; x.fillText('Jagorawi',62,74); x.font='800 26px system-ui'; x.fillText('→',62,104); });
       cells.back=[900,900,40,40]; x.fillStyle='#8A93A8'; x.fillRect(900,900,40,40); });
     atlas.anisotropy=4;
     const uvGeo=(key,w,h)=>{ const g=new THREE.PlaneGeometry(w,h), r=cells[key], uv=g.attributes.uv; const u0=r[0]/AW,u1=(r[0]+r[2])/AW,v1=1-r[1]/AH,v0=1-(r[1]+r[3])/AH;

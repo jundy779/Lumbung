@@ -1,7 +1,7 @@
 # Uji otomatis Lumbung: jalan di setiap push dan pull request.
 # 1. rakit    : index.html di repo harus sama persis dengan hasil npm run build (jangan edit index.html langsung)
 # 2. regresi  : 22 skenario simulasi headless dibagi ke 4 mesin, pemeriksa keselamatan + sidik jari (tests/sidik-jari.json)
-# 3. browser  : Chromium sungguhan, halaman termuat tanpa error, ?selftest, sidik jari browser = Node, ?ujixss
+# 3. browser  : Chromium sungguhan, halaman termuat tanpa error, ?selftest, sidik jari browser = Node, ?ujixss, ?lang=en&ujibahasa (semua teks UI terjemahan Inggris)
 name: Uji Lumbung
 
 on:
