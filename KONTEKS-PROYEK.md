@@ -132,10 +132,10 @@ Profil disetel lewat `SITE_PROFILE` di `a_core.js` → `site.profile`.
 
 | Profil | Visual | Perilaku simulasi |
 |---|---|---|
-| `general` | patokan | bongkar-muat campuran |
+| `general` | patokan; rak 8×3 lokasi | bongkar-muat campuran; siklus rak & picking (v48) |
 | `crossdock` | rangka dock hijau (IN) / oranye (OUT), tanpa rak, hand pallet | dock `i < ceil(n/2)` hanya **bongkar**, sisanya hanya **muat** (`freeBayFor`); forklift ×1,10 |
-| `dc` | jendela atap kaca, van & motor kurir ungu | `planMode` condong ke **muat** (stok rendah); motor kurir di lalu lintas kota |
-| `cold` | panel putih, kipas kondensor berputar, uap dingin, rangka karet dock, truk berpendingin | **cek suhu 5,5–7,5 dtk** setelah merapat sebelum forklift mulai (`t.coldCheck`); forklift ×0,85 |
+| `dc` | jendela atap kaca, van & motor kurir ungu; rak 14×3 lokasi | `planMode` condong ke **muat** (stok rendah); motor kurir di lalu lintas kota; siklus rak & picking (v48) |
+| `cold` | panel putih, kipas kondensor berputar, uap dingin, rangka karet dock, truk berpendingin; rak galvanis 11×3 | **cek suhu 5,5–7,5 dtk** setelah merapat sebelum forklift mulai (`t.coldCheck`); forklift ×0,85; siklus rak & picking (v48) |
 | `robotic` | panel surya, kaca gelap, charger truk listrik | forklift = **AGV tanpa sopir** + proyeksi jalur biru; ×1,12 |
 
 Seragam per profil: `PROFILE_UNIFORM` (b_layout). Forklift per profil: `FORK_LOOK` (d_part1).
@@ -182,6 +182,10 @@ close → to_store → store_prep → store_reverse → store_docked → store_p
 ### 9.3 Forklift
 
 Antrean tugas `span/path/lift/wait/do/travel/unspan`, anti-kebuntuan (jarak stasiun 2,6 m, pemecah kebuntuan bila tertahan >4 dtk), muat parsial bila stok habis (`t.starve`), isi daya bila baterai <25 % atau `f.forceCharge`.
+
+### 9.3a Siklus gudang ber-rak (v48)
+
+Gudang `general`/`dc`/`cold`: bongkar → staging atau pintu masuk dalam (`rk.dm`) → forklift dalam (reach truck `RT-01`) putaway ke rak → picker mengambil karton dari lokasi picking (level 0), menyusun palet pesanan di meja packing, wrapping, label → forklift dalam ke pintu keluar (`rk.dk`) → forklift dock memuat. Forklift dalam juga mengambil palet utuh untuk truk muat (`rkOutNeed`) dan mengisi ulang lokasi picking. Aturan lorong: RT bergerak hanya bila tidak ada picker di zona (`rk.inZone`), picker menunggu di meja packing (`p.zw`). Detail di CLAUDE.md v48.
 
 ### 9.4 Pekerja & shift
 
@@ -255,6 +259,9 @@ Siklus: `open` → (aksi) `done` "Sedang ditindaklanjuti" → hilang dari daftar
 | Truk menunggu di area tunggu > 10 menit | 0 |
 | Truk merapat di bay milik gudang lain | 0 |
 | Posisi truk melompat saat pindah gudang | 0 |
+| Forklift dalam bergerak saat picker berada di lorong | 0 |
+| Isi lokasi rak tidak cocok dengan posisi palet | 0 |
+| Siklus gudang tertahan > 4–6 menit (pintu dalam, lorong, picker) | 0 |
 
 **Metode uji (sejak v30):** `node tests/headless-sim.mjs [menit] [seed] [jam]` di terminal, atau `?selftest` di browser. Keduanya memakai pemeriksa yang sama (`makeSafetyChecker` di `c_sim.js`) dan menghasilkan sidik jari yang sama untuk seed yang sama. Sebelum push minimal jalankan: `13 7 siang`, `13 7 malam`, `13 7 cycle`, dan satu uji `30 11 siang`.
 
@@ -310,11 +317,14 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 | Dua operator gudang berhadapan selamanya (sejak v29) | keduanya menganggap yang lain penghalang diam | pejalan kaki yang tertahan 1,5 dtk mengalah (ID lebih besar) dan menyingkir; selalu ada pemeriksa "tertahan > 30 dtk" untuk setiap jenis agen |
 | Warga menembus tangga stasiun (v36→v42.1) | tangga KRL ditambahkan di lapis tampilan tanpa memberi tahu rute pejalan kaki di simulasi | objek tampilan yang berdiri di jalur pejalan kaki wajib didaftarkan ke simulasi (`STATION_STAIRS` → `stairDetour`) |
 | Tangga stasiun tidak tersambung (v36→v47) | tangga & peron dibuat terpisah tanpa memeriksa ketinggian dan jejak satu sama lain | objek yang menghubungkan dua lantai diperiksa dari kedua ujung (foto dari beberapa sudut), dan pohon/lampu kota tidak boleh berdiri di jejak bangunan tampilan |
+| Satpam & QC memotong halaman setelah memberi jalan (v39→v48) | jalur dihitung ulang dari titik pertama rute, termasuk titik yang sudah dilewati | saat jalur dihitung ulang di tengah jalan, buang titik yang sudah dilewati; uji dengan seed berbeda karena bug seperti ini baru muncul saat urutan acak bergeser |
 | Uji bergantung jam dinding | pemanasan startup berjalan di jam 12 bawaan, jendela makan ikut aktif | fitur berbasis jam ditahan selama pemanasan (`LUNCH_HOLD`) |
 
 ---
 
 ## 15. Status & Backlog
+
+**Selesai (v48):** isi gudang: rak selektif di BGR-01/BKS-01/BGR-03 (`racks`, `rackPlan`, pintu dalam & meja packing `islots`), forklift dalam reach truck (`role:'reach'`, `rtJob`/`rtStart`, aksi `rot`), picker pesanan (`PLANS.orderpick`, `zoneIn/zoneOut`), forklift dock `xferJob`, cangkang gedung yang bisa dibuka (`shell`, `stub`, `syncShells`, `INSIDE`, `#insideBtn`), panel Gudang & rak, tab Rak. Pemeriksa `aisleShare`, `rackLoc`, `whStall`. Perbaikan jalur pejalan kaki setelah memberi jalan dan jalan memutar sopir. Berikutnya yang disarankan: variasi armada (CDE/CDD/tronton wingbox/reefer), rantai pasok kota (pabrik, angkot, motor, SPBU, masjid, warung), rak otomatis Hub Robotik.
 
 **Selesai (v47):** Stasiun Cibinong hidup (d_part2, hanya tampilan): concourse kaca di bawah peron (`STN.CY`/`STN.FL`, `STN.CX` = ±64), tangga utama + eskalator ke plaza utara (`ST_MAIN`), tangga samping di jejak `STATION_STAIRS` lama (`ST_SIDE`) yang kini naik ke concourse, lubang tangga di peron (`ST_OPEN`), atap polikarbonat, pintu KRL bergeser (`R.leaves`, `tr.door`), `railSvc` (KRL berhenti 00.30–04.15), plaza (parkir motor, ojek `STN.ojek`, gerobak `ST_CART`), penumpang (`stSpawn`/`stRun` antrean langkah, `stDemand` menurut jam), `stationInfo` (tooltip), `krlTitle`/`stationTexts` (sinematik & uji bahasa). buildCityView melewati pohon & lampu di jejak tangga tanpa mengubah urutan `R()`; `CITY_TREES`/`CITY_BLDG` dicatat.
 

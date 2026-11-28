@@ -76,7 +76,7 @@ const STOCK_LOW = 300;
    LAPISAN 1 · DATA
    ========================================================================== */
 const Store=(()=>{
-  const T={stores:new Map(),sites:new Map(),docks:new Map(),slots:new Map(),pallets:new Map(),trucks:new Map(),forklifts:new Map(),people:new Map(),shipments:new Map(),cars:new Map(),signals:new Map()};
+  const T={stores:new Map(),sites:new Map(),docks:new Map(),slots:new Map(),racks:new Map(),pallets:new Map(),trucks:new Map(),forklifts:new Map(),people:new Map(),shipments:new Map(),cars:new Map(),signals:new Map()};
   const events=[], subs=new Set(); let seq=1000;
   return {
     tables:T,
@@ -87,7 +87,7 @@ const Store=(()=>{
     where(table,fn){ const o=[]; for(const r of T[table].values()) if(fn(r)) o.push(r); return o; },
     remove(table,id){ T[table].delete(id); },
     find(id){ for(const k in T){ const r=T[k].get(id); if(r) return r; } return null; },
-    tableOf(rec){ return {store:'stores',site:'sites',dock:'docks',slot:'slots',pallet:'pallets',truck:'trucks',forklift:'forklifts',person:'people',shipment:'shipments',car:'cars',signal:'signals'}[rec.kind]; },
+    tableOf(rec){ return {store:'stores',site:'sites',dock:'docks',slot:'slots',rack:'racks',pallet:'pallets',truck:'trucks',forklift:'forklifts',person:'people',shipment:'shipments',car:'cars',signal:'signals'}[rec.kind]; },
     events, unread:0,
     emit(e){ events.unshift(e); if(events.length>60) events.pop(); this.unread++; subs.forEach(f=>f(e)); },
     on(f){ subs.add(f); }
@@ -100,12 +100,13 @@ function hidden(obj,key,val){ Object.defineProperty(obj,key,{value:val,writable:
 const r2=v=>Math.round(v*100)/100;
 const SCHEMA={
   stores:    r=>({id:r.id,name:r.name,type:r.type,address:r.address,dockId:r.bays[0].id,dockTruckId:r.bays[0].truckId,receivingSlots:r.slots.map(s=>({code:s.code,palletId:s.palletId})),receivedToday:r.receivedToday,returnsToday:r.returnsToday}),
-  sites:     r=>({id:r.id,name:r.name,type:r.type,address:r.address,capacity:r.capacity,stockOnHand:siteStock(r),stockDelta:r.stockDelta,outboundToday:r.outToday,putawayToday:r.putToday,arrivalsToday:r.arrivals,ontimePct:r.ontimePct,kpi:kpiSummary(r),dockStats:dockSummary(r),gate:r.tgate?{checkins:r.tgate.checked,waiting:r.trucks.filter(t=>t.state==='gate'||t.state==='yard_wait').length,capacity:r.tgate.cap}:null,inventory:r.inv.map(i=>({item:i.name,qty:i.qty}))}),
+  sites:     r=>({id:r.id,name:r.name,type:r.type,address:r.address,capacity:r.capacity,stockOnHand:siteStock(r),stockDelta:r.stockDelta,outboundToday:r.outToday,putawayToday:r.putToday,arrivalsToday:r.arrivals,ontimePct:r.ontimePct,kpi:kpiSummary(r),dockStats:dockSummary(r),gate:r.tgate?{checkins:r.tgate.checked,waiting:r.trucks.filter(t=>t.state==='gate'||t.state==='yard_wait').length,capacity:r.tgate.cap}:null,inventory:r.inv.map(i=>({item:i.name,qty:i.qty})),warehouse:rackSummary(r)}),
   docks:     r=>({id:r.id,siteId:r.siteId,label:r.label,truckId:r.truckId,doorState:r.doorState,trucksToday:r.today}),
   slots:     r=>({id:r.id,siteId:r.siteId,code:r.code,palletId:r.palletId,reserved:r.reserved}),
+  racks:     r=>({id:r.id,siteId:r.siteId,code:r.code,level:r.level,role:r.role==='pick'?'pick-face':'reserve',palletId:r.palletId,reserved:r.reserved}),
   pallets:   r=>({id:r.id,siteId:r.siteId,item:r.item,qty:r.qty,kg:r.kg,lot:r.lot,received:r.recv,packing:r.packing,hold:!!r.hold,location:r.location}),
   trucks:    r=>({id:r.id,siteId:r.siteId,carrier:r.carrier.name,driver:r.driver,plate:r.plate,state:r.state,mode:r.mode,dockId:r.dockId,shipmentId:r.shipmentId,palletsDone:r.done,palletsTotal:r.total,cargo:r.cargo.filter(Boolean),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),rearDoors:r.doorsT>0.99?'open':r.doorsT<0.01?'closed':'moving'}),
-  forklifts: r=>({id:r.id,siteId:r.siteId,label:r.short,task:r.task,charging:r.charging,battery:Math.round(r.battery),carryingPalletId:r.carryingPalletId,forkHeight:r2(r.lift),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),movesToday:r.moves}),
+  forklifts: r=>({id:r.id,siteId:r.siteId,label:r.short,type:r.role==='reach'?'reach-truck':(Store.get('sites',r.siteId)||{}).profile==='robotic'?'agv':'counterbalance',task:r.task,charging:r.charging,battery:Math.round(r.battery),carryingPalletId:r.carryingPalletId,forkHeight:r2(r.lift),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),movesToday:r.moves}),
   people:    r=>({id:r.id,siteId:r.siteId,name:r.name,role:r.role,shift:r.shift,activity:r.doing,position:{x:r2(r.pos.x),z:r2(r.pos.z)},speedMs:r2(r.v)}),
   shipments: r=>({id:r.id,siteId:r.siteId,truckId:r.truckId,direction:r.direction,customer:r.customer,origin:r.origin,destination:r.destination,status:r.status,palletsTotal:r.total,createdAt:r.createdAt})
 };

@@ -1,5 +1,34 @@
 # Changelog
 
+## v48 · 28 Nov 2026
+Fokus rilis ini: isi gudang. Sekarang Lumbung memperlihatkan siklus kerja gudang yang sebenarnya, dari palet diterima sampai pesanan dimuat ke truk.
+
+**Siklus gudang (simulasi berubah, sidik jari regresi dicatat ulang dengan `--perbarui`)**
+- **Rak selektif** di Hub Cibinong (24 lokasi), DC Cikarang (42), dan Gudang Dingin Cileungsi (33). Satu lorong forklift, satu baris rak menempel dinding belakang. Level lantai = lokasi picking, level atas = rak cadangan palet utuh. Kode lokasi `A-03-2` (lorong-kolom-level) tercetak di balok rak.
+- **Cross-Dock Sentul tetap tanpa rak**, karena cross-dock memang tidak menyimpan barang. Panel gudangnya sekarang menjelaskan itu. Hub Robotik menyusul dengan rak otomatis.
+- **Forklift dalam (reach truck)** satu per gudang ber-rak, dengan tiang teleskopik yang naik sampai level paling atas. Tugasnya berurutan prioritas: putaway palet yang sudah lama di pintu masuk, membawa palet pesanan ke pintu keluar, mengambil palet utuh untuk truk muat, putaway, lalu isi ulang lokasi picking yang kosong dari rak cadangan.
+- **Pintu dalam masuk & keluar** di ujung fasad. Forklift dock mengantar palet bongkar ke pintu masuk (langsung putaway) bila staging sudah setengah penuh, dan memuat dari pintu keluar lebih dulu. Saat senggang, forklift dock mengumpankan putaway dari staging atau memindah palet pintu keluar ke staging.
+- **Picking pesanan.** Dua picker per gudang mengambil palet kosong, berjalan ke lokasi picking, mengambil karton (stok unit barangnya berkurang), menyusun palet campuran di meja packing, membungkus dengan stretch film, mencetak label, lalu menunggu forklift dalam menjemput. Pesanan hanya dibuat saat masih kurang dari tiga palet pesanan di jalur keluar. Saat sepi mereka melakukan cycle count. Di jam makan, picker beristirahat bergantian di meja packing.
+- **Aturan lorong.** Forklift dalam hanya bergerak bila tidak ada picker di zona kerja; picker menunggu di meja packing selama forklift memegang lorong, dan forklift memberi giliran 6 detik bila ada picker yang menunggu. Operator forklift dalam digantikan petugas cadangan saat jam makan, jadi putaway tidak berhenti.
+- Rencana muat/bongkar truk memakai rak sebagai kelonggaran ±3 palet ke dua arah, dan truk muat tidak berangkat parsial selama rak masih bisa mengisi. Throughput dock setara v47: dari 10 run 15 menit (seed 61 sampai 65, pagi dan siang) total truk yang di-dock 361 di v48 dan 358 di v47. Per gudang per run bisa naik atau turun 1 sampai 2 truk karena urutan kejadian berubah.
+
+**Tampilan**
+- **Isi gudang terlihat.** Atap dan dinding gedung ber-rak turun menjadi dinding pendek saat kamera mendekat atau saat memilih sesuatu di dalamnya (rak, palet di rak, forklift dalam, picker). Tombol baru di kontrol peta berganti mode: otomatis, selalu terbuka, selalu tertutup.
+- Lantai beton dalam gudang, marka lorong kuning, lajur picker hijau, tempat parkir & pengisian forklift dalam, meja packing dengan gulungan stretch film, tumpukan palet kosong, meja label dengan printer, papan MASUK/KELUAR di pintu dalam.
+- Palet pesanan terlihat bertambah tinggi saat karton disusun, dan palet lokasi picking makin pendek saat diambil.
+
+**Panel & data**
+- Panel gudang punya bagian **Gudang & rak**: isi rak, putaway, palet utuh diambil, baris picking, pesanan dibungkus, peta isi rak per lokasi (bisa diketuk), status pintu dalam, forklift dalam, dan tiap picker. Tombol "Lihat isi gudang" membawa kamera ke lorong.
+- Panel lokasi rak, palet pesanan (baris, isi barang), progres pesanan di panel picker, status "Menunggu lorong", tab tabel **Rak**, dan pencarian kode lokasi.
+- Kontrak data: tabel `racks` (`id, siteId, code, level, role, palletId, reserved`), `sites.warehouse` (ringkasan rak & picking), dan `forklifts.type` (`counterbalance`, `reach-truck`, `agv`).
+- Shot sinematik baru: forklift dalam di rak dan picking pesanan. Semua teks baru tersedia dalam bahasa Inggris.
+
+**Keselamatan & perbaikan bug lama yang ditemukan uji baru**
+- Tiga pemeriksa baru (total 29): forklift dalam bergerak saat picker di lorong, isi lokasi rak tidak cocok dengan posisi palet, dan siklus gudang tertahan (pintu masuk, lorong, atau picker > 4–6 menit). Semuanya 0 di 22 skenario regresi.
+- **Pejalan kaki yang memberi jalan memotong halaman.** Setelah menyingkir, jalurnya dihitung ulang dari titik pertama rute, sehingga satpam bisa berbalik melintasi halaman dan menyerempet forklift di stasiun pengisian, dan petugas QC bisa menyerempet truk parkir. Sekarang titik yang sudah dilewati dibuang dulu, dan arah menyingkir dipilih ke sisi yang jauh dari truk/forklift. Bug ini ada sejak v39.
+- **Sopir mengejar truk yang berangkat.** Sopir yang memutari truk diam lalu truk itu mulai berjalan, dulu terus menempel di depan truk > 20 detik. Sekarang jalan memutarnya dibatalkan dan sopir menyingkir ke samping.
+- **Pekerja kembali dari kantin memotong jalan.** Bila urutan istirahat makan terpotong (misalnya oleh ganti shift), pekerja dulu kembali lewat titik awal rute kantin. Sekarang ia melanjutkan dari titik rute pulang yang paling dekat.
+
 ## v47.1 · 28 Nov 2026
 Sorot lampu depan kendaraan dibuat seperti di dunia nyata (hanya tampilan, sidik jari 22 skenario regresi sama dengan v47).
 

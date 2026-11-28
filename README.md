@@ -6,7 +6,7 @@
 
 <img src="assets/lumbung-logo.png" width="96" alt="Logo Lumbung">
 
-**Lumbung v47** · oleh PT Fusionify Digital Store
+**Lumbung v48** · oleh PT Fusionify Digital Store
 
 <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=2600&pause=900&color=2E5BFF&center=true&vCenter=true&width=760&lines=Lima+gudang+dalam+satu+tampilan+3D;Truk%2C+forklift%2C+dan+pekerja+bergerak+real-time;Arahkan+pengiriman+langsung+dari+peta;Siang%2C+malam%2C+hujan%2C+badai+%E2%80%94+semua+tersimulasi" alt="Animasi manfaat Lumbung">
 
@@ -45,6 +45,9 @@ Setiap gudang punya bentuk bangunan, kendaraan, peralatan, seragam, dan **cara k
 
 ### 🚚 Truk & Pengiriman yang Bisa Diarahkan
 Truk datang lewat tol, **check-in di gerbang gudang** (petugas mengecek surat jalan lalu membuka palang), menunggu di **area tunggu** bila semua bay terisi, lalu sopir membuka pintu belakang dan mundur ke dock. Pilih truk dan **arahkan tujuannya** ke toko mana pun — bahkan saat truk sudah di perjalanan, rute dihitung ulang dari persimpangan berikutnya. Truk muat juga bisa dikirim **antar-gudang**, truk yang masih di tol bisa dialihkan ke gudang lain, dan truk yang sedang menuju dock bisa dipindah ke bay lain.
+
+### 📦 Isi Gudang: Rak, Putaway & Picking
+Di Hub Cibinong, DC Cikarang, dan Gudang Dingin, atap gedung terbuka sendiri saat kamera mendekat (atau lewat tombol rumah di kontrol peta). Di dalamnya ada rak selektif dengan kode lokasi di balok, forklift dalam (reach truck) bertiang teleskopik, dan dua picker. Palet bongkar masuk lewat pintu dalam lalu disimpan ke rak (putaway); picker mengambil karton dari lokasi picking, menyusun dan membungkus palet pesanan di meja packing; forklift dalam membawanya ke pintu keluar untuk dimuat, dan mengisi ulang lokasi picking dari rak cadangan. Forklift dalam hanya bergerak saat lorong kosong dari picker. Cross-Dock Sentul sengaja tanpa rak karena cross-dock memang tidak menyimpan barang.
 
 ### 🏗️ Forklift & AGV
 Forklift memindahkan palet antara slot dan truk dengan antrean tugas, anti-kebuntuan, dan stasiun pengisian. Di Hub Robotik, **AGV otonom** memproyeksikan jalurnya di lantai.
@@ -265,7 +268,7 @@ Panduan lengkap — termasuk Cloudflare Pages dan Nginx — ada di [`CARA-DEPLOY
 
 Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepat) serta uji ketahanan 30 menit. Uji yang sama bisa dijalankan siapa saja:
 
-- **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 27 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, dan perpindahan truk antar-gudang). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
+- **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 30 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, perpindahan truk antar-gudang, dan aturan lorong forklift dalam vs picker). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
 - **Uji XSS:** buka `lumbung.fusionify.id/?ujixss`. Semua teks data dikotori potongan HTML berbahaya lalu semua panel dirender; lulus bila tidak ada yang berubah jadi elemen hidup. Muat ulang tanpa `?ujixss` setelahnya.
 - **Uji bahasa:** buka `lumbung.fusionify.id/?lang=en&ujibahasa`. Semua gudang, entitas, tabel, menu, peringatan, tur, cuaca, dan jam dijelajahi otomatis dalam bahasa Inggris, lalu muncul daftar teks yang belum diterjemahkan. Lulus bila kosong.
 - **Di terminal:** `node tests/headless-sim.mjs 13 7 siang` (menit, seed, jam). Keluar dengan kode 1 bila ada pemeriksaan yang gagal, jadi bisa dipakai sebelum push.
@@ -288,6 +291,9 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 | Truk antre di jalan raya depan gerbang > 45 dtk | **0** |
 | Pejalan kaki saling tunggu / tertahan > 30 dtk | **0** |
 | Lebih dari 1 forklift per gudang istirahat bersamaan | **0** |
+| Forklift dalam bergerak saat picker di lorong | **0** |
+| Isi lokasi rak tidak cocok dengan posisi palet | **0** |
+| Siklus gudang tertahan (pintu dalam, lorong, picker) | **0** |
 | Pergantian shift tuntas | 100% |
 | Orang dengan bagian tubuh hilang | **0** dari 99 |
 | Tata letak di 6 ukuran layar (390 px – 1600 px) | Tidak ada yang meluap atau tertutup |
@@ -340,6 +346,10 @@ Sejak v45:
 - [x] Lebih ringan (batas 60 fps, kualitas menyesuaikan perangkat) & model stok palet-unit disatukan · v45
 - [x] Versi bahasa Inggris (ID/EN) · v46
 - [x] Stasiun KRL hidup: concourse, eskalator, penumpang naik turun, ojek & pedagang · v47
+- [x] Isi gudang: rak, forklift dalam, putaway, picking pesanan, packing, atap yang bisa dibuka · v48
+- [ ] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan
+- [ ] Rantai pasok kota: pabrik pemasok, angkot, motor, SPBU, masjid, warung
+- [ ] Hub Robotik: rak otomatis dan robot pemindah
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

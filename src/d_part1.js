@@ -304,6 +304,7 @@ function forkParts(P,x0,z0,ry,decor,o={}){
 }
 const FORK_LOOK={general:[{vest:0xF26B1D,hat:0xF6C40A},{vest:0x8BD12A,hat:0xFFFFFF}],crossdock:[{vest:0xF26B1D,hat:0xF6C40A},{vest:0x8BD12A,hat:0xFFFFFF}],
   dc:[{vest:0x7C3AED,hat:0xFFFFFF},{vest:0x5B21B6,hat:0x8BD12A}],cold:[{vest:0x1E40AF,hat:0xFFFFFF},{vest:0x13296B,hat:0x8BD12A}],
+  reach:[{vest:0xF26B1D,hat:0xF6C40A,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BE6},{vest:0x8BD12A,hat:0xFFFFFF,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BE6}],
   robotic:[{agv:true,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BFF},{agv:true,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BFF}]};
 function makeForklift(profile='general'){
   const g=new THREE.Group(), P=new Parts(), K=0x2B2F3A, L=FORK_LOOK[profile]||FORK_LOOK.general;
@@ -314,6 +315,8 @@ function makeForklift(profile='general'){
   let empty=null; if(profile!=='robotic'){ const PE=new Parts(); forkParts(PE,0,0,0,false,{...L[0],driver:false}); empty=PE.build(.5); empty.material=day.material; empty.visible=false; g.add(empty); }
   const beacon=new THREE.Mesh(gSph(0.075,10),new THREE.MeshStandardMaterial({color:C(0xFF9F1A),emissive:C(0xFF8A00),emissiveIntensity:0.4,roughness:.3})); beacon.position.set(0.3,2.27,-0.6); if(profile==='robotic') beacon.position.set(0,1.72,-0.38); g.add(beacon);
   const car=new THREE.Group(); g.add(car);
+  /* v48: forklift dalam (reach truck) punya tiang teleskopik: tahap dalam ikut naik saat garpu di atas 1,55 m */
+  let stage=null; if(profile==='reach'){ stage=new THREE.Group(); g.add(stage); const SP=new Parts(); for(const x of [0.24,-0.24]) SP.box(0.08,2.0,0.08,0.02,0x5C6478,x,1.08,0.77); SP.box(0.56,0.07,0.09,0.02,0x5C6478,0,2.06,0.77); SP.box(0.3,0.04,0.06,0,0xF6C40A,0,2.12,0.77); stage.add(SP.build(.5)); }
   const CP=new Parts(); CP.box(0.7,0.36,0.06,0.03,K,0,0.26,0.74); CP.box(0.7,0.05,0.05,0.02,K,0,0.44,0.74);
   CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,0.2,0.04,1.18); CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,-0.2,0.04,1.18);
   car.add(CP.build(.5));
@@ -321,17 +324,17 @@ function makeForklift(profile='general'){
   const a1=makeAxle(0.42,0.22,0.2,wm); a1.position.set(0,0.22,0.36); g.add(a1);
   const rs=new THREE.Group(); rs.position.set(0,0.22,-0.56); g.add(rs); const a2=makeAxle(0.42,0.2,0.18,wm); rs.add(a2);
   blob(g,1.7,2.5,0,0.1,0.85);
-  return {g,car,axles:[a1,a2],rsteer:rs,beacon,day,night,empty};
+  return {g,car,axles:[a1,a2],rsteer:rs,beacon,day,night,empty,stage};
 }
 /* ---------- palet ber-instancing: semua palet di kota = 5 draw call ---------- */
 let PAL=null;
 function palletPools(){ if(PAL) return PAL; const base=new Parts();
   base.box(1.16,0.06,1.16,0.02,0xCB975F,0,0.13,0); for(const z of [-0.48,0,0.48]) base.box(1.16,0.1,0.17,0.02,0xA9794A,0,0.05,z);
-  PAL={ base:new InstPool(base.geometry(),stdMat(.85,true),420,{cast:!LOWP}),
-    box:new InstPool(gR(0.54,0.5,0.54,LOWP?0:0.05),stdMat(.85),4200,{color:true,cast:!LOWP}), /* ponsel: kardus tanpa sudut membulat (12 vs 108 segitiga) */
-    tape:new InstPool(new THREE.BoxGeometry(0.11,0.012,0.548),stdMat(.9),3600,{color:true,cast:false}),
-    blob:new InstPool(planeG,blobMat(0.85,false),900,{cast:false,receive:false,order:1}),
-    film:new InstPool(gR(1.15,1,1.15,LOWP?0:0.05),new THREE.MeshStandardMaterial({color:0xEEF4FF,transparent:true,opacity:0.42,roughness:0.12,metalness:0.05,depthWrite:false}),400,{cast:false,order:3}) };
+  PAL={ base:new InstPool(base.geometry(),stdMat(.85,true),620,{cast:!LOWP}),
+    box:new InstPool(gR(0.54,0.5,0.54,LOWP?0:0.05),stdMat(.85),5800,{color:true,cast:!LOWP}), /* ponsel: kardus tanpa sudut membulat (12 vs 108 segitiga) */
+    tape:new InstPool(new THREE.BoxGeometry(0.11,0.012,0.548),stdMat(.9),5000,{color:true,cast:false}),
+    blob:new InstPool(planeG,blobMat(0.85,false),1250,{cast:false,receive:false,order:1}),
+    film:new InstPool(gR(1.15,1,1.15,LOWP?0:0.05),new THREE.MeshStandardMaterial({color:0xEEF4FF,transparent:true,opacity:0.42,roughness:0.12,metalness:0.05,depthWrite:false}),600,{cast:false,order:3}) };
   return PAL; }
 const _pm=new THREE.Matrix4(), _pq=new THREE.Quaternion(), _pe=new THREE.Euler(), _pv=new THREE.Vector3(), _ps=new THREE.Vector3();
 const pmat=(x,y,z,ry=0,sx=1,sy=1,sz=1)=>{ _pe.set(0,ry,0); _pq.setFromEuler(_pe); return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_pq.clone(),new THREE.Vector3(sx,sy,sz)); };
