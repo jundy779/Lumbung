@@ -2,9 +2,11 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 47.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 47.0.1 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v47.1 (28 Nov 2026), sorot lampu depan realistis (hanya tampilan)**: d_part2 `BEAM_W=12`, `BEAM_L=34`, `beamTex` 128×512 dibuat per piksel (dua lampu di x ±0,72; kerucut gauss sudut σ 0,36 rad ke kiri/bahu jalan dan 0,24 ke kanan, jangkauan kiri 0,97·L dan kanan 0,72·L, `smoothstep(0,2..2,8)` dekat bemper, peluruhan eksponensial). **Baris atas kanvas = bemper** (PlaneGeometry di-rotateX(-π/2) lalu translate +L/2), kanan kanvas = +x lokal = kiri kendaraan. Parameter `beam` di `veh()` kini skala (truk 1, mobil 0,72, 0 = mati) dan dipasang ke `_vs`. Opasitas `0,28·L`.
 
 **Perubahan v47 (28 Nov 2026), Stasiun Cibinong hidup (hanya tampilan, sidik jari 22 skenario regresi sama dengan v46)**:
 - d_part2 (pengganti `railTex`..`syncRail`): `railTex(text,sub,W)` mengecilkan huruf bila nama terlalu panjang; `stnTex` papan petunjuk. `STN={PT,FL,CY:5.6,CX:64,peds,pool,side,ojek,vend,fixed}`; `PT`=lantai peron (TOP+1,08), `FL`=lantai concourse (CY+0,4). Konstanta: `ST_OPEN` (lubang tangga peron [-34,-26] & [26,34], sisi luar offset 5,45..6,85), `ST_COLX`, `ST_BENCH`, `ST_DOORX`/`ST_DOORS` (x pintu saat kereta berhenti di x=0), `ST_MAIN` (tangga x -1,35 / eskalator x 1,35, z -45,2..-55,2), `ST_SIDE` (jejak sama dengan `STATION_STAIRS`: flight xf→xt lalu bordes ke ±CX), `ST_BLDG` (pintu gedung kantor blok 0,-1), `ST_OJX`, `ST_CART`. `railSvc(h)` = KRL beroperasi kecuali 00.30–04.15; diputuskan per putaran jadwal (`tr.cyc`, `tr.on`).

@@ -4142,7 +4142,17 @@ const ENV={mix:0,cur:null,flash:0,nextFlash:4}; let RIPPLE=null, DUST=null, HAZE
 const LOWPOWER = LOWP; /* temuan #11: satu sumber untuk deteksi perangkat lemah (rumusnya di d_part1) */
 const dustTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);});
 const lightTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(.5,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);});
-const beamTex=canvasTex(64,128,(x)=>{const g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(26,128);x.lineTo(38,128);x.lineTo(64,0);x.lineTo(0,0);x.closePath();x.fill();});
+/* v47.1: sorot lampu dekat (low beam) dilihat dari atas. Baris atas kanvas = bemper, bawah = ujung jauh (BEAM_L m);
+   kanan kanvas = sisi kiri kendaraan (+x lokal, sisi bahu jalan karena lajur kiri). Dua lampu, masing-masing kerucut lembut
+   yang lebih lebar dan lebih jauh ke kiri (pola asimetris lalu lintas kiri), gelap tepat di depan bemper, puncak 4–9 m, memudar ±30 m. */
+const BEAM_W=12, BEAM_L=34;
+const beamTex=canvasTex(128,512,(x,w,h)=>{ const im=x.createImageData(w,h), d=im.data, sm=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v);}; let mx=0; const I=new Float32Array(w*h);
+  for(let py=0;py<h;py++){ const z=(py+0.5)/h*BEAM_L; for(let px=0;px<w;px++){ const X=(px+0.5)/w*BEAM_W-BEAM_W/2; let v=0;
+    for(const xl of [0.72,-0.72]){ const dx=X-xl, a=Math.atan2(dx,Math.max(0.05,z)), kerb=a>0, sg=kerb?0.36:0.24, r=Math.hypot(dx,z), reach=kerb?BEAM_L*0.97:BEAM_L*0.72;
+      v+=Math.exp(-0.5*(a/sg)*(a/sg))*sm(0.2,2.8,r)*Math.exp(-r/(reach*0.4))*(1-sm(reach*0.55,reach,r)); }
+    I[py*w+px]=v; if(v>mx) mx=v; } }
+  for(let i=0;i<w*h;i++){ const v=I[i]/mx; d[i*4]=d[i*4+1]=d[i*4+2]=255; d[i*4+3]=Math.round(255*Math.pow(v,0.85)); }
+  x.putImageData(im,0,0); });
 function makeDust(n,size,ymax,color){
   const S=new Sprites(n,size,color,{additive:false,map:dustTex,order:5}), ph=new Float32Array(n);
   for(let i=0;i<n;i++){ S.set(i,(Math.random()-.5)*110,Math.random()*ymax,(Math.random()-.5)*110,0.6+Math.random()*0.8); ph[i]=Math.random()*6.28; }
@@ -4178,7 +4188,7 @@ function initWeatherFX(){
   View.lampPts.forEach((p,i)=>POOLS_L.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p[0],0.07,p[2]))); POOLS_L.frustumCulled=false; POOLS_L.visible=false; POOLS_L.renderOrder=2; scene.add(POOLS_L);
   VLIGHT=new Sprites(Store.tables.trucks.size*9+(Store.tables.cars.size+Store.tables.forklifts.size)*4,1.0,0xFFFFFF,{colors:true,order:7});
   initSignalLamps();
-  const bg=new THREE.PlaneGeometry(3.4,9); bg.rotateX(-Math.PI/2); bg.translate(0,0,4.5);
+  const bg=new THREE.PlaneGeometry(BEAM_W,BEAM_L); bg.rotateX(-Math.PI/2); bg.translate(0,0,BEAM_L/2);
   BEAMS=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({map:beamTex,color:C(0xFFF0C8),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),Store.tables.trucks.size+Store.tables.cars.size);
   BEAMS.frustumCulled=false; BEAMS.visible=false; BEAMS.renderOrder=3; scene.add(BEAMS);
 }
@@ -4254,17 +4264,17 @@ function updateVehicleLights(L){
   /* lampu belakang: redup saat jalan biasa, terang saat mengerem (v34) */
   const veh=(x,z,h,fy,fz,fx,ry,rz,rx,beam,ls)=>{ const s=Math.sin(h), c=Math.cos(h), at=(lx,lz,y,r,g,bl)=>put(x+lx*c+lz*s,y,z-lx*s+lz*c,r,g,bl), tb=ls&&ls.brake?1:0.5;
     at(fx,fz,fy,1,0.95,0.8); at(-fx,fz,fy,1,0.95,0.8); at(rx,rz,ry,tb,0.15*tb,0.12*tb); at(-rx,rz,ry,tb,0.15*tb,0.12*tb);
-    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vm.compose(_vv.set(x+fz*s,0.06,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
+    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
     if(!ls||!ls.truck) return;
     /* sein / hazard (oranye berkedip) dan lampu mundur (putih) */
     if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,3.45,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
     if(ls.rev){ at(0.6,-3.3,0.82,0.95,0.97,1); at(-0.6,-3.3,0.82,0.95,0.97,1); } };
-  for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4,0.68,0.82,-3.26,0.82,t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked',LAMP_ST.get(t)); }
-  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,true,LAMP_ST.get(c)); }
+  for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4,0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
+  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c)); }
   for(const f of Store.tables.forklifts.values()){ const s=Store.get('sites',f.siteId)||Store.get('stores',f.siteId); if(!s) continue; const x=f.pos.x+s.ox, z=f.pos.z+s.oz, h=f.heading, sn=Math.sin(h), cs=Math.cos(h);
     put(x+0.3*cs+0.6*sn,0.75,z-0.3*sn+0.6*cs,1,0.95,0.8); put(x-0.3*cs+0.6*sn,0.75,z+0.3*sn+0.6*cs,1,0.95,0.8); }
   VLIGHT.update(n); VLIGHT.m.material.opacity=Math.min(1,0.45+L);
-  for(let i=b;i<BEAMS.count;i++) BEAMS.setMatrixAt(i,_hide); BEAMS.instanceMatrix.needsUpdate=true; BEAMS.material.opacity=0.22*L;
+  for(let i=b;i<BEAMS.count;i++) BEAMS.setMatrixAt(i,_hide); BEAMS.instanceMatrix.needsUpdate=true; BEAMS.material.opacity=0.28*L;
 }
 
 

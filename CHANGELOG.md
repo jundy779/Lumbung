@@ -1,5 +1,13 @@
 # Changelog
 
+## v47.1 · 28 Nov 2026
+Sorot lampu depan kendaraan dibuat seperti di dunia nyata (hanya tampilan, sidik jari 22 skenario regresi sama dengan v47).
+
+- **Sebelumnya** sorotnya satu irisan abu-abu bertepi tajam sepanjang 9 m, terbalik pula: paling lebar di bemper lalu meruncing ke depan.
+- **Sekarang** polanya mengikuti lampu dekat (low beam) dilihat dari atas: dua kerucut cahaya lembut dari dua lampu yang menyatu, agak gelap tepat di depan bemper, paling terang 3 sampai 9 m di depan, lalu memudar sampai ±33 m (truk) dan ±24 m (mobil).
+- **Asimetris lalu lintas kiri.** Di Indonesia kita berjalan di lajur kiri, jadi lampu dekat sengaja lebih lebar dan lebih jauh ke sisi kiri (bahu jalan) supaya tidak menyilaukan pengemudi dari arah berlawanan. Sorot di Lumbung sekarang ikut begitu dan cahayanya tumpah sedikit ke trotoar atau rumput di kiri.
+- Kecerahan diturunkan per sorot supaya antrean mobil di persimpangan tidak membuat zebra cross jadi putih menyala.
+
 ## v47 · 28 Nov 2026
 Fokus rilis ini: Stasiun Cibinong yang dulu terasa ditinggalkan kini hidup seperti stasiun sungguhan.
 
