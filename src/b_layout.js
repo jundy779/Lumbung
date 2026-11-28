@@ -3,7 +3,7 @@
    DATA · tata letak site (angka saja) + pembuatan record awal di Store
    ========================================================================== */
 function newPallet(site,R,packing,layers,location,extra){
-  const it=site.inv[Math.floor(R()*site.inv.length)];
+  const core=site.inv.filter(i=>!i.extra), it=core[Math.floor(R()*core.length)]; /* palet baru hanya berisi barang inti gudang itu */
   const d=nowWIB(); d.setHours(d.getHours()-Math.floor(R()*30));
   const p={kind:'pallet',id:Store.nextId('PLT'),siteId:site.id,createdT:0,item:it.name,col:it.col,qty:20+Math.floor(R()*60),kg:40+Math.floor(R()*420),
     lot:'L'+(1200+Math.floor(R()*700))+'-'+String.fromCharCode(65+Math.floor(R()*6)),recv:d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+', '+hm(d),

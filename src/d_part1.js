@@ -54,7 +54,7 @@ function gR(w,h,d,r,forceS){
   r=Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001); if(!(r>0.006)) r=0;
   const k=[w,h,d,r,forceS||0].map(n=>(+n).toFixed(3)).join('|'); if(geoC[k]) return geoC[k];
   if(!r) return geoC[k]=new THREE.BoxGeometry(w,h,d);
-  const S=forceS||(r>=0.12?5:3), g=new THREE.BoxGeometry(w,h,d,S,S,S), p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
+  const S=forceS||(r>=0.12&&!LOWP?5:3), g=new THREE.BoxGeometry(w,h,d,S,S,S) /* ponsel: sudut besar cukup 3 segmen (108 vs 300 segitiga per kotak) */, p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
   const tbl=sz=>{const q=sz/2; return S===5?[-q,-q+.586*r,-q+r,q-r,q-.586*r,q]:[-q,-q+r,q-r,q];};
   const tx=tbl(w),ty=tbl(h),tz=tbl(d), hw=w/2-r,hh=h/2-r,hd=d/2-r;
   const ix=(c,sz)=>clamp(Math.round((c/sz+0.5)*S),0,S);
@@ -93,10 +93,10 @@ function realTree(P,x,z,s,kind,ox=0,oz=0){ const hsh0=hsh, hs=(a,b,k)=>hsh0(a+ox
   for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*5, r=s*0.55, k=0.62+hs(x,z,i+3)*0.2; P.add(gIco(0),hi(g,(i%2?-0.02:0.025)),x+Math.sin(a)*r,cy-s*0.12+hs(x,z,i+9)*s*0.25,z+Math.cos(a)*r,a,s*k,s*k*0.85,s*k); }
   P.add(gIco(0),hi(g,0.05),x+s*0.12,cy+s*0.42,z-s*0.1,h*4,s*0.66,s*0.5,s*0.66); }
 const gHemi=(r,s=14)=>memo('h'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s/2),0,Math.PI*2,0,Math.PI/2));
-function gCap(r,len,seg=8){ return memo('cap'+r+'|'+len,()=>{const pts=[];
+function gCap(r,len,seg=8,rad=12){ return memo('cap'+r+'|'+len+'|'+seg+'|'+rad,()=>{const pts=[];
   for(let i=0;i<=seg;i++){const a=-Math.PI/2+i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),-len/2+Math.sin(a)*r));}
   for(let i=0;i<=seg;i++){const a=i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),len/2+Math.sin(a)*r));}
-  return new THREE.LatheGeometry(pts,12);}); }
+  return new THREE.LatheGeometry(pts,rad);}); }
 function gTire(R,ri,w,c=0.09){ return memo('tire'+R+'|'+w,()=>{const pts=[], h=w/2;
   pts.push(new THREE.Vector2(ri,-h));
   for(let i=0;i<=6;i++){const a=-Math.PI/2+i/6*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,-h+c+Math.sin(a)*c));}
@@ -179,10 +179,6 @@ function logoTex(w,h,draw){ const t=canvasTex(w,h,draw); if(!logoReady()) LOGO_I
 function canvasTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(cv);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t;}
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
-const ribC={};
-function ribMat(base,rib,rep,rough=.7){const k=base+rib+rep.toFixed(1);if(ribC[k])return ribC[k];
-  const t=canvasTex(64,8,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);x.fillStyle=rib;x.fillRect(0,0,14,h);x.globalAlpha=.5;x.fillRect(14,0,4,h);x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.35)';x.fillRect(40,0,6,h);});
-  t.wrapS=THREE.RepeatWrapping;t.repeat.set(Math.max(1,rep),1);return ribC[k]=new THREE.MeshStandardMaterial({map:t,roughness:rough});}
 const doorMat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF8';x.fillRect(0,0,w,h);x.fillStyle='#CCD4EC';for(let y=6;y<h;y+=11)x.fillRect(0,y,w,2);})});
 const trailerDoorTex=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF7';x.fillRect(0,0,w,h);x.fillStyle='#B9C2DC';x.fillRect(18,6,5,h-12);x.fillRect(42,6,5,h-12);x.fillStyle='#D3DAEC';x.fillRect(0,0,w,4);x.fillRect(0,h-4,w,4);});
 const trailC={};
@@ -219,7 +215,6 @@ class BlobBatch{ constructor(){this.l=[];} add(w,d,x,z,y=GY+0.02,rect){this.l.pu
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,blobMat(rect?1:.5,rect));m.renderOrder=1;p.add(m);} } }
 function plateTex(text,bg='#16224D'){ return canvasTex(96,80,(x,w,h)=>{ x.fillStyle=bg; rr(x,3,3,w-6,h-6,10); x.fill(); x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=3; rr(x,9,9,w-18,h-18,6); x.stroke(); x.fillStyle='#fff'; x.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,w/2,h/2+2); }); }
-function labelTex(text,bg,fg,w=128,h=80){return canvasTex(w,h,(x)=>{if(bg){x.fillStyle=bg;rr(x,4,4,w-8,h-8,14);x.fill();}x.fillStyle=fg;x.font=`800 ${Math.round(h*0.5)}px "Plus Jakarta Sans", system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+2);});}
 function decal(p,tex,w,h,x,y,z,ry=0,rx=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,y,z);m.rotation.set(rx,ry,0);p.add(m);return m;}
 function roofDecal(id){return logoTex(256,320,(x)=>{x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.arc(128,118,104,0,Math.PI*2);x.fill();
   drawLogo(x,128,118,192);
@@ -333,10 +328,10 @@ let PAL=null;
 function palletPools(){ if(PAL) return PAL; const base=new Parts();
   base.box(1.16,0.06,1.16,0.02,0xCB975F,0,0.13,0); for(const z of [-0.48,0,0.48]) base.box(1.16,0.1,0.17,0.02,0xA9794A,0,0.05,z);
   PAL={ base:new InstPool(base.geometry(),stdMat(.85,true),420,{cast:!LOWP}),
-    box:new InstPool(gR(0.54,0.5,0.54,0.05),stdMat(.85),4200,{color:true,cast:!LOWP}),
+    box:new InstPool(gR(0.54,0.5,0.54,LOWP?0:0.05),stdMat(.85),4200,{color:true,cast:!LOWP}), /* ponsel: kardus tanpa sudut membulat (12 vs 108 segitiga) */
     tape:new InstPool(new THREE.BoxGeometry(0.11,0.012,0.548),stdMat(.9),3600,{color:true,cast:false}),
     blob:new InstPool(planeG,blobMat(0.85,false),900,{cast:false,receive:false,order:1}),
-    film:new InstPool(gR(1.15,1,1.15,0.05),new THREE.MeshStandardMaterial({color:0xEEF4FF,transparent:true,opacity:0.42,roughness:0.12,metalness:0.05,depthWrite:false}),400,{cast:false,order:3}) };
+    film:new InstPool(gR(1.15,1,1.15,LOWP?0:0.05),new THREE.MeshStandardMaterial({color:0xEEF4FF,transparent:true,opacity:0.42,roughness:0.12,metalness:0.05,depthWrite:false}),400,{cast:false,order:3}) };
   return PAL; }
 const _pm=new THREE.Matrix4(), _pq=new THREE.Quaternion(), _pe=new THREE.Euler(), _pv=new THREE.Vector3(), _ps=new THREE.Vector3();
 const pmat=(x,y,z,ry=0,sx=1,sy=1,sz=1)=>{ _pe.set(0,ry,0); _pq.setFromEuler(_pe); return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_pq.clone(),new THREE.Vector3(sx,sy,sz)); };
@@ -366,25 +361,27 @@ function updatePallet(anchor,force){ const pd=anchor.userData.pallet; if(!pd) re
 function freePallet(anchor){ const pd=anchor.userData.pallet; if(!pd) return; for(const p of pd.parts) p.pool.release(p.i); pd.parts=[]; }
 /* ---------- pekerja ber-instancing: semua orang = ~14 draw call ---------- */
 let PPL=null;
+/* performa: figur orang tampil kecil di peta, jadi kapsul & bola tubuhnya memakai segmen lebih sedikit
+   (desktop ±45% segitiga lebih sedikit, ponsel ±65%). Ada ±150 figur × 14 bagian tubuh, ini penyumbang segitiga terbesar */
+const PSEG=LOWP?4:5, PRAD=LOWP?8:10, PSPH=LOWP?10:12, pCap=(r,l)=>gCap(r,l,PSEG,PRAD);
 function peoplePools(n){ if(PPL) return PPL; const G=(f)=>{const P=new Parts(); f(P); return P.geometry();};
   const cap=n*2+16; /* anggota tubuh berpasangan (lengan, paha, betis, kaki) butuh 2 slot per orang */
   const mk=(geo,color=true,cast=true)=>new InstPool(geo,color?stdMat(.7):stdMat(.7,true),cap,{color,cast:cast&&!LOWP});
-  PPL={ vest:mk(G(P=>{P.add(gCap(0.17,0.24),0xFFFFFF,0,0.31,0);P.box(0.3,0.1,0.18,0.06,0xFFFFFF,0,0.53,0);})),
-    pelvis:mk(G(P=>P.add(gCap(0.14,0.12),0xFFFFFF,0,0.03,0))), neck:mk(G(P=>P.add(gCyl(0.06,0.09,10),0xFFFFFF,0,0.6,0)),true,false),
-    bands:mk(G(P=>{P.add(gCyl(0.173,0.04,14),0xEEF2FA,0,0.24,0);P.add(gCyl(0.173,0.04,14),0xEEF2FA,0,0.4,0);}),false,false),
-    head:mk(G(P=>{P.add(gSph(0.125,14),0xFFFFFF,0,0.13,0);P.add(gSph(0.028,6),0xFFFFFF,0,0.11,0.122);})),
+  PPL={ vest:mk(G(P=>{P.add(pCap(0.17,0.24),0xFFFFFF,0,0.31,0);P.box(0.3,0.1,0.18,0.06,0xFFFFFF,0,0.53,0);})),
+    pelvis:mk(G(P=>P.add(pCap(0.14,0.12),0xFFFFFF,0,0.03,0))), neck:mk(G(P=>P.add(gCyl(0.06,0.09,8),0xFFFFFF,0,0.6,0)),true,false),
+    bands:mk(G(P=>{P.add(gCyl(0.173,0.04,PRAD),0xEEF2FA,0,0.24,0);P.add(gCyl(0.173,0.04,PRAD),0xEEF2FA,0,0.4,0);}),false,false),
+    head:mk(G(P=>{P.add(gSph(0.125,PSPH),0xFFFFFF,0,0.13,0);P.add(gSph(0.028,6),0xFFFFFF,0,0.11,0.122);})),
     eyes:mk(G(P=>{P.add(gSph(0.017,6),0x1B2340,-0.045,0.14,0.113);P.add(gSph(0.017,6),0x1B2340,0.045,0.14,0.113);}),false,false),
-    hat:mk(G(P=>P.add(gHemi(0.143),0xFFFFFF,0,0.16,0))), brim:mk(G(P=>P.add(gCyl(0.18,0.02,14),0xFFFFFF,0,0.165,0.025)),true,false),
-    upper:mk(G(P=>{P.add(gCap(0.058,0.18),0xFFFFFF,0,-0.13,0);P.add(gSph(0.07,10),0xFFFFFF,0,0,0);})),
-    fore:mk(G(P=>{P.add(gCap(0.048,0.17),0xFFFFFF,0,-0.12,0);P.add(gSph(0.055,8),0xFFFFFF,0,-0.26,0.01);})),
+    hat:mk(G(P=>P.add(gHemi(0.143,PSPH),0xFFFFFF,0,0.16,0))), brim:mk(G(P=>P.add(gCyl(0.18,0.02,PRAD),0xFFFFFF,0,0.165,0.025)),true,false),
+    upper:mk(G(P=>{P.add(pCap(0.058,0.18),0xFFFFFF,0,-0.13,0);P.add(gSph(0.07,8),0xFFFFFF,0,0,0);})),
+    fore:mk(G(P=>{P.add(pCap(0.048,0.17),0xFFFFFF,0,-0.12,0);P.add(gSph(0.055,8),0xFFFFFF,0,-0.26,0.01);})),
     clip:mk(G(P=>{P.box(0.2,0.012,0.27,0,0xF5F7FC,0.02,-0.27,0.1);P.box(0.21,0.008,0.28,0,0x8B5E34,0.02,-0.278,0.1);P.box(0.07,0.02,0.03,0,0x2E5BFF,0.02,-0.262,-0.02);}),false,false),
-    thigh:mk(G(P=>P.add(gCap(0.078,0.3),0xFFFFFF,0,-0.22,0))), shin:mk(G(P=>P.add(gCap(0.066,0.28),0xFFFFFF,0,-0.2,0))),
+    thigh:mk(G(P=>P.add(pCap(0.078,0.3),0xFFFFFF,0,-0.22,0))), shin:mk(G(P=>P.add(pCap(0.066,0.28),0xFFFFFF,0,-0.2,0))),
     foot:mk(G(P=>P.box(0.12,0.07,0.25,0.035,0xFFFFFF,0,-0.03,0.05))) };
   return PPL; }
-const _I=new THREE.Matrix4();
 function makePerson(look){
   const P=peoplePools(150), {vest,hat,clip,civ,skin,pants}=look, shoe=0x22252E;
-  const g=new THREE.Group(), hips=new THREE.Group(); hips.position.y=0.95; g.add(hips);
+  const g=new THREE.Group(), hips=new THREE.Group(); hips.position.y=0.95; g.add(hips); g.updateMatrixWorld=rigUMW;
   const parts=[]; const put=(joint,pool,col,show=true)=>{ const i=pool.alloc(); if(i<0&&!window.__poolWarned){ window.__poolWarned=1; console.warn('[Lumbung] people pool full — body parts dropped'); } if(col!=null) pool.color(i,'#'+new THREE.Color(col).getHexString()); const key=col==null?null:col===vest?'vest':col===hat?'hat':col===skin?'skin':col===pants?'pants':null; parts.push({joint,pool,i,show,key}); };
   const torso=new THREE.Group(); hips.add(torso);
   put(torso,P.vest,vest); put(torso,P.pelvis,pants); put(torso,P.neck,skin); put(torso,P.bands,null,!civ);
@@ -404,8 +401,13 @@ function makePerson(look){
   return {g,hips,torso,head,sh,el,th,kn,an,parts,blobI:bi,blobI2:bi2};
 }
 function recolorPerson(rig,look){ for(const p of rig.parts){ if(!p.key) continue; p.pool.color(p.i,'#'+new THREE.Color(look[p.key]).getHexString()); if(p.pool===PPL.clip) continue; } }
+/* performa: rig orang hanya kerangka untuk menghitung matriks instance (tidak menggambar apa pun), jadi dilewati saat
+   renderer memperbarui seluruh scene tiap frame. Matriksnya dihitung sekali di updatePerson. Rig yang tersembunyi tidak dihitung ulang. */
+let RIG_OWN=false; const UMW=THREE.Object3D.prototype.updateMatrixWorld;
+function rigUMW(force){ if(RIG_OWN) UMW.call(this,force); }
 function updatePerson(rig,visible){
-  rig.g.updateMatrixWorld(true);
+  if(!visible&&rig.shown===false) return; rig.shown=visible; rig.g.visible=visible; /* figur tersembunyi juga tidak bisa diklik */
+  if(visible){ RIG_OWN=true; rig.g.updateMatrixWorld(true); RIG_OWN=false; }
   for(const p of rig.parts){ if(!visible||!p.show) p.pool.set(p.i,_hide); else p.pool.set(p.i,p.joint.matrixWorld); }
   const b=palletPools().blob; if(!visible){ b.set(rig.blobI,_hide); b.set(rig.blobI2,_hide); } else { _pv.setFromMatrixPosition(rig.g.matrixWorld); _pm.makeScale(1.05,1,1.05).setPosition(_pv.x,_pv.y+0.02,_pv.z); b.set(rig.blobI,_pm); _pm.makeScale(0.5,1,0.5).setPosition(_pv.x,_pv.y+0.025,_pv.z); b.set(rig.blobI2,_pm); }
 }

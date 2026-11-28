@@ -1,5 +1,35 @@
 # Changelog
 
+## v45 · 28 Nov 2026
+Fokus rilis ini: membereskan sisa temuan audit dan membuat Lumbung lebih ringan, terutama di HP.
+
+**Lebih ringan**
+- **Batas 60 fps.** Layar 90/120 Hz tidak lagi menggambar peta dua kali lebih sering dari yang perlu. Frame dilewati dengan jarak rata, jadi gerak tetap mulus sementara GPU dan baterai lebih hemat.
+- **Kualitas menyesuaikan perangkat.** Bila rata-rata frame lebih dari 26 ms selama 2 detik, resolusi render turun bertahap (paling rendah 1× di desktop, 0,75× di HP). Bila sudah di batas bawah dan masih berat, peta bayangan diperkecil. Saat perangkat lega lagi, resolusi naik kembali. `?hq` mematikan penyesuaian ini (untuk foto atau rekaman).
+- **Figur orang lebih hemat segitiga.** Kapsul dan bola tubuh memakai segmen lebih sedikit (±45% lebih sedikit segitiga di desktop, ±65% di HP). Di peta ukurannya kecil, jadi bedanya nyaris tidak terlihat.
+- **HP:** kardus di palet tanpa sudut membulat, dan kotak bersudut besar cukup 3 segmen. Total segitiga per frame di profil HP turun dari ±1,84 juta menjadi ±1,15 juta (desktop ±1,84 juta menjadi ±1,51 juta).
+- **Kerangka orang tidak dihitung dua kali.** Rig orang hanya dipakai untuk menghitung matriks instance, jadi kini dilewati saat renderer memperbarui seluruh scene. Rig yang tersembunyi tidak dihitung ulang tiap frame, dan figur tersembunyi tidak bisa diklik.
+- **Staf gudang di luar layar tidak dianimasikan.** Saat gudangnya kembali terlihat, posisi langsung disamakan.
+- **Label di atas peta** hanya menulis ke halaman bila isi, kelas, atau posisinya berubah. Sebelumnya setiap label ditulis ulang tiap frame (±850 perubahan DOM per 60 frame, sekarang 0 saat diam).
+- Hover di peta kini cukup satu raycast (sebelumnya dua listener melakukan raycast sendiri-sendiri).
+- Terukur di Chrome headless profil HP: waktu JavaScript per frame (median) turun dari ±8,6 ms menjadi ±7,1 ms.
+
+**Temuan audit yang selesai**
+- **#4 Model stok disatukan.** Angka palet di KPI dan unit per barang di daftar inventori kini bergerak bersama: setiap palet yang dimuat ke truk mengurangi palet dan unit barangnya sebanyak isi palet itu, setiap palet yang dibongkar menambah keduanya. Restock tiba sebagai palet (±50 unit per palet), jadi palet ikut bertambah. Barang dari gudang lain tampil sebagai **Titipan** atau **Retur**, hilang dari daftar saat habis, dan tidak memicu peringatan stok menipis.
+- **#6** Panel notifikasi hanya ditulis ulang bila isinya berubah dan tidak saat tombol sedang ditekan, jadi klik tidak lagi hilang.
+- **#7** Pemanasan simulasi dan pembangunan dunia dipecah per potongan ±40 ms. Layar pemuatan kini menampilkan tahap dan persentase, dan halaman tidak membeku dalam satu blok panjang. Jumlah dan urutan langkah simulasi sama persis, jadi sidik jari tidak berubah.
+- **#9** Jam di toast memakai jam simulasi, sama dengan log dan peringatan.
+- **#10** Kursor dan tooltip peta diatur di satu tempat.
+- **#11** Kode mati dibuang (`makeGlowPointsOld`, `bodyHit`, `offsetPoly`, `labelTex`, `ribMat`, `SEVL`, `_I`, `ACT_LABEL`, `DIRV`, `jl`, blok kosong sinematik). `LOWPOWER` kini satu sumber dengan `LOWP`.
+- **#14** README diperbarui (ukuran file, peta jalan).
+- **#19** Angka yang masih rumus ditandai: KPI tepat waktu bertuliskan "perkiraan · demo" (dengan penjelasan saat kursor diarahkan), kolom tabel "Tepat waktu (perkiraan)", waktu langkah pelacakan dan ETA diberi tanda ±.
+- Temuan #8 (bawaan Tampilan Bersih) sengaja dipertahankan: tampilan itu juga yang paling ringan untuk kunjungan pertama.
+
+**Lainnya**
+- `?debug` membuka `window.__L` (renderer, scene, kamera, View, Store) untuk diagnosis dan uji performa otomatis.
+- Harness `tests/headless-sim.mjs` ikut mencetak stok per gudang (palet dan unit per barang).
+- Simulasi tidak berubah: sidik jari 20 skenario regresi sama dengan v44.2.
+
 ## v44.2 · 30 Okt 2026
 - Nama badan hukum di README, package.json, KONTEKS-PROYEK.md, dan CLAUDE.md dibenahi menjadi PT Fusionify Digital Store (nama resmi). Tidak ada perubahan kode.
 

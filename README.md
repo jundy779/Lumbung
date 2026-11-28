@@ -13,7 +13,7 @@
 Pantau dock, truk, forklift, stok, pekerja, dan pengiriman di lima gudang — dalam satu peta 3D isometrik yang hidup.
 
 [![Three.js](https://img.shields.io/badge/THREE.JS-r128-2E5BFF?style=flat-square)](#teknologi)
-[![Single File](https://img.shields.io/badge/SATU_FILE-~330_KB-0EA5E9?style=flat-square)](#struktur-proyek)
+[![Single File](https://img.shields.io/badge/SATU_FILE-~580_KB-0EA5E9?style=flat-square)](#struktur-proyek)
 [![Gudang](https://img.shields.io/badge/GUDANG-5_KARAKTER-7C3AED?style=flat-square)](#lima-gudang-lima-karakter)
 [![Tabrakan](https://img.shields.io/badge/TABRAKAN-0-22C55E?style=flat-square)](#kualitas--pengujian)
 [![Mobile](https://img.shields.io/badge/PONSEL-%E2%89%A4150_DRAW_CALL-38BDF8?style=flat-square)](#performa)
@@ -287,6 +287,12 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 
 Ponsel dan perangkat hemat daya otomatis memakai bayangan lebih ringan dan simulasi bergiliran untuk gudang yang tidak sedang dilihat.
 
+Sejak v45:
+- Peta digambar paling banyak 60 kali per detik, juga di layar 90/120 Hz.
+- Kualitas menyesuaikan perangkat: bila frame mulai berat, resolusi render turun bertahap lalu naik lagi saat lega. Tambahkan `?hq` untuk mematikannya (misalnya saat mengambil foto).
+- Figur orang, kardus, dan kotak bersudut memakai geometri lebih hemat di ponsel. Segitiga per frame di profil ponsel turun sekitar 37%.
+- Layar pemuatan menampilkan tahap dan persentase, halaman tidak membeku selama simulasi dipanaskan.
+
 ---
 
 ## Batasan yang Diketahui
@@ -314,6 +320,7 @@ Ponsel dan perangkat hemat daya otomatis memakai bayangan lebih ringan dan simul
 - [x] Logo resmi di aplikasi, ikon, atap gudang & armada · v42.2
 - [x] Analitik dock: okupansi bay per jam, waktu tunggu, bay tersibuk · v43
 - [x] Gaya peta realistis: tekstur permukaan, cahaya filmis, sawah & kampung, efek hujan · v44
+- [x] Lebih ringan (batas 60 fps, kualitas menyesuaikan perangkat) & model stok palet-unit disatukan · v45
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

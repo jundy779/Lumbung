@@ -360,7 +360,6 @@ function crewZones(site,t,x,z){ let ids=null; const add=o=>(ids||(ids=[])).push(
       const sn=Math.sin(o.heading), cs=Math.cos(o.heading), lx=(x-o.pos.x)*cs-(z-o.pos.z)*sn, lz=(x-o.pos.x)*sn+(z-o.pos.z)*cs;
       if(Math.abs(lx)<1.8&&lz>-3.8&&lz<7) add(o); } }
   return ids; }
-const bodyHit=(o,x,z)=>(o.cw||[]).some(c=>Math.hypot(c.x-x,c.z-z)<c.r+0.55);
 const bodyGap=(o,x,z)=>{ let m=Infinity; for(const c of (o.cw||[])) m=Math.min(m,Math.hypot(c.x-x,c.z-z)-c.r); return m; };
 /* truk benar-benar diam (tidak akan bergerak selama ada orang di jalurnya) */
 const truckStill=o=>o.v<0.05&&(o.stuck||0)>1.0;
@@ -420,7 +419,6 @@ function driverStep(t,dt,goal){
   return false;
 }
 /* istirahat di Pos Sopir selama truk dibongkar/dimuat */
-const ACT_LABEL={bench:'Istirahat di Pos Sopir',stool:'Ngobrol di Pos Sopir',counter:'Ngopi di warung Pos Sopir',stand:'Ngobrol dengan sopir lain'};
 function crewStartRest(site,t){
   const L=site.lounge; if(!L) return false; const free=L.spots.map((sp,i)=>i).filter(i=>!L.spots[i].who); if(!free.length) return false;
   const pairWanted=free.filter(i=>{ const sp=L.spots[i]; return sp.pair!=null&&L.spots[sp.pair].who; });
@@ -680,7 +678,7 @@ function startJob(site,f,job,onExit){
     f.q.push({t:'lift',h:0},{t:'wait',d:0.25},{t:'do',fn:()=>{ const pid=slot.palletId; slot.palletId=null; f.carryingPalletId=pid; setPalletLocation(pid,{type:'fork',id:f.id}); f.task=`Muat ${t.id} di ${t.bay.label}`; }},{t:'lift',h:0.2});
     travel(f,trailerSpot(site,t,k));
     f.q.push({t:'lift',h:0},{t:'wait',d:0.2},{t:'do',fn:()=>{ const pid=f.carryingPalletId; f.carryingPalletId=null; if(pid){ t.cargo[k]=pid; setPalletLocation(pid,{type:'truck',id:t.id,index:k}); kpiOnLoad(site,pid); }
-        t.done++; t.pending--; slot.reserved=false; site.stockDelta-=1; f.moves++; f.battery-=1.5; decide(site,f,()=>rel()); }},{t:'lift',h:0.03});
+        t.done++; t.pending--; slot.reserved=false; site.stockDelta-=1; invMove(site,pid,-1); f.moves++; f.battery-=1.5; decide(site,f,()=>rel()); }},{t:'lift',h:0.03});
   } else {
     const k=t.total-t.done-t.pending;
     f.task=`Bongkar ${t.id} di ${t.bay.label}`;
@@ -689,7 +687,7 @@ function startJob(site,f,job,onExit){
         t.done++; t.pending--; f.task=`Simpan ke slot ${slot.code}`; }},{t:'lift',h:0.2});
     travel(f,slot.spot,rel);
     f.q.push({t:'lift',h:0},{t:'wait',d:0.2},{t:'do',fn:()=>{ const pid=f.carryingPalletId; f.carryingPalletId=null; if(pid){ slot.palletId=pid; setPalletLocation(pid,{type:'slot',id:slot.id}); kpiOnUnload(site,pid); }
-        slot.reserved=false; site.stockDelta+=1; site.putToday++; f.moves++; f.battery-=1.5; decide(site,f,null); }},{t:'lift',h:0.03});
+        slot.reserved=false; site.stockDelta+=1; invMove(site,pid,1); site.putToday++; f.moves++; f.battery-=1.5; decide(site,f,null); }},{t:'lift',h:0.03});
   }
 }
 function forkStep(site,f,dt){
@@ -722,12 +720,6 @@ function forkStep(site,f,dt){
 const forkWorking=f=>!!(f.q.length||f.path);
 
 /* ---------- people ---------- */
-function offsetPoly(pts,d){ const o=[]; for(let i=0;i<pts.length;i++){ const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[Math.min(pts.length-1,i+1)];
-  let n1x=0,n1z=0,n2x=0,n2z=0;
-  if(i>0){const l=Math.hypot(b.x-a.x,b.z-a.z);n1x=(b.z-a.z)/l;n1z=-(b.x-a.x)/l;}
-  if(i<pts.length-1){const l=Math.hypot(c.x-b.x,c.z-b.z);n2x=(c.z-b.z)/l;n2z=-(c.x-b.x)/l;}
-  if(i===0){n1x=n2x;n1z=n2z;} if(i===pts.length-1){n2x=n1x;n2z=n1z;}
-  const dot=n1x*n2x+n1z*n2z, k=d/(1+dot); o.push({x:b.x+(n1x+n2x)*k,z:b.z+(n1z+n2z)*k}); } return o; }
 
 function laneTarget(a,b,c,d=0.45){ const l1=Math.hypot(b.x-a.x,b.z-a.z)||1, n1x=(b.z-a.z)/l1, n1z=-(b.x-a.x)/l1;
   if(!c) return {x:b.x+n1x*d,z:b.z+n1z*d};
@@ -1209,7 +1201,7 @@ function seedDocks(site){
 
 /* ---------- router jalan kota untuk truk (hanya jalan yang aman untuk truk) ---------- */
 const RX=[-150,-50,50,150], RZ=[ZHW,-114,-38,38,114,190];
-const DIRV={E:{x:1,z:0},W:{x:-1,z:0},S:{x:0,z:1},N:{x:0,z:-1}}, OPP={E:'W',W:'E',S:'N',N:'S'};
+const OPP={E:'W',W:'E',S:'N',N:'S'};
 const LOFF={E:{x:0,z:-2.2},W:{x:0,z:2.2},S:{x:2.2,z:0},N:{x:-2.2,z:0}};
 function rNeighbors(n){ const out=[];
   if(RX.includes(n.x)){ const i=RZ.indexOf(n.z); if(i>0) out.push({x:n.x,z:RZ[i-1],d:'N'}); if(i>=0&&i<RZ.length-1) out.push({x:n.x,z:RZ[i+1],d:'S'}); }
@@ -1230,7 +1222,17 @@ function storeEntry(st){ return {x:st.gx*PX-PX/2,z:st.gz*PZ+PZ/2}; }
 function freeStore(){ const c=stores().filter(st=>!st.bays[0].truckId); return c.length?pick(c):null; }
 /* ---------- pusat peringatan: kondisi operasional + aksi yang bisa dijalankan ---------- */
 const ALERTS=new Map(), ALERT_LOG=[]; let alertAcc=0, alertSeq=0;
-function applyRestock(site){ for(const i of site.inv) if(i.restock){ i.qty+=i.restock; logEvent(site,`Restock ${i.name} tiba (+${i.restock.toLocaleString('id-ID')} unit)`,'#178A55'); i.restock=0; } }
+/* temuan #4: satu model stok. Angka palet (KPI "Stok tersedia") dan unit per barang (daftar inventori) kini bergerak bersama:
+   setiap palet yang dimuat ke truk mengurangi palet −1 DAN unit barangnya sebanyak isi palet itu; setiap palet yang dibongkar ke gudang
+   menambah keduanya. Barang dari gudang lain (antar-gudang) masuk sebagai baris inventori baru (maks 8 jenis per gudang).
+   Restock = satu truk bongkar membawa unit pesanan dalam palet berisi ±50 unit, jadi palet ikut bertambah. Tidak memakai RAND. */
+const UNIT_PER_PALLET=50, INV_MAX=8;
+function invMove(site,pid,sign){ const p=pid&&Store.get('pallets',pid); if(!p||!site.inv) return; let i=site.inv.find(x=>x.name===p.item);
+  if(!i){ if(sign<0||site.inv.length>=INV_MAX) return; i={name:p.item,qty:0,col:p.col,extra:true}; site.inv.push(i); }
+  i.qty=Math.max(0,i.qty+sign*(p.qty||0));
+  if(i.extra&&i.qty===0) site.inv.splice(site.inv.indexOf(i),1); } /* barang titipan yang sudah habis keluar dari daftar */
+function applyRestock(site){ for(const i of site.inv) if(i.restock){ const pal=Math.ceil(i.restock/UNIT_PER_PALLET); i.qty+=i.restock; site.stockDelta+=pal;
+  logEvent(site,`Restock ${i.name} tiba (+${i.restock.toLocaleString('id-ID')} unit · ${pal} palet)`,'#178A55'); i.restock=0; } }
 function upAlert(id,o){ let a=ALERTS.get(id); if(!a){ a={id,seq:++alertSeq,t:simNow(),state:'open',fresh:true}; ALERTS.set(id,a); } Object.assign(a,o); a.live=true; return a; }
 function closeAlert(a,how){ ALERTS.delete(a.id); ALERT_LOG.unshift({id:a.id,sev:a.sev,title:a.title,siteId:a.siteId,how,doneLabel:a.doneLabel,t:simNow()}); if(ALERT_LOG.length>25) ALERT_LOG.pop(); }
 const lookAct=(id,label)=>({id:'look',label,focus:id});
@@ -1257,7 +1259,7 @@ function alertsTick(dt){ alertAcc+=dt; if(alertAcc<1.2) return; alertAcc=0;
     if(occ<=0.1||(prev(eid)&&occ<0.3)){ const a=upAlert(eid,{sev:'warn',kind:'site',title:`${s.name} hampir kosong`,detail:`Area staging ${Math.round(occ*100)}% terisi`,siteId:s.id,ref:s.id,
         actions:[{id:'bias',label:'Prioritaskan bongkar 10 mnt',primary:true,run:()=>{ s.bias={mode:'unload',t:600}; logEvent(s,`Prioritas truk bongkar diaktifkan 10 menit`,'#2E5BFF'); return 'Truk bongkar diprioritaskan 10 menit'; }},lookAct(s.id,'Lihat gudang')]});
       if(s.bias&&s.bias.mode==='unload'&&a.state==='open'){ a.state='done'; a.doneLabel='Prioritas bongkar aktif'; } }
-    for(const i of s.inv){ const iid='stock:'+s.id+':'+i.name; if(i.qty>=STOCK_LOW) continue;
+    for(const i of s.inv){ const iid='stock:'+s.id+':'+i.name; if(i.extra||i.qty>=STOCK_LOW) continue; /* barang titipan antar-gudang tidak diperingatkan */
       const a=upAlert(iid,{sev:'warn',kind:'stock',title:`Stok ${i.name} menipis`,detail:`${i.qty.toLocaleString('id-ID')} unit tersisa · ${s.name}`,siteId:s.id,ref:s.id,
         actions:[{id:'po',label:'Pesan restock',primary:true,run:()=>{ i.restock=600; logEvent(s,`Restock ${i.name} dipesan (600 unit) · tiba bersama truk bongkar berikutnya`,'#2E5BFF'); return `Restock ${i.name} dipesan`; }},lookAct(s.id,'Lihat gudang')]});
       if(i.restock&&a.state==='open'){ a.state='done'; a.doneLabel='Restock dipesan · menunggu truk bongkar'; } }

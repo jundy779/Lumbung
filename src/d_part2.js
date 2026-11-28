@@ -315,7 +315,6 @@ function palletTarget(p){
   if(L.type==='truck'){ const v=View.trucks.get(L.id), c=cargoPos(L.index); return {parent:v.g,x:c.x,y:c.y,z:c.z,s:0.74,key:'truck:'+L.id+':'+L.index}; }
   return null;
 }
-const jl=(o,k,v,r)=>{ o.rotation[k]+=(v-o.rotation[k])*r; };
 /* ---------- v42: animasi manusia yang mengalir ----------
    1) Posisi & arah tampilan dihaluskan (langkah simulasi yang jarang di perangkat hemat daya dan belokan tajam tidak lagi patah).
    2) Sendi memakai pegas teredam kritis (solusi tertutup, stabil untuk dt berapa pun): lengan/kepala bergerak dengan percepatan & perlambatan alami.
@@ -388,6 +387,11 @@ function animPerson(p,v,dt){
 /* v37: jas hujan saat hujan/badai. Staf gudang memakai jas hujan kuning keselamatan, sopir biru tua, warga warna acak; topi & kulit tetap */
 function coatLook(look,id){ id=id||''; const h=strHash(id), drv=id.startsWith('TRK-'), c=drv?0x2C4A8C:look.civ?[0x2E5BFF,0xE0573B,0x17A090,0xF2C230,0x7C3AED][h%5]:0xF2C230;
   return {...look,vest:c,pants:c===0xF2C230?0xD9AE24:c}; }
+/* performa: gudang/toko yang bola pembatasnya (radius 75 m) bersinggungan dengan pandangan kamera */
+const _frus=new THREE.Frustum(), _fm4=new THREE.Matrix4(), _fsph=new THREE.Sphere(), _onScr=new Set();
+function sitesOnScreen(){ _onScr.clear(); camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_fm4);
+  for(const s of [...Store.tables.sites.values(),...Store.tables.stores.values()]){ _fsph.center.set(s.ox,0,s.oz); _fsph.radius=75; if(_frus.intersectsSphere(_fsph)) _onScr.add(s.id); }
+  return _onScr; }
 function syncView(dt,now){
   for(const t of Store.tables.trucks.values()){ const v=View.trucks.get(t.id), m=v;
     const vis=t.state!=='away'; if(!vis){ m.g.visible=false; if(v.drv.wasOn){ updatePerson(v.drv.rig,false); v.drv.wasOn=false; } continue; }
@@ -417,8 +421,11 @@ function syncView(dt,now){
     const ni=f.shiftNow==='malam', em=!!(f.lunch&&m.empty); if(m.night.visible!==(ni&&!em)||m.day.visible!==(!ni&&!em)){ m.night.visible=ni&&!em; m.day.visible=!ni&&!em; if(m.empty) m.empty.visible=em; }
     m.beacon.material.emissiveIntensity=forkWorking(f)?0.35+0.65*Math.max(0,Math.sin(now/180+f.restIdx)):0.15;
   }
-  const wet=(ENV.rain||0)>0.35;
-  for(const p of Store.tables.people.values()){ const v=View.people.get(p.id), key=p.look.ver+'|'+wet; if(v.ver!==key){ v.ver=key; recolorPerson(v.rig,wet?coatLook(p.look,p.id):p.look); } animPerson(p,v,dt); updatePerson(v.rig,p.siteId?true:(!CLEAN&&(p.look.seed%1)<WX.density+0.15)); }
+  const wet=(ENV.rain||0)>0.35, onScreen=sitesOnScreen();
+  for(const p of Store.tables.people.values()){ const v=View.people.get(p.id), key=p.look.ver+'|'+wet; if(v.ver!==key){ v.ver=key; recolorPerson(v.rig,wet?coatLook(p.look,p.id):p.look); }
+    if(p.siteId&&!onScreen.has(p.siteId)&&v.seen){ v.off=true; continue; } /* performa: staf gudang yang jauh di luar layar tidak dianimasikan; saat terlihat lagi, posisi langsung disamakan */
+    if(v.off){ v.off=false; v.rx=null; } v.seen=true;
+    animPerson(p,v,dt); updatePerson(v.rig,p.siteId?true:(!CLEAN&&(p.look.seed%1)<WX.density+0.15)); }
   for(const d of Store.tables.docks.values()){ const v=View.docks.get(d.id); const busy=d.doorState==='open', store=!!Store.get('stores',d.siteId), want=busy||(!store&&!WX.night)?1:0; v.open+=(want-v.open)*Math.min(1,dt*2.2);
     const k=1-0.92*v.open; v.door.scale.y=k; v.door.position.y=PH+2.7-1.35*k; v.lamp.material=LAMP[busy?1:0]; }
   for(const sl of Store.tables.slots.values()) View.slots.get(sl.id).visible=!!sl.palletId;
@@ -504,7 +511,7 @@ function drawRoute(pts,site){ let n=0; for(const p of pts){ if(n>=dotsMax) break
 
 /* ---------- lingkungan: waktu (pagi–malam) + cuaca, dibaca dari Store.clock & Store.weather ---------- */
 const ENV={mix:0,cur:null,flash:0,nextFlash:4}; let RIPPLE=null, DUST=null, HAZE=null, RAIN=null, LAMPG=null, POOLS_L=null, VLIGHT=null, BEAMS=null;
-const LOWPOWER = matchMedia('(pointer: coarse)').matches || innerWidth<820 || (navigator.hardwareConcurrency||8)<=4;
+const LOWPOWER = LOWP; /* temuan #11: satu sumber untuk deteksi perangkat lemah (rumusnya di d_part1) */
 const dustTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);});
 const lightTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,255,255,.8)');g.addColorStop(.5,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);});
 const beamTex=canvasTex(64,128,(x)=>{const g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(26,128);x.lineTo(38,128);x.lineTo(64,0);x.lineTo(0,0);x.closePath();x.fill();});
@@ -526,10 +533,6 @@ class Sprites{
     this.m.instanceMatrix.needsUpdate=true; if(this.m.instanceColor) this.m.instanceColor.needsUpdate=true; }
 }
 function makeGlowPoints(pts,size,color){ const S=new Sprites(pts.length,size,color); pts.forEach((p,i)=>S.set(i,p[0],p[1],p[2])); S.static=true; return S; }
-function makeGlowPointsOld(pts,size,color,additive=true){ const pos=new Float32Array(pts.length*3); pts.forEach((p,i)=>pos.set(p,i*3));
-  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const m=new THREE.Points(geo,new THREE.PointsMaterial({map:lightTex,size,sizeAttenuation:true,transparent:true,opacity:0,depthWrite:false,color:C(color),blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,fog:true}));
-  m.frustumCulled=false; m.visible=false; m.renderOrder=6; scene.add(m); return m; }
 function initWeatherFX(){
   DUST=makeDust(LOWPOWER?700:1600,0.6,22,0xE8AE68); DUST.base=0.9; HAZE=makeDust(LOWPOWER?40:80,16,9,0xD9944E); HAZE.base=0.2;
   RAIN=makeRain(LOWPOWER?1600:3800);

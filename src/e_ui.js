@@ -137,7 +137,7 @@ function renderDetail(){
       ${kpiBlock(s)}
       ${dockBlock(s)}
       <div class="sec"><h3>Inventaris</h3><small>unit</small></div>
-      <ul class="inv">${s.inv.map(i=>`<li>${img3(ICON3D.item(i.name))}<span class="n">${esc(i.name)}</span><span class="q">${fmt(i.qty)}</span>${chip(i.qty<STOCK_LOW?['Stok menipis','warn']:['Tersedia','ok'])}</li>`).join('')}</ul>
+      <ul class="inv">${s.inv.map(i=>`<li>${img3(ICON3D.item(i.name))}<span class="n">${esc(i.name)}</span><span class="q">${fmt(i.qty)}</span>${chip(i.extra?[/retur/i.test(i.name)?'Retur':'Titipan','info']:i.qty<STOCK_LOW?['Stok menipis','warn']:['Tersedia','ok'])}</li>`).join('')}</ul>
       <div class="sec"><h3>Armada forklift</h3><small>${n.working}/${s.forks.length} bekerja</small></div>
       ${s.forks.map(f=>`<div class="flrow"><b>${link(f.id,f.short)}</b><span>${esc(f.task)}</span>${bar(f.battery,f.battery<30?'a':'g')}</div>`).join('')}`;
   } else if(e.kind==='store'){
@@ -155,7 +155,7 @@ function renderDetail(){
   } else if(e.kind==='truck'){
     const st=truckStatus(e), bay=e.bay||e.lastBay, atStore=e.bay&&Store.get('stores',e.bay.siteId), dst=e.dest&&Store.get('stores',e.dest);
     const where=atStore?`${atStore.name} · ${e.done}/${e.total} palet`:e.state==='to_store'&&dst?`Menuju ${dst.name}`:e.state==='transfer'&&e.xfer?`Menuju ${Store.get('sites',e.xfer).name}`:e.bay?`${s.id} · ${e.bay.label} · ${e.done}/${e.total} palet`:e.state==='parked'?`Area parkir · ${s.id}`:e.state==='gate'||e.state==='yard_wait'?`${s.id} · ${qText(e)}`:`Tiba ±${truckEta(e)} mnt`;
-    const eta=e.broken&&e.state==='docked'?'Tertunda · truk mogok':e.state==='yard_wait'?'Menunggu bay kosong':e.state==='gate'?'Check-in ±15 dtk':e.state==='docked'?`Selesai dalam ${Math.max(1,(e.total-e.done)*3)} mnt`:['away','approach'].includes(e.state)?minsFrom(truckEta(e)):e.state==='parked'?'—':'Sekarang';
+    const eta=e.broken&&e.state==='docked'?'Tertunda · truk mogok':e.state==='yard_wait'?'Menunggu bay kosong':e.state==='gate'?'Check-in ±15 dtk':e.state==='docked'?`Selesai dalam ±${Math.max(1,(e.total-e.done)*3)} mnt`:['away','approach'].includes(e.state)?'±'+minsFrom(truckEta(e)):e.state==='parked'?'—':'Sekarang';
     const sh=e.shipment;
     h=header(IC.truck,'',e.carrier.name,e.id,`${e.driver} · ${e.plate}`,e.bay?`<button data-act="bay" aria-label="Lihat bay" title="Lihat bay">${IC.open}</button>`:'')+dataBlock(e)+
       `<div class="chips">${chip(st)}<span>${esc(where)}</span></div>`+
@@ -220,7 +220,7 @@ function renderTrack(){
   const lbl=i=>(i===cur&&((load&&i===2)||(!load&&i===4)))?`${names[i]} ${t.done}/${t.total}`:names[i];
   const meta=t.bay?`${s.id} · ${t.bay.label} · ${t.state==='docked'?Math.max(1,(t.total-t.done)*3)+' mnt lagi':'tiba ±'+Math.max(1,truckEta(t))+' mnt'}`:t.state==='away'?`Tiba ±${truckEta(t)} mnt`:t.state==='gate'||t.state==='yard_wait'?`${s.id} · ${qText(t)}`:s.id;
   $('#track').innerHTML=`<div class="main"><div class="h"><b>${IC.road} Pelacakan pengiriman</b><small>${esc(t.id)} · ${esc(t.carrier.name)}</small></div>
-    <div class="steps">${names.map((n,i)=>`<div class="step ${i<cur?'done':i===cur?'now':''}"><span class="c">${i<cur?IC.check:icons[i]}</span><b>${lbl(i)}</b><small>${i<cur?minsFrom(-((cur-i)*26)):i===cur?'Sekarang':'ETA '+minsFrom((i-cur)*24)}</small></div>`).join('')}</div></div>
+    <div class="steps">${names.map((n,i)=>`<div class="step ${i<cur?'done':i===cur?'now':''}"><span class="c">${i<cur?IC.check:icons[i]}</span><b>${lbl(i)}</b><small>${i<cur?'±'+minsFrom(-((cur-i)*26)):i===cur?'Sekarang':'ETA ±'+minsFrom((i-cur)*24)}</small></div>`).join('')}</div></div>
     <button class="ship" data-id="${esc(t.id)}">${img3(ICON3D.truck(),'tkimg')}<span style="flex:1;min-width:0"><b>${esc(t.ship)}</b><small>${load?'Ke':'Dari'}: ${esc(t.place)}</small>${chip(truckStatus(t))}<span class="meta" style="display:block">${esc(meta)}</span></span>${IC.chev}</button>`;
 }
 $('#track').addEventListener('click',ev=>{const b=ev.target.closest('[data-id]'); if(b) select(Store.find(b.dataset.id),true);});
@@ -435,7 +435,7 @@ const TABLES={
   forklifts:{label:'Forklift',cols:['ID','Site','Status','Tugas','Baterai','Membawa','Pindah'],row:f=>[f.id,f.siteId,forkStatus(f)[0],f.task,Math.round(f.battery)+'%',f.carryingPalletId||'—',f.moves]},
   pallets:{label:'Stok (palet)',cols:['ID','Site','Barang','Qty','Berat','Lot','Lokasi'],row:p=>[p.id,p.siteId,p.item,p.qty,p.kg+' kg',p.lot,palletWhere(p)]},
   shipments:{label:'Pengiriman',cols:['ID','Site','Arah','Pelanggan','Asal','Tujuan','Status','Palet'],row:s=>[s.id,s.siteId,s.direction==='outbound'?'Keluar':'Masuk',s.customer,s.origin,s.destination,s.status,s.total]},
-  sites:{label:'Site',cols:['ID','Nama','Tipe','Stok','Kapasitas','Dock sibuk','Tepat waktu'],row:s=>{const n=siteNumbers(s);return [s.id,s.name,s.type,fmt(n.stock),fmt(s.capacity),`${n.busy}/${s.bays.length}`,ontimeNow(s)+'%'];}}
+  sites:{label:'Site',cols:['ID','Nama','Tipe','Stok','Kapasitas','Dock sibuk','Tepat waktu (perkiraan)'],row:s=>{const n=siteNumbers(s);return [s.id,s.name,s.type,fmt(n.stock),fmt(s.capacity),`${n.busy}/${s.bays.length}`,ontimeNow(s)+'%'];}}
 };
 function renderTable(){
   if(!tableOpen) return;
@@ -472,13 +472,12 @@ const ptrs=new Map(); let drag=null, pinch=null;
 canvas.addEventListener('pointerdown',e=>{ canvas.classList.add('grabbing'); canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); closeMenus();
   if(ptrs.size===1) drag={sx:e.clientX,sy:e.clientY,moved:0,start:groundAt(e.clientX,e.clientY)};
   else if(ptrs.size===2){ drag=null; const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.zoomGoal}; } });
-let hoverT=0;
 canvas.addEventListener('pointermove',e=>{
   if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptrs.size===2){ const [a,b]=[...ptrs.values()]; cam.zoomGoal=cam.zoom=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,0.4,3.4); return; }
   if(drag){ drag.moved=Math.max(drag.moved,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));
     if(drag.moved>4&&drag.start){ cam.flight=null; follow=false; canvas.classList.add('dragging'); const p=groundAt(e.clientX,e.clientY); if(p){ cam.target.add(drag.start.clone().sub(p)); applyCam(); } } return; }
-  const now=performance.now(); if(now-hoverT<70) return; hoverT=now; canvas.classList.toggle('hover',!!recordAt(e.clientX,e.clientY)); });
+  /* temuan #10: kursor & tooltip diatur di satu listener (di bawah), jadi raycast hover cukup sekali */ });
 function endPtr(e){ if(drag&&drag.moved<=4&&ptrs.size===1){ const r=recordAt(e.clientX,e.clientY); select(r,!!r); }
   ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; drag=null; canvas.classList.remove('dragging'); }
 canvas.addEventListener('pointerup',endPtr);
@@ -497,7 +496,7 @@ $('#siteBtn').onclick=e=>{ e.stopPropagation(); const m=$('#siteMenu'), open=m.h
 $('#siteMenu').onclick=e=>{const b=e.target.closest('[data-site]'); if(!b) return; closeMenus(); switchSite(+b.dataset.site);};
 $('#siteNext').onclick=e=>{ e.stopPropagation(); closeMenus(); switchSite((active+1)%SITES().length); };
 let notifTab='alerts';
-const SEVL={crit:'Kritis',warn:'Peringatan',info:'Info'}, SEVI={crit:'⛔',warn:'⚠️',info:'ℹ️'};
+const SEVI={crit:'⛔',warn:'⚠️',info:'ℹ️'};
 function renderNotif(){ const n=$('#notif'), open=openAlerts(), handling=[...ALERTS.values()].filter(a=>a.state==='done'), ev=Store.events;
   const card=a=>`<div class="al ${a.sev}"><div class="alh"><span class="ali">${SEVI[a.sev]}</span><div><b>${esc(a.title)}</b><small>${esc(a.detail)} · sejak ${hm(a.t)}</small></div></div>
     <div class="ala">${a.actions.map(x=>`<button class="ab${x.primary?' pri':''}" data-alert="${esc(a.id)}" data-act="${esc(x.id)}">${esc(x.label)}</button>`).join('')}<button class="ab ghost" data-alert="${esc(a.id)}" data-act="ack" title="Tandai sudah ditangani">✓</button></div></div>`;
@@ -508,7 +507,13 @@ function renderNotif(){ const n=$('#notif'), open=openAlerts(), handling=[...ALE
     if(handling.length) body+=`<h5>Sedang ditindaklanjuti</h5>`+handling.map(a=>`<div class="alx"><span>${SEVI[a.sev]}</span><div><b>${esc(a.title)}</b><small>${esc(a.doneLabel||'Ditindaklanjuti')}</small></div></div>`).join('');
     if(ALERT_LOG.length) body+=`<h5>Riwayat</h5>`+ALERT_LOG.slice(0,6).map(a=>`<div class="alx done"><span>✓</span><div><b>${esc(a.title)}</b><small>${esc(a.how==='auto'?'Selesai otomatis':'Selesai · '+(a.doneLabel||'ditangani'))} · ${hm(a.t)}</small></div></div>`).join('');
   } else body=ev.length?ev.slice(0,14).map((v,i)=>`<button data-ev="${i}"><i class="ni" style="background:${cssColor(v.color)}"></i><span><b>${esc(v.text)}</b><small>${esc(v.siteId)} · ${hm(v.t)}</small></span></button>`).join(''):'<div class="empty">Belum ada aktivitas.</div>';
-  const st=n.scrollTop; n.innerHTML=tabs+body; n.scrollTop=st; }
+  /* temuan #6: DOM hanya diganti bila isinya berubah dan tidak saat tombol sedang ditekan, supaya klik tidak hilang di antara pointerdown dan click */
+  const html=tabs+body; if(html===notifHtml&&n.firstChild) return; if(notifPress&&n.firstChild){ notifDirty=true; return; }
+  const st=n.scrollTop; n.innerHTML=html; notifHtml=html; notifDirty=false; n.scrollTop=st; }
+let notifHtml='', notifPress=false, notifDirty=false;
+$('#notif').addEventListener('pointerdown',()=>{ notifPress=true; });
+addEventListener('pointerup',()=>{ if(!notifPress) return; notifPress=false; if(notifDirty) setTimeout(()=>{ if(!$('#notif').hidden) renderNotif(); },0); },true);
+addEventListener('pointercancel',()=>{ notifPress=false; },true);
 $('#bell').onclick=e=>{ e.stopPropagation(); const n=$('#notif'), open=n.hidden; closeMenus(); if(!open) return; Store.unread=0;
   notifTab=openAlerts().length?'alerts':notifTab; renderNotif();
   n.hidden=false; $('#bell').setAttribute('aria-expanded','true'); renderKPIs(); };
@@ -689,17 +694,18 @@ function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0
   if(hz!=null) return [ROAD_NAMES_H[hz],CAR_H.includes(hz)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang'];
   if(vx!=null){ if(z<(GRID.z0-0.5)*PZ-ROAD/2&&z>ZHW) return ['Jalan akses tol',`${ROAD_NAMES_V[vx]} · menuju Jl. Lingkar Utara`]; return [ROAD_NAMES_V[vx],CAR_V.includes(vx)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang']; }
   return null; }
-canvas.addEventListener('pointermove',ev=>{ if(ptrs.size||cine.on||ev.pointerType==='touch'){ tipEl.classList.remove('show'); return; }
+canvas.addEventListener('pointermove',ev=>{ if(ptrs.size||cine.on||ev.pointerType==='touch'){ tipEl.classList.remove('show'); canvas.classList.remove('hover'); return; }
   const now=performance.now(); if(now-tipT<70) return; tipT=now;
   let info=null, road=false; try{ info=hoverInfo(recordAt(ev.clientX,ev.clientY)); if(!info&&cam.zoom<2.4){ const gp=groundAt(ev.clientX,ev.clientY); if(gp){ info=roadInfo(gp.x,gp.z); road=!!info; } } }catch(_){}
-  if(info){ tipEl.classList.remove('flip'); tipEl.style.right='auto'; tipEl.firstChild.textContent=info[0]; tipEl.lastChild.textContent=info[1]; tipEl.style.left=ev.clientX+'px'; tipEl.style.top=ev.clientY+'px'; tipEl.classList.add('show'); canvas.style.cursor=road?'':'pointer'; }
-  else { tipEl.classList.remove('show'); canvas.style.cursor=''; } });
-canvas.addEventListener('pointerleave',()=>{ tipEl.classList.remove('show'); canvas.style.cursor=''; });
+  if(info){ tipEl.classList.remove('flip'); tipEl.style.right='auto'; tipEl.firstChild.textContent=info[0]; tipEl.lastChild.textContent=info[1]; tipEl.style.left=ev.clientX+'px'; tipEl.style.top=ev.clientY+'px'; tipEl.classList.add('show'); canvas.classList.toggle('hover',!road); }
+  else { tipEl.classList.remove('show'); canvas.classList.remove('hover'); } });
+canvas.addEventListener('pointerleave',()=>{ tipEl.classList.remove('show'); canvas.classList.remove('hover'); });
 /* ---- toast untuk peringatan kritis baru ---- */
-setInterval(()=>{ for(const a of ALERTS.values()) if(a.fresh){ a.fresh=false; if(a.sev==='crit') showToast(`${a.title} — buka Peringatan untuk menindaklanjuti`,'#DC2626',a.ref); } },1000);
+setInterval(()=>{ for(const a of ALERTS.values()) if(a.fresh){ a.fresh=false; if(a.sev==='crit') showToast(`${a.title} · buka Peringatan untuk menindaklanjuti`,'#DC2626',a.ref,a.t); } },1000);
 /* ---- toast untuk kejadian penting di site yang sedang dilihat ---- */
 let toastT=0;
-function showToast(text,color='#2E5BFF',ref=null,when=new Date()){ const box=$('#toasts'); while(box.children.length>=3) box.firstChild.remove();
+/* temuan #9: jam di toast = jam simulasi (sama dengan log & peringatan), bukan jam perangkat */
+function showToast(text,color='#2E5BFF',ref=null,when=simNow()){ const box=$('#toasts'); while(box.children.length>=3) box.firstChild.remove();
   const el=document.createElement('div'); el.className='toast'; el.innerHTML=`<i style="background:${cssColor(color)}"></i><span></span><small>${esc(hm(when))}</small>`; el.querySelector('span').textContent=text;
   el.onclick=()=>{ const r=ref&&Store.find(ref); if(r) select(r,true); el.remove(); };
   box.appendChild(el); setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),380); },4600); }
@@ -751,33 +757,55 @@ function updateRoute(){
 const labelLayer=$('#labels'); const tagPool=[];
 function tag(i){ if(!tagPool[i]){ const el=document.createElement('div'); el.className='tag'; labelLayer.appendChild(el); tagPool[i]=el; } return tagPool[i]; }
 const tmp=new THREE.Vector3();
-function place(el,wx,wy,wz){ tmp.set(wx,wy,wz).project(camera); if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){ el.style.display='none'; return; } el.style.display=''; el.style.left=((tmp.x+1)/2*innerWidth)+'px'; el.style.top=((1-tmp.y)/2*innerHeight)+'px'; }
+/* performa: label hanya menulis ke DOM bila isi, kelas, tampil, atau posisinya (dibulatkan 0,5 px) berubah. Sebelumnya setiap label
+   menulis innerHTML + className tiap frame, memicu parse HTML dan hitung ulang gaya walau tidak ada yang berubah */
+const tagSet=(el,cls,html)=>{ if(el._c!==cls){ el._c=cls; el.className=cls; } if(el._h!==html){ el._h=html; el.innerHTML=html; } };
+const tagShow=(el,on)=>{ if(el._d!==on){ el._d=on; el.style.display=on?'':'none'; } };
+function place(el,wx,wy,wz){ tmp.set(wx,wy,wz).project(camera); if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){ tagShow(el,false); return; } tagShow(el,true);
+  const x=Math.round((tmp.x+1)/2*innerWidth*2)/2, y=Math.round((1-tmp.y)/2*innerHeight*2)/2; if(el._x!==x){ el._x=x; el.style.left=x+'px'; } if(el._y!==y){ el._y=y; el.style.top=y+'px'; } }
 function drawLabels(){
   let n=0; const s=S_();
   if(!tableOpen&&!cine.on){
     for(const t of s.trucks){ if(t.state==='away'||(t.state!=='parked'&&t.presence<0.5)) continue; const el=tag(n++);
-      const isSel=sel===t; el.className='tag'+(isSel?' sel':'')+(t.state==='parked'&&!isSel?' dim':''); el.innerHTML=isSel?`${esc(t.id)}<span class="st">${truckStatus(t)[0]}</span>`:esc(t.id);
+      const isSel=sel===t; tagSet(el,'tag'+(isSel?' sel':'')+(t.state==='parked'&&!isSel?' dim':''),isSel?`${esc(t.id)}<span class="st">${esc(truckStatus(t)[0])}</span>`:esc(t.id));
       place(el,t.pos.x+s.ox,3.95,t.pos.z+s.oz); }
     if(sel&&sel.kind!=='truck'&&sel.kind!=='shipment'){ const el=tag(n++); const ss=Store.get('sites',sel.siteId);
-      if(sel.kind==='dock'){ el.className='tag bay'; el.innerHTML=`${esc(sel.label)}<span class="st">${dockStatus(sel)[0]}</span>`; place(el,sel.x+ss.ox,PH+3.6,ss.fz+0.5+ss.oz); }
-      else { const p=worldPos(sel), hgt={forklift:PH+2.6,person:(sel.y||0)+2.3,pallet:2.6}[sel.kind]||2; el.className='tag'; el.innerHTML=sel.kind==='forklift'?`${esc(sel.short)}<span class="st">${forkStatus(sel)[0]}</span>`:esc(sel.kind==='person'?sel.name:sel.id); place(el,p.x,hgt,p.z); } }
-    if(routeEnd){ const el=tag(n++); el.className='tag'; el.innerHTML=`🛣 ${esc(routeEnd.text)}<span class="st">${esc(routeEnd.sub)}</span>`; place(el,routeEnd.x,7.5,routeEnd.z); }
+      if(sel.kind==='dock'){ tagSet(el,'tag bay',`${esc(sel.label)}<span class="st">${esc(dockStatus(sel)[0])}</span>`); place(el,sel.x+ss.ox,PH+3.6,ss.fz+0.5+ss.oz); }
+      else { const p=worldPos(sel), hgt={forklift:PH+2.6,person:(sel.y||0)+2.3,pallet:2.6}[sel.kind]||2; tagSet(el,'tag',sel.kind==='forklift'?`${esc(sel.short)}<span class="st">${esc(forkStatus(sel)[0])}</span>`:esc(sel.kind==='person'?sel.name:sel.id)); place(el,p.x,hgt,p.z); } }
+    if(routeEnd){ const el=tag(n++); tagSet(el,'tag',`🛣 ${esc(routeEnd.text)}<span class="st">${esc(routeEnd.sub)}</span>`); place(el,routeEnd.x,7.5,routeEnd.z); }
   }
-  for(let i=n;i<tagPool.length;i++) tagPool[i].style.display='none';
+  for(let i=n;i<tagPool.length;i++) tagShow(tagPool[i],false);
 }
 
 /* ==========================================================================
    APLIKASI: data → simulator → tampilan
    ========================================================================== */
+/* temuan #7: pemanasan & pembangunan dunia dipecah per potongan ±40 ms dan memberi napas ke browser di antaranya, supaya
+   layar pemuatan tetap bergerak dan halaman tidak dianggap "tidak merespons". Urutan & jumlah langkah simulasi sama persis
+   dengan sebelumnya (dan dengan tests/headless-sim.mjs), jadi sidik jari simulasi tidak berubah. Tombol keyboard ditahan selama memuat. */
+const holdKeys=e=>{ e.stopImmediatePropagation(); }; addEventListener('keydown',holdKeys,true);
+const loadMsg=$('#loading span'), loadBar=$('#loading .lbar em');
+let yieldT=performance.now();
+async function breathe(pct,msg,force){ if(!force&&performance.now()-yieldT<40) return; if(loadMsg&&msg) loadMsg.textContent=msg;
+  if(loadBar){ loadBar.style.animation='none'; loadBar.style.width=Math.round(pct)+'%'; }
+  await new Promise(r=>setTimeout(r,0)); yieldT=performance.now(); }
 SITE_CONFIG.forEach((C,i)=>createSite(C,i)); STORE_CONFIG.forEach((C,i)=>createStore(C,i));
 SITES().forEach(populateSite); SITES().forEach(seedDocks);
 initTraffic(); initCityWalkers();
-{ const keep=SITES().map(s=>[s.stockDelta,s.arrivals]); LUNCH_HOLD=true; for(let k=0;k<1500;k++){ for(const s of SITES()) simSite(s,1/12); for(const st of stores()) simStore(st,1/12); if(k%3===0) stepTraffic(1/4); } SITES().forEach((s,i)=>{ s.stockDelta=keep[i][0]; s.arrivals=keep[i][1]; }); LUNCH_HOLD=false; }
+{ const keep=SITES().map(s=>[s.stockDelta,s.arrivals]); LUNCH_HOLD=true;
+  for(let k=0;k<1500;k++){ for(const s of SITES()) simSite(s,1/12); for(const st of stores()) simStore(st,1/12); if(k%3===0) stepTraffic(1/4);
+    if(k%25===24) await breathe(5+k/1500*55,'Menjalankan simulasi gudang & armada…'); }
+  SITES().forEach((s,i)=>{ s.stockDelta=keep[i][0]; s.arrivals=keep[i][1]; }); LUNCH_HOLD=false; }
 for(let k=0;k<300;k++) simCity(1/15);
 Store.events.length=0;
 SITES().forEach(s=>s.inv.forEach(i=>{ if(i.qty<STOCK_LOW) logEvent(s,`Stok ${i.name} menipis (${fmt(i.qty)} unit)`,'#B76E00'); }));
 Store.unread=2;
-document.body.classList.toggle('lowp',LOWPOWER); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } } buildCityView(); buildOutskirts(); SITES().forEach(buildSiteView); stores().forEach(buildStoreView); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
+document.body.classList.toggle('lowp',LOWPOWER); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
+await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'Membangun kota…'); buildOutskirts();
+for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
+await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
+removeEventListener('keydown',holdKeys,true);
+if(QS.has('debug')) window.__L={renderer,scene,camera,View,Store}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 { let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
 syncView(0,performance.now());
@@ -1049,8 +1077,27 @@ addEventListener('keydown',e=>{ const ae=document.activeElement; if(ae===q||(ae&
   else if(PHOTO.on&&e.key==='Escape'){ e.preventDefault(); stopPhoto(); }
   else if(PHOTO.on&&e.key==='Enter'){ e.preventDefault(); takePhoto(); } });
 let last=performance.now(), uiT=0, fno=0, tiltB=-1; const simAcc=new Map();
+/* ---------- performa adaptif ----------
+   1) Batas 60 fps: layar 90/120 Hz tidak perlu menggambar dua kali lebih sering (hemat baterai & panas di ponsel/laptop).
+   2) Resolusi dinamis: bila rata-rata frame > 26 ms (di bawah ±38 fps) selama 2 dtk, resolusi render turun 0,25 langkah
+      (paling rendah 1× di desktop, 0,75× di ponsel). Bila sudah di batas bawah dan masih berat, peta bayangan diperkecil.
+      Saat ringan lagi (< 20 ms tiga kali berturut-turut), resolusi naik kembali sampai bawaan perangkat.
+   ?hq mematikan penyesuaian otomatis (untuk foto/rekaman). Status terakhir di window.__perf. */
+const PERF={off:QS.has('hq'), base:renderer.getPixelRatio(), min:LOWP?0.75:1, acc:0, n:0, t:0, fast:0, drawn:0};
+PERF.pr=PERF.base;
+function perfSetPR(pr){ PERF.pr=pr; renderer.setPixelRatio(pr); resize(); }
+function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) return; PERF.acc+=rdt; PERF.n++; PERF.t+=rdt; if(PERF.t<2) return;
+  const avg=PERF.acc/PERF.n; PERF.acc=PERF.n=PERF.t=0;
+  if(avg>0.026){ PERF.fast=0;
+    if(PERF.pr>PERF.min+0.01) perfSetPR(Math.max(PERF.min,PERF.pr-0.25));
+    else if(sun.shadow.mapSize.x>1024){ const n=sun.shadow.mapSize.x/2; sun.shadow.mapSize.set(n,n); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }
+  else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
+  else PERF.fast=0;
+  window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x}; }
+if(window.__L) Object.assign(window.__L,{PERF,perfTick});
 function frame(now){
-  const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++;
+  { const nx=PERF.drawn+1000/60; if(!SIM_PAUSED&&now<nx-2){ requestAnimationFrame(frame); return; } PERF.drawn=Math.max(nx,now-1000/60); } /* jadwal 60 fps: di layar 90/120 Hz sebagian frame dilewati dengan jarak rata */
+  const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++; perfTick(rdt);
   if(RP.on){ rpStep(Math.min(rdt,0.1)); if(fno%6===0) rpUI(); }
   else if(!SIM_PAUSED){
   tickClock(dt);
@@ -1063,10 +1110,10 @@ function frame(now){
   const k=reduceMotion?1:Math.min(1,dt*6);
   if(cine.on) stepCine(Math.min(rdt,0.1));
   else if(cine.phiBack){ cam.phi+=(0.66-cam.phi)*Math.min(1,dt*2); if(Math.abs(cam.phi-0.66)<0.002){ cam.phi=0.66; cine.phiBack=false; } }
-  if(cine.on){}
-  else if(cam.flight){ const F=cam.flight; F.t=Math.min(1,F.t+Math.min(rdt,0.25)/F.dur); const e=ease(F.t);
+  /* saat sinematik, kamera sepenuhnya diatur stepCine */
+  if(!cine.on&&cam.flight){ const F=cam.flight; F.t=Math.min(1,F.t+Math.min(rdt,0.25)/F.dur); const e=ease(F.t);
     cam.target.lerpVectors(F.from,F.to,e); cam.zoom=lerp(F.z0,F.z1,e)*(F.dip?1-Math.sin(Math.PI*F.t)*0.35:1); cam.zoomGoal=F.z1; if(F.t>=1) cam.flight=null; }
-  else { cam.zoom+=(cam.zoomGoal-cam.zoom)*k; if(follow&&sel&&!(sel.kind==='truck'&&sel.state==='away')){ cam.target.lerp(worldPos(sel),Math.min(1,dt*2.5)); } }
+  else if(!cine.on){ cam.zoom+=(cam.zoomGoal-cam.zoom)*k; if(follow&&sel&&!(sel.kind==='truck'&&sel.state==='away')){ cam.target.lerp(worldPos(sel),Math.min(1,dt*2.5)); } }
   if(!cine.on) cam.theta+=(cam.thetaGoal-cam.theta)*k;
   applyCam();
   /* tilt-shift ikut zoom: makin dekat, makin terasa seperti maket */
