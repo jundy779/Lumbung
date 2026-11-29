@@ -1,5 +1,35 @@
 # Changelog
 
+## v49 · 29 Nov 2026
+Fokus rilis ini: masuk ke dalam gudang. Sekarang kelima gudang bisa dimasuki, dan isi Cross-Dock Sentul serta Hub Robotik Depok ikut hidup.
+
+**Masuk ke dalam gudang (tampilan)**
+- Tombol rumah di kontrol peta, tombol **Masuk ke dalam gudang** di panel gudang, atau ketuk dua kali gedung: kamera turun rendah ke lantai gudang, atap dan dinding dibuka, dan pandangan bisa digeser serta diputar tanpa keluar dari dinding gedung.
+- Bilah di atas peta menampilkan gudang yang sedang dimasuki, tombol pindah ke gudang sebelumnya/berikutnya, dan tombol Keluar. Esc atau zoom keluar juga keluar. Selama di dalam, kartu KPI dan kartu pelacakan disembunyikan supaya lantai gudang terlihat lega.
+- Atap otomatis terbuka saat kamera dekat kini berlaku untuk semua gudang, bukan hanya yang ber-rak.
+
+**Panel surya Hub Robotik**
+- Atap gergaji Hub Robotik dulu tampak seperti blok hitam karena panel suryanya hanya kotak biru tua. Sekarang tiap panel punya sel monokristal, garis busbar, dan bingkai aluminium, jadi jelas terbaca sebagai panel surya di tema terang maupun gelap.
+
+**Lantai Cross-Dock Sentul (simulasi berubah)**
+- Forklift dock menurunkan palet bongkar tepat di balik pintu bay bongkar dan mengambil palet muat dari balik pintu bay muat.
+- Dua **pallet jack listrik** dengan operator berdiri menyortir palet di lantai: dari pintu masuk ke lajur muat bay tujuan (lajur terima atau lajur tunda bila penuh), lalu mengisi pintu keluar saat truk muat merapat. Jack berjalan di lajur satu arah dan parkir di lajur buntu dinding utara untuk mengisi daya.
+- Petugas sortir berjaga di meja dekat dinding utara. Pengawas dock cross-dock kini berjaga di batas bay bongkar & muat, tidak lagi menyeberang di depan pintu yang dilewati forklift.
+- Panel gudang punya bagian **Lantai cross-dock**: palet di lantai, jumlah dipindah jack, pintu muat yang siap, peta lantai yang bisa diketuk, dan status tiap jack.
+
+**Hub Robotik Depok: goods-to-person (simulasi berubah)**
+- Grid 51 **rak robot (pod)** berisi barang gudang. Enam robot pengangkat berjalan di lajur cincin satu arah, masuk ke bawah pod, mengangkatnya, lalu membawanya ke stasiun.
+- Dua stasiun petik: operator mengambil barang dari pod untuk pesanan (stok unit barang berkurang, pesanan selesai tercatat). Satu stasiun isi ulang: pod yang hampir kosong diisi lagi. Paket jadi meluncur di konveyor ke kandang "Paket keluar".
+- Panel gudang punya bagian **Lantai robotik** dengan peta grid (pod, stasiun, posisi robot), baris dipetik, pesanan selesai, dan status stasiun. Pod bisa diklik untuk melihat isinya. Kontrak data punya tabel baru `pods` (`id, siteId, code, item, qty, capacity, status, carriedBy`), `sites.warehouse` berisi ringkasan lantai cross-dock atau grid robot, dan `forklifts.type` menambah `pallet-jack` dan `drive-unit`.
+- Shot sinematik baru: sortir cross-dock, stasiun petik, dan robot pengangkat.
+
+**Keselamatan & uji**
+- Pemeriksa "Siklus gudang tertahan" kini juga menjaga pallet jack, robot, stasiun robot, dan pintu masuk cross-dock; pemeriksa isi slot ikut slot lantai cross-dock dan pod robot. Pemeriksa tabrakan forklift dan orang kini memakai badan nyata kendaraan.
+- Masalah yang ditemukan dan ditutup selama pengembangan: forklift di ambang pintu dan forklift yang mundur dari trailer di x yang sama saling kunci, pallet jack yang berputar di slot tersenggol pengikutnya, dua robot rebutan satu pod, dan robot yang keluar dari stasiun terhalang robot yang mengantre.
+- Sopir truk mogok kini menelepon bengkel lebih ke tengah depan kabin (dulu 1,6 m ke samping). Di beberapa seed acak ia tersenggol truk yang sedang mundur ke bay sebelahnya.
+- Penyeberang jalan kini melangkah cepat (minimal 1,45 m/s) di zebra dan hanya antre di belakang penyeberang lain. Dulu penyeberang yang lambat bisa tertahan pejalan kaki di sudut trotoar sampai lampu kendaraan berganti hijau (muncul di skenario `30 11 siang` setelah urutan acak bergeser).
+- Sidik jari regresi dicatat ulang dengan `--perbarui` karena perilaku simulasi berubah. Uji bahasa Inggris kini juga membuka rak, pod, dan masuk ke tiap gudang.
+
 ## v48 · 28 Nov 2026
 Fokus rilis ini: isi gudang. Sekarang Lumbung memperlihatkan siklus kerja gudang yang sebenarnya, dari palet diterima sampai pesanan dimuat ke truk.
 

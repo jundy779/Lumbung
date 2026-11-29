@@ -44,7 +44,9 @@ function headingAt(P,s,rev){const p=samplePath(P,s); return rev?Math.atan2(-p.tx
 function setPath(e,P,rev,vmax,vturn){ e.path=P; e.s=0; e.rev=!!rev; e.vmax=vmax; e.vturn=vturn||vmax*0.5; P.ci=0; }
 const WX={speed:1,fork:1,arrive:1,night:false,density:0.7,traffic:1,flash:false};
 function circlesAt(e,x,z,h,out){ const sh=Math.sin(h), ch=Math.cos(h); for(let i=0;i<e.circ.length;i++){ const c=e.circ[i]; out[i]={x:x+sh*c.z,z:z+ch*c.z,r:c.r}; } out.length=e.circ.length; return out; }
-function refreshCircles(list){ for(const e of list){ e.cw=e.cw||[]; circlesAt(e,e.pos.x,e.pos.z,e.heading,e.cw); } }
+function refreshCircles(list){ for(const e of list){ e.cw=e.cw||[]; circlesAt(e,e.pos.x,e.pos.z,e.heading,e.cw);
+  if(e.xc) e.cw.push({x:e.xc.x,z:e.xc.z,r:e.circ[0].r});   /* v49: robot yang sedang masuk kembali ke lajur sudah menempati titik masuknya */
+  if(e.xh!=null){ const n=e.circ.length, sh=Math.sin(e.xh), ch=Math.cos(e.xh); for(let i=0;i<n;i++){ const c=e.circ[i]; e.cw.push({x:e.pos.x+sh*c.z,z:e.pos.z+ch*c.z,r:c.r}); } } } }   /* v49: pallet jack yang berhenti & berputar di slot juga memakai bentuk arah lajurnya, supaya pengikut tidak mendekat ke area putarnya */
 const _own=[];
 function overlapC(a,b,m=0){ for(const p of a) for(const q of b){ const r=p.r+q.r+m; if((p.x-q.x)**2+(p.z-q.z)**2<r*r) return true; } return false; }
 function lookAhead(e,others){
@@ -190,7 +192,7 @@ function expectedOcc(site){ let e=site.slots.filter(s=>s.occupied).length;
   if(site.tgate) for(const o of site.tgate.incoming.values()) e+=o.cargo.filter(Boolean).length;   /* truk antar-gudang yang sedang menuju gudang ini */
   return e; }
 function planMode(site){ const rf=site.rk?Math.min(3,rkFreeLocs(site).length):0, rr=site.rk?Math.min(3,site.racks.filter(r=>r.level>0&&r.palletId).length):0;
-  const cap=site.slots.length+rf+rr, e=expectedOcc(site)+rr, want=3+Math.floor(RAND()*4);   /* v48: rak menambah kelonggaran ±3 palet ke dua arah; selebihnya staging tetap penyangga utama */
+  const cap=site.slots.length+rf+rr+xdCap(site), e=expectedOcc(site)+rr+xdStock(site), want=3+Math.floor(RAND()*4);   /* v49: lantai cross-dock ikut kapasitas */   /* v48: rak menambah kelonggaran ±3 palet ke dua arah; selebihnya staging tetap penyangga utama */
   const canU=Math.min(want,cap-e), canL=Math.min(want,e);
   if(canU<2&&canL<2) return null;
   if(site.bias&&site.bias.t>0){ if(site.bias.mode==='load'&&canL>=2) return {mode:'load',total:Math.min(canL,5)}; if(site.bias.mode==='unload'&&canU>=2) return {mode:'unload',total:Math.min(canU,5)}; }
@@ -439,7 +441,7 @@ function crewStartWait(t){ const d=crewOut(t); d.task='wait'; d.phase='out'; d.s
    Saat truk siap berangkat (muatan selesai, sopir di kabin), sekali per kunjungan dock ada peluang BK_CHANCE mesin tidak mau menyala.
    Bay tetap terisi, sopir turun ke depan kabin dan menelepon bengkel. Tanpa tindakan, perbaikan butuh 3–5 menit; aksi peringatan
    "Kirim mekanik" mempercepatnya (mekanik datang ±25 dtk, memperbaiki ±40 dtk). Truk mogok tidak memblokir jalur truk lain. */
-const BK_CHANCE=0.04, BK_SPOT={x:-1.62,z:3.95};
+const BK_CHANCE=0.04, BK_SPOT={x:-1.05,z:4.35};   /* v49: lebih ke tengah depan kabin (dulu x −1,62), supaya tidak tersenggol truk yang mundur ke bay sebelah */
 function startBreakdown(site,t){ hidden(t,'broken',{t:0,need:180+RAND()*120,mech:false,mechAt:null,cause:pick(['Aki soak','Mesin tidak mau menyala','Selang radiator bocor','Kabel starter putus'])});
   const d=crewOut(t); d.task='wait'; d.phase='out'; d.safe=false; d.route=[tLocal(t,BK_SPOT.x,BK_SPOT.z)]; d.brk=true;
   logEvent(site,`${t.id} mogok di ${t.bay.label} · ${t.broken.cause.toLowerCase()}`,'#C2410C',t); }
@@ -447,7 +449,7 @@ function sendMechanic(t){ const B=t.broken; if(!B) return 'Truk ini tidak sedang
   B.mech=true; B.mechAt=B.t; B.need=Math.min(B.need,B.t+65); logEvent(t.site,`Mekanik dikirim ke ${t.id} (${t.bay?t.bay.label:'dock'})`,'#2E5BFF',t); return `Mekanik menuju ${t.id}`; }
 /* sopir truk mogok: berdiri di depan kabin sambil menelepon, kembali ke kabin setelah mesin hidup */
 function crewBreakLife(t){ const d=crewOf(t), B=t.broken;
-  if(d.task==='wait'&&d.phase==='waiting'){ d.h=t.heading+Math.atan2(1.62,-0.7); d.pose=B.mech&&B.t-B.mechAt>25?'look':'phone'; d.act='wait';
+  if(d.task==='wait'&&d.phase==='waiting'){ d.h=t.heading+Math.atan2(1.05,-0.6); d.pose=B.mech&&B.t-B.mechAt>25?'look':'phone'; d.act='wait';
     if(B.t>=B.need){ d.phase='back'; d.pose=null; d.brk=false; d.route=[tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; } }
   return d.inCab; }
 function crewTick(site,t,dt){
@@ -536,7 +538,7 @@ function truckStep(site,t,dt){
     case 'docked':
       if(t.coldCheck>0&&t.doorsT>0.99){ t.coldCheck-=dt; if(t.coldCheck<=0){ t.coldCheck=0; t.coldTemp=(-19.2+RAND()*1.4); } } {
       const inCab=crewDockLife(site,t);
-      if(t.mode==='load'&&t.done+t.pending<t.total&&!t.assigned&&!site.slots.some(x=>x.occupied&&!x.reserved)&&!rkCanFeed(site)){ t.starve=(t.starve||0)+dt;
+      if(t.mode==='load'&&t.done+t.pending<t.total&&!t.assigned&&!site.slots.some(x=>x.occupied&&!x.reserved)&&!rkCanFeed(site)&&!xdCanFeed(site)){ t.starve=(t.starve||0)+dt;
         if(t.starve>25){ t.total=t.done+t.pending; t.starve=0; if(t.shipment) t.shipment.total=t.total; logEvent(site,`${t.id} berangkat dengan muatan parsial (${t.total} palet) · stok habis`,'#C2410C',t); } } else t.starve=0;
       if(t.broken){ const B=t.broken; B.t+=dt; const back=crewBreakLife(t);
         if(B.t>=B.need&&back){ logEvent(site,`${t.id} sudah diperbaiki${B.mech?' mekanik':''} · siap berangkat`,'#178A55',t); t.broken=null; t.wait=0; } }
@@ -634,7 +636,8 @@ function spanFree(site,f,a){ const ok=new Set();
   for(const sp of site.spans){ if(sp.owner===f||!(sp.x0<a.x1&&a.x0<sp.x1)) continue;
     const o=sp.owner, follows = sp.dir===a.dir && (a.dir>0 ? a.xs < Math.min(o.pos.x, sp.xs-1.3)-4.4 : a.xs > Math.max(o.pos.x, sp.xs+1.3)+4.4);
     if(!follows) return false; ok.add(o); }
-  for(const o of site.forks){ if(o===f||ok.has(o)) continue; if(Math.abs(o.pos.z-site.zc)<1.25 && o.pos.x+1.2>a.x0 && o.pos.x-1.2<a.x1) return false; } return true; }
+  for(const o of site.forks){ if(o===f||ok.has(o)||o.role==='jack') continue; if(Math.abs(o.pos.z-site.zc)<1.25 && o.pos.x+1.2>a.x0 && o.pos.x-1.2<a.x1) return false;
+    if(site.xd&&o.pos.z>site.fz-1.0&&o.pos.z<site.zc&&Math.abs(o.pos.x)<site.W/2&&Math.abs(o.pos.x-a.xs)<1.3) return false; } return true; }   /* v49: forklift di ambang pintu cross-dock menghalangi forklift yang mundur dari trailer di x yang sama (ekornya masuk ke ambang); masuk trailer di x itu tetap aman */
 function travel(f,dest,onExit){ f.q.push({t:'travel',dest,onExit}); }
 function buildTravel(f,dest,onExit){
   const site=f.site, zc=site.zc, cur={x:f.pos.x,z:f.pos.z}, acts=[];
@@ -642,7 +645,7 @@ function buildTravel(f,dest,onExit){
   const x0=Math.min(ex,dest.x,cur.x)-1.7, x1=Math.max(ex,dest.x,cur.x)+1.7;
   const back=polyPath([cur,{x:cur.x,z:zc},{x:ex,z:zc}],1.05);
   const fwd=polyPath([{x:ex,z:zc},{x:dest.x,z:zc},{x:dest.x,z:dest.z}],1.0);
-  acts.push({t:'span',x0,x1,dir,xs:cur.x},{t:'path',P:back,rev:true,v:1.35});
+  acts.push({t:'span',x0,x1,dir,xs:cur.x,xd:dest.x},{t:'path',P:back,rev:true,v:1.35});
   if(onExit) acts.push({t:'do',fn:onExit});
   acts.push({t:'path',P:fwd,rev:false,v:2.8},{t:'unspan'},{t:'do',fn:()=>{f.spot=dest;}});
   return acts;
@@ -655,13 +658,17 @@ function findJob(site,f){
   for(const t of cands){
     const free=s=>!s.reserved&&!site.forks.some(o=>o!==f&&(o.spot===s.spot||Math.hypot(o.pos.x-s.spot.x,o.pos.z-s.spot.z)<1.6));
     const rk=site.rk, door=rk&&(t.mode==='load'?(rk.dk.occupied&&!rk.dk.reserved&&free(rk.dk)?rk.dk:null):(!rk.dm.occupied&&!rk.dm.reserved&&free(rk.dm)&&rkFreeLocs(site).length>0&&rkStageFull(site)?rk.dm:null));   /* v48: pintu keluar didahulukan saat muat; saat bongkar langsung ke pintu masuk (putaway) bila staging sudah setengah penuh */
-    const slot=door||(t.mode==='load'?site.slots.find(s=>s.occupied&&free(s)&&(site.kind!=='store'||(s.data&&s.data.retur))):site.slots.find(s=>!s.occupied&&free(s)));
+    let xd=null; if(site.xd&&t.bay){ const d=site.xd.door[t.bay.i]; if(d){ if(t.mode==='load'){ if(d.occupied&&!d.reserved&&free(d)) xd=d; else if(d.reserved) continue; }   /* v49: pallet jack sedang mengantar ke pintu keluar → tunggu, jangan ke staging */
+        else if(!d.occupied&&!d.reserved&&free(d)) xd=d; } }
+    const slot=door||xd||(t.mode==='load'?site.slots.find(s=>s.occupied&&free(s)&&(site.kind!=='store'||(s.data&&s.data.retur))):site.slots.find(s=>!s.occupied&&free(s)));
     if(slot) return {t,slot};
   }
   return null;
 }
 function decide(site,f,onExit){
   if(f.role==='reach'){ rtDecide(site,f); return; }
+  if(f.role==='jack'){ xdDecide(site,f); return; }
+  if(f.role==='drive'){ gtpDecide(site,f); return; }
   if(f.battery<25||f.forceCharge){ f.task='Menuju stasiun pengisian'; travel(f,site.rest[f.restIdx],onExit); f.q.push({t:'do',fn:()=>{f.charging=true;f.forceCharge=false;f.task='Mengisi daya';logEvent(site,`${f.short} baterai rendah, mulai mengisi daya`,'#B76E00',f);}}); return; }
   /* v39: giliran operator istirahat makan → parkir di stasiun sendiri, forklift lain tetap melayani dock */
   { const ln=forkLunch(site,f); if(ln){ const r=site.rest[f.restIdx], lab=`Operator ${ln.L.meal.toLowerCase()} di kantin`;
@@ -708,11 +715,13 @@ function forkStep(site,f,dt){
     if(a.t==='unspan'){ if(f.span){ site.spans.splice(site.spans.indexOf(f.span),1); f.span=null; } f.q.shift(); continue; }
     if(a.t==='do'){ f.q.shift(); a.fn(); continue; }
     if(a.t==='wait'){ a.e=(a.e||0)+dt; if(a.e>=a.d){ f.q.shift(); continue; } break; }
+    if(a.t==='wait4'){ if(a.fn()){ f.q.shift(); continue; } f.v=0; break; }
     if(a.t==='lift'){ f.liftGoal=a.h; if(Math.abs(f.lift-a.h)<0.004){ f.q.shift(); continue; } break; }
     if(a.t==='rot'){ const d=angDiff(f.heading,a.h), st=Math.sign(d)*Math.min(Math.abs(d),1.8*dt*WX.fork*(f.paceMul||1)); f.heading+=st; f.v=0; f.curv=Math.sign(d)*1.6; f.rotating=true;   /* v48: forklift dalam berputar di tempat di lorong */
       if(Math.abs(d)<0.02){ f.heading=a.h; f.curv=0; f.rotating=false; f.q.shift(); continue; } break; }
     if(a.t==='path'){ if(!a.started){ a.started=true; setPath(f,a.P,a.rev,a.v,0.9); }
-      const la=lookAhead(f,f.role==='reach'?site.forks.concat(site.rk.pick):site.forks);
+      let la=lookAhead(f,f.role==='reach'?site.forks.concat(site.rk.pick):site.xd&&!f.role?site.forks.concat(site.xd.sup||(site.xd.sup=site.people.filter(q=>q.plan==='supervisor'))):site.forks);
+      if(f.role==='jack'&&!f.rev) la=Math.min(la,xdGap(site,f));
       if(moveStep(f,dt,la)){ f.q.shift(); f.blockT=0; continue; }
       /* pemecah deadlock: tertahan forklift lain yang sedang menunggu giliran koridor → lepas koridor lebih awal */
       if(f.v<0.05&&la<1){ f.blockT=(f.blockT||0)+dt;
@@ -723,7 +732,7 @@ function forkStep(site,f,dt){
     break;
   }
   const lr=f.role==='reach'?0.7:0.5; f.lift+=clamp(f.liftGoal-f.lift,-dt*lr,dt*lr);
-  if(!f.q.length && !f.charging){ f.idleT+=dt; if(f.idleT>0.6){ f.idleT=0; decide(site,f,null); } }
+  if(!f.q.length && (!f.charging||(f.role==='drive'&&f.battery>40))){ f.idleT+=dt; if(f.idleT>0.6){ f.idleT=0; decide(site,f,null); } }
   if(f.path) f.battery=Math.max(3,f.battery-dt*0.03);
 }
 const forkWorking=f=>!!(f.q.length||f.path);
@@ -737,7 +746,7 @@ function laneTarget(a,b,c,d=0.45){ const l1=Math.hypot(b.x-a.x,b.z-a.z)||1, n1x=
   const k=d/den;
   return {x:b.x+(n1x+n2x)*k,z:b.z+(n1z+n2z)*k}; }
 function faceTo(p,h){ p.act.push({t:'face',h}); }
-function walkTo(p,pts,label){ p.act.push({t:'walk',pts,label}); }
+function walkTo(p,pts,label,v){ p.act.push({t:'walk',pts,label,v}); }
 
 /* ---------- v39: istirahat makan (kantin di belakang-timur gedung) ----------
    Shift pagi makan 12.00–13.00, shift malam 00.00–01.00, dibagi dua gelombang 30 menit supaya area kerja tidak pernah kosong.
@@ -771,8 +780,8 @@ function lunchBack(s,p,fromHere){ const C=canteen(s), S=C.seats[p.lunchSeat]; le
   walkTo(p,fromHere?back:[{x:S.aisle,z:S.z},{x:S.aisle,z:C.entry.z},...back],'Kembali bekerja');
   p.act.push({t:'do',fn:()=>{ p.lunchDone=p.lunch.key; p.lunch=null; }}); }
 /* forklift: satu operator per gudang istirahat bergantian dalam jendela makan (slot = 60 menit / jumlah forklift) */
-function forkLunch(site,f){ if(site.kind==='store'||site.profile==='robotic'||f.role==='reach') return null; const ln=lunchNow(); if(!ln) return null;   /* v48: operator forklift dalam digantikan petugas cadangan saat jam makan */
-  const n=site.forks.filter(o=>o.role!=='reach').length; return Math.min(n-1,Math.floor(ln.d*n))===f.restIdx?ln:null; }
+function forkLunch(site,f){ if(site.kind==='store'||site.profile==='robotic'||(f.role&&f.role!=='dock')) return null; const ln=lunchNow(); if(!ln) return null;   /* v48: operator forklift dalam digantikan petugas cadangan saat jam makan */
+  const n=site.forks.filter(o=>!o.role||o.role==='dock').length; return Math.min(n-1,Math.floor(ln.d*n))===f.restIdx?ln:null; }
 function lunchTick(site){ const ln=lunchNow(), key=ln?ln.key+ln.wave:null; if(site.lunchLog===key) return; const first=site.lunchLog===undefined; hidden(site,'lunchLog',key); if(first||!site.people) return;
   if(ln&&ln.wave===0) logEvent(site,`${ln.L.label} dimulai · gelombang 1 ke kantin, operator forklift bergiliran`,'#178A55');
   else if(ln) logEvent(site,`${ln.L.label} gelombang 2 · gelombang 1 kembali bekerja`,'#178A55');
@@ -781,8 +790,10 @@ function idle(p,d,pose,label){ p.act.push({t:'idle',d,pose,label}); }
 const PLANS={
   supervisor(ctx,p){
     const n=ctx.bays.length; let i=Math.floor(RAND()*n); if(i===p.lastBay) i=(i+1)%n; p.lastBay=i;
-    const b=ctx.bays[i], tx=b.x+(RAND()-.5)*0.8, z=ctx.fz+0.34;
-    if(Math.abs(tx-p.pos.x)>0.3){ faceTo(p,tx>p.pos.x?Math.PI/2:-Math.PI/2); walkTo(p,[{x:tx,z}]); }
+    const b=ctx.bays[i], z=ctx.fz+0.34;
+    /* v49: di cross-dock forklift dock masuk-keluar lewat semua pintu bay, jadi pengawas berjaga di titik tengah (batas bay bongkar & muat) dan tidak menyeberangi depan pintu */
+    const tx=b.x+(RAND()-.5)*0.8;
+    if(!ctx.xd&&Math.abs(tx-p.pos.x)>0.3){ faceTo(p,tx>p.pos.x?Math.PI/2:-Math.PI/2); walkTo(p,[{x:tx,z}]); }
     faceTo(p,0);
     const t=b.truck&&b.truck.state==='docked'?b.truck:null;
     idle(p,2.5+RAND()*2.5,'clipboard',`Mencatat ${b.label}`);
@@ -802,7 +813,7 @@ const PLANS={
     /* penanda menyeberang dipasang pada langkah yang sama dengan keputusan, supaya mobil tidak sempat masuk di antaranya */
     p.act.push({t:'until',fn:()=>{ if(!pedCanStart(j,side)||!xingFree(p,P[0],P[1])) return false; p.xing=j.id+side; return true; },pose:null,label:'Menunggu lampu penyeberang'});
     p.act.push({t:'do',fn:()=>{ p.doing='Menyeberang jalan'; }});
-    walkTo(p,[P[1]]); p.act.push({t:'do',fn:()=>{ p.xing=null; }}); walkTo(p,[P[2]]);
+    walkTo(p,[P[1]],null,Math.max(p.vmax,1.45)); p.act.push({t:'do',fn:()=>{ p.xing=null; }}); walkTo(p,[P[2]]);   /* v49: menyeberang dengan langkah cepat (≥1,45 m/s) supaya selesai sebelum arah kendaraan hijau, juga untuk pejalan yang lambat */
     p.ri=(p.ri+1)%4; if(RAND()<0.25) idle(p,1.5+RAND()*3,RAND()<0.5?'phone':'look','Menunggu di trotoar'); },
   loop(ctx,p){
     const R=p.route, nx=(p.ri+1)%R.length, c=R[(nx+1)%R.length], tgt=laneTarget(R[p.ri],R[nx],c), h=Math.atan2(tgt.x-p.pos.x,tgt.z-p.pos.z);
@@ -854,11 +865,12 @@ function personStep(ctx,p,dt){
   const a=p.act[0];
   if(a.t==='face'){ const d=angDiff(p.heading,a.h), st=Math.sign(d)*Math.min(Math.abs(d),2.4*dt); p.heading+=st; p.v=Math.max(0,p.v-dt*3); if(Math.abs(d)<0.03){ p.heading=a.h; p.act.shift(); } }
   else if(a.t==='walk'){
-    if(!a.P){ a.st={x:p.pos.x,z:p.pos.z}; a.P=polyPath([a.st,...a.pts],0.8); if(a.P.len<0.05){ p.act.shift(); return; } setPath(p,a.P,false,p.vmax,0.55); p.doing=a.label||'Berjalan'; p.pose=null; }
+    if(!a.P){ a.st={x:p.pos.x,z:p.pos.z}; a.P=polyPath([a.st,...a.pts],0.8); if(a.P.len<0.05){ p.act.shift(); return; } setPath(p,a.P,false,a.v||p.vmax,0.55); p.doing=a.label||'Berjalan'; p.pose=null; }
     const h0=p.heading;
     /* v39: pekerja yang sedang ke/dari kantin hanya antre di belakang orang yang berjalan searah; orang yang diam (sedang bekerja/makan) dilewati */
     const oth=ctx.people.filter(q=>q!==p&&(p.lunch?q.v>=0.05&&Math.cos(q.heading-p.heading)>0.3:(q.v<0.05||Math.cos(q.heading-p.heading)>-0.3)));
-    const done=moveStep(p,dt,lookAhead(p,p.plan==='orderpick'?oth.concat(ctx.forks):oth));
+    if(p.xing){ for(let k=oth.length-1;k>=0;k--) if(!oth[k].xing) oth.splice(k,1); }   /* v49: penyeberang yang sedang di zebra hanya antre di belakang penyeberang lain; orang yang menunggu lampu atau berjalan di sudut trotoar tidak menahannya di tengah jalan */
+    const done=moveStep(p,dt,lookAhead(p,p.plan==='orderpick'||(ctx.xd&&p.plan==='supervisor')?oth.concat(ctx.forks):oth));
     p.heading=lerpAngle(h0,p.heading,0.45);
     if(done){ p.act.shift(); return; }
     /* v39: dua orang berpapasan lalu saling tunggu (dulu bisa selamanya, mis. dua operator gudang di lorong rak).
@@ -999,6 +1011,137 @@ function rackSummary(s){ const k=s.rk; if(!k) return null; const occ=s.racks.fil
   return {rackLocations:s.racks.length,occupied:occ,occupancyPct:Math.round(occ/s.racks.length*100),pickFaces:faces.length,pickFacesEmpty:faces.filter(r=>!r.palletId).length,
     inboundDoorPalletId:k.dm.palletId,outboundDoorPalletId:k.dk.palletId,putaways:k.putaway,fullPalletPicks:k.retrieve,replenishments:k.replen,ordersPacked:k.orders,linesPicked:k.lines,reachTruckId:k.rt.id}; }
 
+/* ---------- v49: lantai cross-dock (lihat buildXd di b_layout) ----------
+   Pallet jack bergerak di lajur satu arah: lorong selatan ke timur, lorong utara ke barat, dihubungkan di kedua ujung.
+   Tiap tugas: jalan di lajur ke slot asal → berputar menghadap slot → angkat → kembali ke arah lajur → slot tujuan → turunkan.
+   Karena semua jack bergerak searah dan antre lewat lookAhead, tidak ada saling tunggu berhadapan. */
+const xdIn=s=>s.islots.filter(x=>x.xd);
+const xdAisleH=ln=>ln==='S'?Math.PI/2:-Math.PI/2;
+/* jarak aman ke pallet jack di depan pada lajur yang sama (pusat ke pusat ≥ 2,6 m), supaya jack yang berhenti & berputar di slot tidak tersenggol */
+function xdGap(s,f){ const P=s.xp; for(const [ln,z,dir] of [['S',P.zJ,1],['N',P.zN,-1]]){ if(Math.abs(f.pos.z-z)>0.5) continue; let g=Infinity;
+    for(const o of s.xd.jacks){ if(o===f||Math.abs(o.pos.z-z)>0.6) continue; const d=(o.pos.x-f.pos.x)*dir; if(d>0.05) g=Math.min(g,d-2.6); } return Math.max(0,g); } return Infinity; }
+function xdStock(s){ if(!s.xd) return 0; let n=0; for(const x of s.islots) if(x.palletId) n++; return n; }
+const xdCap=s=>s.xd?s.islots.filter(x=>!x.spot).length:0;
+function xdCanFeed(s){ const X=s.xd; if(!X) return false; return s.islots.some(x=>x.palletId&&(x.role!=='out'||!x.reserved)); }
+const xdLoading=(s,i)=>{ const b=s.bays[i], t=b&&b.truck; return !!(t&&t.mode==='load'&&['prep','reverse','docked'].includes(t.state)&&t.done+t.pending<t.total); };
+/* jarak tempuh di lajur dari posisi jack ke slot (untuk memilih tugas terdekat) */
+function xdDist(s,f,sl){ const P=s.xp, L=2*(P.xE-P.xW)+2*(P.zJ-P.zN), u=(x,ln)=>ln==='S'?x-P.xW:(P.xE-P.xW)+(P.zJ-P.zN)+(P.xE-x);
+  const ln=Math.abs(f.pos.z-P.zJ)<0.4?'S':'N', a=u(f.pos.x,ln), b=u(sl.x,sl.ln); return ((b-a)%L+L)%L; }
+function xdJob(s,f){ const X=s.xd, ok=x=>x.occupied&&!x.reserved, fr=x=>!x.occupied&&!x.reserved, near=a=>a.filter(Boolean).sort((p,q)=>xdDist(s,f,p)-xdDist(s,f,q))[0];
+  const outs=X.door.filter(d=>d.role==='out'), ins=X.door.filter(d=>d.role==='in'), lanes=Object.values(X.lane).flat(), recv=Object.values(X.recv).flat();
+  /* 1) isi pintu keluar: truk muat yang sedang di dock didahulukan */
+  for(const pri of [true,false]) for(const d of outs){ if(!fr(d)||(pri&&!xdLoading(s,d.bay))) continue;
+    const src=X.lane[d.bay].find(ok)||near(ins.filter(ok))||near(recv.filter(ok))||near(X.buf.filter(ok))||near(lanes.filter(ok)); if(src) return {from:src,to:d,label:`Antar ${src.code} ke ${d.code}`}; }
+  /* 2) kosongkan pintu masuk: ke lajur muat yang paling lowong (truk muat di dock didahulukan), lalu lajur terima, lalu tunda */
+  for(const d of ins){ if(!ok(d)) continue;
+    const ls=Object.keys(X.lane).map(Number).sort((a,b)=>(xdLoading(s,b)-xdLoading(s,a))||(X.lane[b].filter(fr).length-X.lane[a].filter(fr).length));
+    let to=null; for(const i of ls){ to=X.lane[i].find(fr); if(to) break; } to=to||X.recv[d.bay].find(fr)||near(recv.filter(fr))||near(X.buf.filter(fr));
+    if(to) return {from:d,to,label:`Sortir ${d.code} ke ${to.code}`}; }
+  /* 3) siapkan lajur muat dari lajur terima / tunda */
+  for(const i of Object.keys(X.lane).map(Number)){ const to=X.lane[i].find(fr); if(!to) continue; const src=near(recv.filter(ok))||near(X.buf.filter(ok)); if(src) return {from:src,to,label:`Siapkan ${src.code} ke ${to.code}`}; }
+  return null; }
+/* rute di lajur dari posisi sekarang ke titik henti (x di lorong ln). home: berakhir masuk ke parkir */
+function xdRoute(s,f,x,ln,home){ const P=s.xp, cur={x:f.pos.x,z:f.pos.z}, pts=[cur]; let seg=Math.abs(cur.z-P.zJ)<0.4?'S':'N', cx=cur.x;
+  for(let k=0;k<5;k++){ if(seg===ln&&(seg==='S'?x>=cx-0.05:x<=cx+0.05)){ pts.push({x,z:ln==='S'?P.zJ:P.zN}); break; }
+    if(seg==='S'){ pts.push({x:P.xE,z:P.zJ},{x:P.xE,z:P.zN}); seg='N'; cx=P.xE; } else { pts.push({x:P.xW,z:P.zN},{x:P.xW,z:P.zJ}); seg='S'; cx=P.xW; } }
+  if(home) pts.push({x,z:P.zP});
+  const q=pts.filter((p,i)=>!i||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>0.05); return q.length>1?polyPath(q,0.95):null; }
+function xdGo(s,f,x,ln,home){ f.q.push({t:'do',fn:()=>{ const P=s.xp, A=[], route=()=>{ const R=xdRoute(s,f,x,ln,home); return R?{t:'path',P:R,rev:false,v:f.vmax}:null; };
+  if(f.pos.z<P.zN-0.4){ const hx=f.pos.x, clear=()=>!s.xd.jacks.some(o=>o!==f&&Math.abs(o.pos.z-P.zN)<1.3&&o.pos.x>hx-1.6&&o.pos.x<hx+7);   /* keluar parkir hanya bila lorong utara di sisi timur kosong */
+    A.push({t:'wait4',fn:clear},{t:'path',P:polyPath([{x:hx,z:f.pos.z},{x:hx,z:P.zN}],0.9),rev:true,v:1.1},{t:'rot',h:-Math.PI/2},{t:'do',fn:()=>{ const r=route(); if(r) f.q.unshift(r); }}); }
+  else { const r=route(); if(r) A.push(r); }
+  f.q.unshift(...A); }}); }
+function xdDecide(s,f){ const P=s.xp;
+  if(f.battery<25||f.forceCharge){ f.task='Ke parkir · isi daya'; xdHome(s,f,()=>{ f.charging=true; f.forceCharge=false; f.task='Mengisi daya'; }); return; }
+  const j=xdJob(s,f); if(j){ xdStart(s,f,j); return; }
+  if(Math.hypot(f.pos.x-f.home.x,f.pos.z-f.home.z)>0.2){ f.task='Kembali ke parkir'; xdHome(s,f,()=>{ f.task='Siaga di parkir'; }); }
+  else f.task='Siaga di parkir'; }
+function xdHome(s,f,done){ const P=s.xp, h=f.home; if(Math.hypot(f.pos.x-h.x,f.pos.z-h.z)<0.2){ done(); return; } xdGo(s,f,h.x,'N',true); f.q.push({t:'do',fn:done}); }
+function xdStart(s,f,j){ const {from,to}=j, X=s.xd; from.reserved=true; to.reserved=true; f.task=j.label; f.job=j;
+  xdGo(s,f,from.x,from.ln,false);
+  const doorFree=sl=>()=>!s.forks.some(o=>!o.role&&Math.abs(o.pos.x-sl.x)<1.5&&o.pos.z<s.fz+1.0&&Math.abs(o.pos.x)<s.W/2);   /* jangan berputar ke pintu saat forklift dock masih di ambangnya */
+  f.q.push({t:'do',fn:()=>{ f.xh=xdAisleH(from.ln); }},{t:'wait4',fn:doorFree(from)},{t:'rot',h:from.jspot.face},{t:'lift',h:0},{t:'wait',d:0.35},
+    {t:'do',fn:()=>{ const pid=from.palletId; from.palletId=null; from.reserved=false; f.carryingPalletId=pid; if(pid) setPalletLocation(pid,{type:'fork',id:f.id}); }},
+    {t:'lift',h:0.12},{t:'rot',h:xdAisleH(from.ln)},{t:'do',fn:()=>{ f.xh=null; }});
+  xdGo(s,f,to.x,to.ln,false);
+  f.q.push({t:'do',fn:()=>{ f.xh=xdAisleH(to.ln); }},{t:'wait4',fn:doorFree(to)},{t:'rot',h:to.jspot.face},{t:'lift',h:0},{t:'wait',d:0.3},
+    {t:'do',fn:()=>{ const pid=f.carryingPalletId; f.carryingPalletId=null; if(pid){ to.palletId=pid; setPalletLocation(pid,{type:'slot',id:to.id}); } to.reserved=false; f.job=null;
+      X.moved++; if(from.role==='in'&&to.role==='out') X.direct++; f.moves++; f.battery-=0.8;
+      if(to.role==='out'){ const P0=Store.get('pallets',pid); X.log.unshift({t:s.t||0,pid,code:to.code}); X.log.length=Math.min(X.log.length,8); if(P0) logEvent(s,`${f.short} menyiapkan ${pid} di ${to.code} · siap dimuat ke ${s.bays[to.bay].label}`,'#178A55',P0); } }},
+    {t:'lift',h:0.03},{t:'rot',h:xdAisleH(to.ln)},{t:'do',fn:()=>{ f.xh=null; xdDecide(s,f); }}); }
+function xdSummary(s){ const X=s.xd; if(!X) return null; const all=s.islots, occ=all.filter(x=>x.palletId).length;
+  return {floorSlots:all.length,occupied:occ,occupancyPct:Math.round(occ/all.length*100),inboundDoorsFull:X.door.filter(d=>d.role==='in'&&d.palletId).length,outboundDoorsReady:X.door.filter(d=>d.role==='out'&&d.palletId).length,
+    palletMoves:X.moved,directMoves:X.direct,palletJackIds:X.jacks.map(f=>f.id)}; }
+PLANS.xdcheck=function(ctx,p){ const d=ctx.xp.desk, k=(p.ck=(p.ck||0)+1)%3;
+  p.act.push(k===0?{t:'idle',d:5+RAND()*4,pose:'clipboard',label:'Mencocokkan surat jalan'}:k===1?{t:'idle',d:4+RAND()*3,pose:'look',label:'Memantau lajur sortir'}:{t:'idle',d:3+RAND()*3,pose:'phone',label:'Koordinasi dengan pengawas dock'}); };
+
+/* ---------- v49: hub robotik goods-to-person (lihat buildGtp di b_layout) ----------
+   Robot hanya bergerak di lajur cincin satu arah (F ke timur, B ke barat) dan masuk-keluar sel pod/pengisian/stasiun tegak lurus lajur.
+   Masuk kembali ke lajur hanya bila lajur di belakangnya kosong. Stasiun punya titik masuk & keluar terpisah, jadi robot yang antre tidak menghalangi robot yang selesai. */
+const gtpH=ln=>ln==='F'?Math.PI/2:-Math.PI/2;
+function gtpLane(s,f){ const P=s.gp; return Math.abs(f.pos.z-P.zF)<0.4?'F':Math.abs(f.pos.z-P.zB)<0.4?'B':null; }
+function gtpRoute(s,f,x,ln){ const P=s.gp, cur={x:f.pos.x,z:f.pos.z}, pts=[cur]; let seg=gtpLane(s,f)||'F', cx=cur.x;
+  for(let k=0;k<5;k++){ if(seg===ln&&(seg==='F'?x>=cx-0.05:x<=cx+0.05)){ pts.push({x,z:ln==='F'?P.zF:P.zB}); break; }
+    if(seg==='F'){ pts.push({x:P.xE,z:P.zF},{x:P.xE,z:P.zB}); seg='B'; cx=P.xE; } else { pts.push({x:P.xW,z:P.zB},{x:P.xW,z:P.zF}); seg='F'; cx=P.xW; } }
+  const q=pts.filter((p,i)=>!i||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>0.05); return q.length>1?polyPath(q,0.9):null; }
+function gtpDist(s,f,x,ln){ const P=s.gp, L=2*(P.xE-P.xW)+2*(P.zF-P.zB), u=(x,ln)=>ln==='F'?x-P.xW:(P.xE-P.xW)+(P.zF-P.zB)+(P.xE-x);
+  const a=u(f.pos.x,gtpLane(s,f)||'F'); return ((u(x,ln)-a)%L+L)%L; }
+/* lajur aman untuk masuk kembali di x: tidak ada robot lain yang mendekat dari belakang (hulu) atau berdiri di titik masuk */
+function gtpClear(s,f,x,ln,ignore){ const P=s.gp, z=ln==='F'?P.zF:P.zB, dir=ln==='F'?1:-1;
+  return !s.gtp.bots.some(o=>{ if(o===f||(ignore&&ignore(o))) return false; const ox=o.xc?o.xc.x:o.pos.x, oz=o.xc?o.xc.z:o.pos.z;
+    if(Math.abs(oz-z)>0.6){ /* di tikungan ujung lajur menuju lajur ini */
+      const endX=ln==='F'?P.xW:P.xE; return Math.abs(ox-endX)<0.7&&Math.abs(x-endX)<3.2; }
+    const d=(x-ox)*dir; return d>-1.3&&d<3.2; }); }
+/* keluar dari sel (pod/pengisian/stasiun) ke lajur: tunggu lajur kosong, mundur, lalu berputar ke arah lajur */
+function gtpExitCell(s,f,x,ln,ignore){ const P=s.gp, z=ln==='F'?P.zF:P.zB;
+  f.q.push({t:'wait4',fn:()=>{ if(!gtpClear(s,f,x,ln,ignore)) return false; f.xc={x,z}; return true; }},{t:'do',fn:()=>{ f.q.unshift({t:'path',P:polyPath([{x:f.pos.x,z:f.pos.z},{x,z}],0.9),rev:true,v:0.9},{t:'rot',h:gtpH(ln)},{t:'do',fn:()=>{ f.xc=null; }}); }}); }
+function gtpGo(s,f,x,ln){ f.q.push({t:'do',fn:()=>{ const R=gtpRoute(s,f,x,ln); if(R) f.q.unshift({t:'path',P:R,rev:false,v:f.vmax}); }}); }
+function gtpEnter(s,f,cell){ f.q.push({t:'rot',h:cell.face},{t:'do',fn:()=>{ f.q.unshift({t:'path',P:polyPath([{x:f.pos.x,z:f.pos.z},{x:cell.x,z:cell.z}],0.9),rev:false,v:0.9}); }}); }
+function gtpDecide(s,f){ const G=s.gtp, P=s.gp, inCell=!gtpLane(s,f), h=f.home;
+  if(inCell&&f.job) return;
+  const job=f.battery>22&&!f.forceCharge?gtpJob(s,f):null;
+  if(job){ if(inCell) gtpExitCell(s,f,f.pos.x,Math.abs(f.pos.z-P.zF)<Math.abs(f.pos.z-P.zB)?'F':'B'); f.charging=false; gtpStart(s,f,job); return; }
+  if(Math.hypot(f.pos.x-h.x,f.pos.z-h.z)<0.15){ f.task=f.battery<92?'Mengisi daya':'Siaga di pengisian'; f.charging=f.battery<92; return; }
+  if(inCell) gtpExitCell(s,f,f.pos.x,Math.abs(f.pos.z-P.zF)<Math.abs(f.pos.z-P.zB)?'F':'B');
+  f.task='Kembali ke pengisian'; gtpGo(s,f,h.x,h.ln); gtpEnter(s,f,h); f.q.push({t:'do',fn:()=>{ f.task='Mengisi daya'; f.charging=true; }}); }
+function gtpJob(s,f){ const G=s.gtp; let best=null;
+  for(const st of G.st){ if(st.q.length>=(st.kind==='pick'?2:1)) continue; if(st.op&&st.op.shifting) continue;
+    const cand=G.pods.filter(p=>!p.reserved&&!p.carriedBy&&(st.kind==='pick'?p.qty>=3:p.qty<p.cap*0.45)).sort((a,b)=>st.kind==='decant'?a.qty-b.qty:gtpDist(s,f,a.home.x,a.home.ln)-gtpDist(s,f,b.home.x,b.home.ln));
+    const pd=st.kind==='pick'?cand[Math.min(cand.length-1,Math.floor(WRAND()*Math.min(4,cand.length)))]:cand[0]; if(!pd) continue;
+    const d=gtpDist(s,f,pd.home.x,pd.home.ln)+st.q.length*20; if(!best||d<best.d) best={st,pd,d}; }
+  return best; }
+function gtpStart(s,f,{st,pd}){ const G=s.gtp, P=s.gp; pd.reserved=true; st.q.push(f); f.job={st,pd}; f.task=`Ambil ${pd.code} untuk ${st.label.toLowerCase()}`;
+  const cell={x:pd.home.x,z:pd.home.z,face:pd.home.face};
+  gtpGo(s,f,pd.home.x,pd.home.ln); gtpEnter(s,f,cell);
+  f.q.push({t:'lift',h:0.07},{t:'do',fn:()=>{ pd.carriedBy=f.id; f.task=`Bawa ${pd.code} ke ${st.label.toLowerCase()}`; }});
+  gtpExitCell(s,f,pd.home.x,pd.home.ln);
+  gtpGo(s,f,st.xin,'F');
+  /* antre di titik masuk stasiun sampai sel stasiun kosong dan giliran kita */
+  f.q.push({t:'do',fn:()=>{ st.arr=st.arr||[]; if(!st.arr.includes(f)) st.arr.push(f); }},{t:'wait4',fn:()=>!st.cur&&st.arr[0]===f},{t:'do',fn:()=>{ st.arr.shift(); st.cur=f; f.task=`Di ${st.label.toLowerCase()}`; f.q.unshift({t:'path',P:polyPath([{x:f.pos.x,z:f.pos.z},{x:st.cx,z:st.cz}],0.6),rev:false,v:0.9},{t:'rot',h:0}); }},
+    {t:'do',fn:()=>{ st.t0=s.t||0; st.dur=st.kind==='pick'?3.5+WRAND()*3:6+WRAND()*4; }},
+    {t:'wait4',fn:()=>(s.t||0)-st.t0>=st.dur&&!(st.op&&st.op.shifting)},{t:'do',fn:()=>gtpWork(s,st,pd,f)});
+  /* keluar ke titik keluar stasiun (di hilir titik masuk) */
+  /* yang antre di titik masuk stasiun ini menunggu kita, dan robot di belakangnya terhalang olehnya: keduanya diabaikan */
+  const waiter=()=>(st.arr||[]).find(o=>Math.abs(o.pos.x-st.xin)<0.3&&Math.abs(o.pos.z-P.zF)<0.3);
+  f.q.push({t:'wait4',fn:()=>{ const w=waiter(); if(!gtpClear(s,f,st.xout,'F',o=>w&&(o===w||(Math.abs(o.pos.z-P.zF)<0.6&&o.pos.x<w.pos.x)))) return false; f.xc={x:st.xout,z:P.zF}; return true; }},
+    {t:'do',fn:()=>{ f.q.unshift({t:'path',P:polyPath([{x:f.pos.x,z:f.pos.z},{x:st.xout,z:s.gp.zF}],0.6),rev:false,v:0.9},{t:'rot',h:gtpH('F')},{t:'do',fn:()=>{ f.xc=null; st.cur=null; st.q.splice(st.q.indexOf(f),1); f.task=`Kembalikan ${pd.code}`; }}); }});
+  gtpGo(s,f,pd.home.x,pd.home.ln); gtpEnter(s,f,cell);
+  f.q.push({t:'lift',h:0},{t:'do',fn:()=>{ pd.carriedBy=null; pd.x=pd.home.x; pd.z=pd.home.z; f.job=null; f.moves++; f.battery-=0.6; f.task=`Keluar dari sel ${pd.code}`; }});
+  gtpExitCell(s,f,pd.home.x,pd.home.ln);
+  f.q.push({t:'do',fn:()=>{ pd.reserved=false; gtpDecide(s,f); }}); }   /* pod baru boleh dipanggil lagi setelah robotnya keluar dari sel */
+function gtpWork(s,st,pd,f){ const G=s.gtp, inv=s.inv.find(i=>i.name===pd.item);
+  if(st.kind==='pick'){ if(!st.order){ st.order='ORD-'+(62000+(++G.ordSeq)+s.idx*1000); st.need=3+Math.floor(WRAND()*4); st.done=0; }
+    const u=Math.min(pd.qty,1+Math.floor(WRAND()*4)); pd.qty-=u; if(inv) inv.qty=Math.max(0,inv.qty-u); G.lines++; G.units+=u; st.done++; st.last=`${u} unit ${pd.item}`;
+    if(st.done>=st.need){ G.orders++; G.log.unshift({t:s.t||0,order:st.order,st:st.i}); G.log.length=Math.min(G.log.length,8); logEvent(s,`Pesanan ${st.order} selesai di ${st.label} · ${st.need} baris dari rak robot`,'#178A55',st.op); st.order=null; } }
+  else { const u=Math.min(pd.cap-pd.qty,8+Math.floor(WRAND()*8)); pd.qty+=u; if(inv) inv.qty+=u; G.decants++; st.last=`${u} unit ${pd.item}`; } }
+function gtpSummary(s){ const G=s.gtp; if(!G) return null; const fill=G.pods.reduce((a,p)=>a+p.qty/p.cap,0)/G.pods.length;
+  return {pods:G.pods.length,podFillPct:Math.round(fill*100),podsMoving:G.pods.filter(p=>p.carriedBy).length,driveUnits:G.bots.length,driveUnitsBusy:G.bots.filter(f=>f.job).length,linesPicked:G.lines,unitsPicked:G.units,ordersCompleted:G.orders,decants:G.decants}; }
+/* posisi pod mengikuti robot pembawanya (pod tidak ikut berputar) */
+function gtpTick(s){ const G=s.gtp; if(!G) return; for(const p of G.pods){ if(!p.carriedBy) continue; const f=Store.get('forklifts',p.carriedBy); if(f){ p.x=f.pos.x; p.z=f.pos.z; } } }
+PLANS.gtp=function(ctx,p){ const st=ctx.gtp.st[p.station], f=st.cur, here=f&&Math.hypot(f.pos.x-st.cx,f.pos.z-st.cz)<0.2;
+  if(here){ const pd=f.job&&f.job.pd; p.act.push({t:'idle',d:1.4,pose:st.kind==='pick'?'push':'clipboard',label:pd?(st.kind==='pick'?`Mengambil ${pd.item} dari ${pd.code}`:`Mengisi ${pd.code} dengan ${pd.item}`):'Bekerja'}); return; }
+  p.act.push({t:'idle',d:1.2,pose:st.q.length?'look':null,label:st.q.length?'Menunggu rak robot tiba':'Siaga di stasiun'}); };
+
 /* ---------- shift kerja: pagi 06.00–18.00, malam 18.00–06.00 ---------- */
 const shiftAt=h=>(h>=6&&h<18)?'pagi':'malam';
 function swapShift(p,sh){ p.shiftNow=sh; p.name=p.names[sh]; p.shift=SHIFTS[sh].label.replace('Shift ','')+' '+SHIFTS[sh].hours; Object.assign(p.look,p.uniform[sh]); p.look.skin=p.skins[sh]; p.look.ver=(p.look.ver||0)+1; }
@@ -1044,9 +1187,9 @@ function metricsTick(site,dt){
   else if(site.profile==='dc'){ b.w+=dt; while(m.recent.length&&site.t-m.recent[0].t>600) m.recent.shift(); }
   else if(site.profile==='robotic'){ const g=m.heat; g.acc+=dt;
     if(g.acc>=0.5){ g.acc-=0.5; const k=0.9995; for(let i=0;i<g.g.length;i++) g.g[i]*=k;
-      let w=0; for(const f of site.forks){ if(forkWorking(f)) w++; const cx=Math.floor(f.pos.x-g.x0), cz=Math.floor(f.pos.z-g.z0);
+      let w=0; const AG=site.forks.filter(f=>!f.role); for(const f of AG){ if(forkWorking(f)) w++; const cx=Math.floor(f.pos.x-g.x0), cz=Math.floor(f.pos.z-g.z0);
         for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const X=cx+dx, Z=cz+dz; if(X>=0&&Z>=0&&X<g.cols&&Z<g.rows) g.g[Z*g.cols+X]+=(dx?0.5:1)*(dz?0.5:1); } }   /* kernel 3×3 supaya jejak terbaca sebagai area, bukan titik */
-      const u=w/Math.max(1,site.forks.length); m.util=m.util==null?u:m.util+(u-m.util)*(1-Math.exp(-0.5/120)); } }
+      const u=w/Math.max(1,AG.length); m.util=m.util==null?u:m.util+(u-m.util)*(1-Math.exp(-0.5/120)); } }
   dockTick(site,m,dt);
 }
 function kpiOnUnload(site,pid){ const P=pid&&Store.get('pallets',pid); if(P) P.inT=site.t||0; }
@@ -1102,6 +1245,7 @@ function simSite(site,dt){
   for(const t of site.trucks) if(t.state!=='parked') truckStep(site,t,dt);
   flushMoves(site);
   for(const f of site.forks) forkStep(site,f,dt);
+  gtpTick(site);
   shiftTick(site,dt); lunchTick(site);
   for(const p of site.people) personStep(site,p,dt);
   if(site.rk) site.rk.dmT=site.rk.dm.palletId?(site.rk.dmT||0)+dt:0;
@@ -1507,7 +1651,7 @@ const SAFETY_LABELS={
   teleport:'Truk "diteleport" pengaman macet (> 300 dtk)', gap:'Jarak antre truk < 1,5 m', kpi:'KPI gudang tidak valid (NaN / di luar batas)',
   gateSkip:'Truk sampai di dock tanpa check-in gerbang', gateArm:'Palang gerbang menutup di atas truk', roadQueue:'Truk antre di jalan raya depan gerbang gudang > 45 dtk',
   queueLong:'Truk menunggu di area tunggu > 10 menit',pedHit:'Mobil menyerempet penyeberang jalan',pedRed:'Penyeberang di zebra saat kendaraan arahnya hijau', lunch:'Istirahat: >1 forklift istirahat bersamaan atau pekerja tertahan > 30 dtk ke/dari kantin', personStall:'Pejalan kaki tertahan di tempat > 30 dtk (saling tunggu)', wrongSite:'Truk merapat di bay milik gudang lain', jump:'Posisi truk melompat (perpindahan gudang salah hitung)',
-  aisleShare:'Forklift dalam bergerak saat picker berada di lorong', rackLoc:'Isi lokasi rak tidak cocok dengan posisi palet', whStall:'Siklus gudang tertahan > 4–6 menit (pintu dalam, lorong, atau picker)'};
+  aisleShare:'Forklift dalam bergerak saat picker berada di lorong', rackLoc:'Isi lokasi rak tidak cocok dengan posisi palet', whStall:'Siklus gudang tertahan > 2,5–6 menit (pintu dalam, lorong, picker, atau pallet jack)'};
 function makeSafetyChecker(){
   const V={}; for(const k in SAFETY_LABELS) V[k]={n:0,ex:[]};
   const bad=(k,msg)=>{ const v=V[k]; v.n++; if(v.ex.length<3&&!v.ex.includes(msg)) v.ex.push(msg); };
@@ -1535,12 +1679,13 @@ function makeSafetyChecker(){
       for(const t of solid){ const tx=t.pos.x+t.site.ox, tz=t.pos.z+t.site.oz; if(Math.abs(tx-cars[i].x)>7||Math.abs(tz-cars[i].z)>7) continue; if(overlapC(t.cwW,cc[i],-0.25)) bad('truckCar',`${t.id} × ${cars[i].id}`); } }
     /* per site: forklift, orang, sopir (koordinat lokal site) */
     for(const s of Store.all('sites')){
-      const F=s.forks; for(let i=0;i<F.length;i++) for(let j=i+1;j<F.length;j++) if(F[i].cw&&F[j].cw&&overlapC(F[i].cw,F[j].cw,-0.15)) bad('forkFork',`${F[i].id} × ${F[j].id}`);
+      const F=s.forks, RC=F.map(f=>circlesAt(f,f.pos.x,f.pos.z,f.heading,[]));   /* badan nyata saja (tanpa lingkaran klaim xh/xc) */
+      for(let i=0;i<F.length;i++) for(let j=i+1;j<F.length;j++) if(overlapC(RC[i],RC[j],-0.15)) bad('forkFork',`${F[i].id} × ${F[j].id}`);
       /* catatan: t.cw truk yang sedang di toko ditulis ulang dalam koordinat toko oleh simStore, jadi truk dicek memakai koordinat dunia (cwW) */
       const gapW=(o,x,z)=>{ let m=Infinity; for(const c of o.cwW) m=Math.min(m,Math.hypot(c.x-x,c.z-z)-c.r); return m; };
       for(const p of s.people){ if(!p.cw) continue; const px=p.pos.x+s.ox, pz=p.pos.z+s.oz;
         for(const o of solid) if(gapW(o,px,pz)<0.34-0.1) bad('personHit',`${p.name} (${p.role}) × ${o.id}`);
-        for(const o of F) if(o.cw&&overlapC(p.cw,o.cw,-0.1)) bad('personHit',`${p.name} (${p.role}) × ${o.id}`); }
+        F.forEach((o,i)=>{ if(overlapC(p.cw,RC[i],-0.1)) bad('personHit',`${p.name} (${p.role}) × ${o.id}`); }); }
       /* v39: istirahat makan */
       { const nl=F.filter(f=>f.lunch).length, k='L'+s.id, lt=nl>1?(stopT.get(k)||0)+dt:0; stopT.set(k,lt); if(lt>2&&lt-dt<=2) bad('lunch',`${nl} forklift ${s.id} istirahat bersamaan`); if(nl) M.forkLunch=(M.forkLunch||0)+dt;
         for(const p of s.people){ const L=p.lunch, k2='P'+p.id; if(L&&L.phase==='eat'&&!L.seen){ L.seen=1; M.meals=(M.meals||0)+1; }
@@ -1596,6 +1741,18 @@ function makeSafetyChecker(){
       tk('HD'+s.id,!!k.hold,240,`${s.id} forklift dalam memegang lorong > 4 mnt (${rt.task})`);
       for(const p of k.pick) tk('ZW'+p.id,!!p.zw,240,`${p.name} (${s.id}) menunggu lorong > 4 mnt`); }
     for(const P of Store.tables.pallets.values()){ const L=P.location; if(!L||L.type!=='rack') continue; const r=Store.get('racks',L.id); if(!r||r.palletId!==P.id) bad('rackLoc',`${P.id} → ${L.id}`); }
+    /* v49: lantai cross-dock: isi slot cocok dengan posisi palet, pintu masuk tidak tertahan, pallet jack tidak macet */
+    for(const s of Store.all('sites')){ const X=s.xd; if(!X) continue;
+      for(const sl of s.islots){ if(!sl.palletId) continue; const P=Store.get('pallets',sl.palletId); if(!P||!P.location||P.location.type!=='slot'||P.location.id!==sl.id) bad('rackLoc',`${sl.id} → ${sl.palletId}`); }
+      const tk=(key,cond,lim,msg)=>{ const w=cond?(stopT.get(key)||0)+dt:0; stopT.set(key,w); if(w>lim&&w-dt<=lim) bad('whStall',msg); }, room=s.islots.some(x=>!x.spot&&!x.palletId);
+      for(const d of X.door) if(d.role==='in') tk('XI'+d.id,!!d.palletId&&room,360,`${d.id} palet menunggu disortir > 6 mnt`);
+      for(const f of X.jacks) tk('XJ'+f.id,(f.path&&f.v<0.05&&!f.rotating)||(f.q[0]&&f.q[0].t==='wait4'),150,`${f.id} pallet jack tertahan > 2,5 mnt (${f.task})`); }
+    for(const P of Store.tables.pallets.values()){ const L=P.location; if(!L||L.type!=='slot') continue; const sl=Store.get('slots',L.id); if(sl&&sl.xd&&sl.palletId!==P.id) bad('rackLoc',`${P.id} → ${L.id}`); }
+    /* v49: hub robotik: robot tidak macet, stasiun tidak tertahan, pod yang dibawa punya robot dengan tugasnya */
+    for(const s of Store.all('sites')){ const G=s.gtp; if(!G) continue; const tk=(key,cond,lim,msg)=>{ const w=cond?(stopT.get(key)||0)+dt:0; stopT.set(key,w); if(w>lim&&w-dt<=lim) bad('whStall',msg); };
+      for(const f of G.bots) tk('GB'+f.id,(f.path&&f.v<0.05&&!f.rotating)||(f.q[0]&&f.q[0].t==='wait4'),150,`${f.id} robot tertahan > 2,5 mnt (${f.task})`);
+      for(const st of G.st) tk('GS'+s.id+st.i,!!st.cur,120,`${s.id} ${st.label} dipakai satu robot > 2 mnt`);
+      for(const pd of G.pods){ if(!pd.carriedBy) continue; const f=Store.get('forklifts',pd.carriedBy); if(!f||!f.job||f.job.pd!==pd) bad('rackLoc',`${pd.id} dibawa ${pd.carriedBy} tanpa tugas`); } }
     /* KPI khas gudang: angka harus terhingga dan masuk akal */
     for(const s of Store.all('sites')){ const m=s.metrics; if(!m) continue; const fin=v=>typeof v==='number'&&isFinite(v);
       if(m.hours) for(let h=0;h<24;h++){ const v=kpiHourVal(s,m.hours[h]); if(v!=null&&(!fin(v)||v<(s.profile==='cold'?-25:0)||(s.profile==='cold'&&v>-10))) bad('kpi',`${s.id} jam ${h}: ${v}`); }
@@ -1620,7 +1777,7 @@ function makeSafetyChecker(){
       return {pass:rows.every(r=>r.ok),rows,metrics:{simMinutes:Math.round(M.simSec/6)/10,checks:M.checks,maxStuckSec:Math.round(M.maxStuck),maxStuckTruck:M.maxStuckId,
         minQueueGapM:M.minGap===Infinity?null:Math.round(M.minGap*100)/100,crossdockChecks:M.crossdock,coldChecks:M.cold,storeArrivals:M.redirect,stoppedChecks:M.zebraStops,
         gateCheckins:Store.all('sites').reduce((n,s)=>n+siteGate(s).checked-gate0.get(s.id),0),queuedTrucks:M.queued,maxQueue:M.maxQueue,maxQueueWaitSec:Math.round(M.maxWait),transfers:M.transfers,meals:M.meals||0,forkLunchSec:Math.round(M.forkLunch||0),
-        warehouse:Store.all('sites').filter(s=>s.rk).map(s=>({site:s.id,putaway:s.rk.putaway,fullPallet:s.rk.retrieve,replen:s.rk.replen,orders:s.rk.orders,lines:s.rk.lines,counts:s.rk.counts||0})),operatorActions:this.op?{...this.op.n}:null}}; }
+        warehouse:Store.all('sites').filter(s=>s.rk).map(s=>({site:s.id,putaway:s.rk.putaway,fullPallet:s.rk.retrieve,replen:s.rk.replen,orders:s.rk.orders,lines:s.rk.lines,counts:s.rk.counts||0})).concat(Store.all('sites').filter(s=>s.xd).map(s=>({site:s.id,moves:s.xd.moved,direct:s.xd.direct,floor:xdStock(s)}))),operatorActions:this.op?{...this.op.n}:null}}; }
   };
 }
 function selftestInit(opt={}){ setTimeMode(opt.jam&&TIME_MODES[opt.jam]&&opt.jam!=='live'?opt.jam:'siang');

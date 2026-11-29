@@ -133,10 +133,10 @@ Profil disetel lewat `SITE_PROFILE` di `a_core.js` → `site.profile`.
 | Profil | Visual | Perilaku simulasi |
 |---|---|---|
 | `general` | patokan; rak 8×3 lokasi | bongkar-muat campuran; siklus rak & picking (v48) |
-| `crossdock` | rangka dock hijau (IN) / oranye (OUT), tanpa rak, hand pallet | dock `i < ceil(n/2)` hanya **bongkar**, sisanya hanya **muat** (`freeBayFor`); forklift ×1,10 |
+| `crossdock` | rangka dock hijau (IN) / oranye (OUT), tanpa rak; lantai sortir dengan lajur terima/muat/tunda (v49) | dock `i < ceil(n/2)` hanya **bongkar**, sisanya hanya **muat** (`freeBayFor`); forklift ×1,10; forklift dock menurunkan/mengambil palet di balik pintu bay, 2 pallet jack menyortir di lajur satu arah (v49) |
 | `dc` | jendela atap kaca, van & motor kurir ungu; rak 14×3 lokasi | `planMode` condong ke **muat** (stok rendah); motor kurir di lalu lintas kota; siklus rak & picking (v48) |
 | `cold` | panel putih, kipas kondensor berputar, uap dingin, rangka karet dock, truk berpendingin; rak galvanis 11×3 | **cek suhu 5,5–7,5 dtk** setelah merapat sebelum forklift mulai (`t.coldCheck`); forklift ×0,85; siklus rak & picking (v48) |
-| `robotic` | panel surya, kaca gelap, charger truk listrik | forklift = **AGV tanpa sopir** + proyeksi jalur biru; ×1,12 |
+| `robotic` | panel surya bersel, kaca gelap, charger truk listrik; grid robot goods-to-person 51 pod, 3 stasiun (v49) | forklift dock = **AGV tanpa sopir** + proyeksi jalur biru; ×1,12; 6 robot pengangkat membawa pod ke 2 stasiun petik + 1 stasiun isi ulang (v49) |
 
 Seragam per profil: `PROFILE_UNIFORM` (b_layout). Forklift per profil: `FORK_LOOK` (d_part1).
 
@@ -186,6 +186,14 @@ Antrean tugas `span/path/lift/wait/do/travel/unspan`, anti-kebuntuan (jarak stas
 ### 9.3a Siklus gudang ber-rak (v48)
 
 Gudang `general`/`dc`/`cold`: bongkar → staging atau pintu masuk dalam (`rk.dm`) → forklift dalam (reach truck `RT-01`) putaway ke rak → picker mengambil karton dari lokasi picking (level 0), menyusun palet pesanan di meja packing, wrapping, label → forklift dalam ke pintu keluar (`rk.dk`) → forklift dock memuat. Forklift dalam juga mengambil palet utuh untuk truk muat (`rkOutNeed`) dan mengisi ulang lokasi picking. Aturan lorong: RT bergerak hanya bila tidak ada picker di zona (`rk.inZone`), picker menunggu di meja packing (`p.zw`). Detail di CLAUDE.md v48.
+
+### 9.3b Lantai cross-dock (v49)
+
+BGR-02: slot di balik tiap pintu bay (`xd.door`, kode `PM1..3` bongkar, `PK4..5` muat) dilayani forklift dock dari luar (titik henti `z=fz-0,3`, badan bebas dari koridor `zc`) dan pallet jack dari lorong selatan. Baris L (lajur terima `R*` di belakang bay bongkar, lajur muat `L*` di belakang bay muat) dan baris N (lajur tunda `TD-*`). Dua pallet jack (`role:'jack'`) berjalan di lajur cincin satu arah (selatan ke timur, utara ke barat), parkir di lajur buntu dinding utara. Prioritas tugas (`xdJob`): isi pintu keluar untuk truk muat di dock → kosongkan pintu masuk → siapkan lajur muat. Staging luar tetap jadi cadangan. Aturan: forklift dock di ambang pintu menahan koridor hanya untuk forklift yang mundur dari trailer di x yang sama (`spanFree`, `a.xs`); jack menunggu (`wait4`) sebelum berputar ke slot bila forklift dock di dekat pintu itu; jack menjaga jarak 2,6 m dari jack di depannya (`xdGap`); jack yang berhenti di slot memakai bentuk arah lajurnya juga (`f.xh`). Pengawas dock berjaga di batas bay bongkar & muat.
+
+### 9.3c Hub robotik goods-to-person (v49)
+
+DPK-01: 51 pod (`Store.pods`, `kind:'pod'`) di grid 1,25 m: baris P1 & P2 dilayani dari lajur belakang B (ke barat), P3 dari lajur depan F (ke timur). 6 robot pengangkat (`role:'drive'`, `DRIVE_CIRC` satu lingkaran) hanya bergerak di lajur cincin dan masuk-keluar sel tegak lurus. Masuk kembali ke lajur hanya bila hulu kosong (`gtpClear`) dan robot itu langsung "mengklaim" titik masuknya (`f.xc`, ikut di `refreshCircles`). Stasiun (`gtp.st`) punya titik masuk `xin` dan keluar `xout=xin+1,6` yang terpisah; antrean urut kedatangan (`st.arr`); robot di belakang yang terhalang antrean diabaikan saat robot stasiun keluar. Pod tetap `reserved` sampai robot pengembalinya keluar dari sel. Stasiun petik mengurangi unit barang (`inv`), stasiun isi ulang menambahnya. Keputusan acak di `WRAND`.
 
 ### 9.4 Pekerja & shift
 
@@ -261,7 +269,7 @@ Siklus: `open` → (aksi) `done` "Sedang ditindaklanjuti" → hilang dari daftar
 | Posisi truk melompat saat pindah gudang | 0 |
 | Forklift dalam bergerak saat picker berada di lorong | 0 |
 | Isi lokasi rak tidak cocok dengan posisi palet | 0 |
-| Siklus gudang tertahan > 4–6 menit (pintu dalam, lorong, picker) | 0 |
+| Siklus gudang tertahan > 2,5–6 menit (pintu dalam, lorong, picker, pallet jack, robot, stasiun robot) | 0 |
 
 **Metode uji (sejak v30):** `node tests/headless-sim.mjs [menit] [seed] [jam]` di terminal, atau `?selftest` di browser. Keduanya memakai pemeriksa yang sama (`makeSafetyChecker` di `c_sim.js`) dan menghasilkan sidik jari yang sama untuk seed yang sama. Sebelum push minimal jalankan: `13 7 siang`, `13 7 malam`, `13 7 cycle`, dan satu uji `30 11 siang`.
 
@@ -318,11 +326,19 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 | Warga menembus tangga stasiun (v36→v42.1) | tangga KRL ditambahkan di lapis tampilan tanpa memberi tahu rute pejalan kaki di simulasi | objek tampilan yang berdiri di jalur pejalan kaki wajib didaftarkan ke simulasi (`STATION_STAIRS` → `stairDetour`) |
 | Tangga stasiun tidak tersambung (v36→v47) | tangga & peron dibuat terpisah tanpa memeriksa ketinggian dan jejak satu sama lain | objek yang menghubungkan dua lantai diperiksa dari kedua ujung (foto dari beberapa sudut), dan pohon/lampu kota tidak boleh berdiri di jejak bangunan tampilan |
 | Satpam & QC memotong halaman setelah memberi jalan (v39→v48) | jalur dihitung ulang dari titik pertama rute, termasuk titik yang sudah dilewati | saat jalur dihitung ulang di tengah jalan, buang titik yang sudah dilewati; uji dengan seed berbeda karena bug seperti ini baru muncul saat urutan acak bergeser |
+| Forklift dock & pallet jack saling kunci di cross-dock (v49, saat pengembangan) | forklift yang berhenti di ambang pintu dianggap tidak menempati koridor, lalu forklift lain mundur dari trailer di x yang sama ke badannya | kendaraan yang berhenti di zona transisi (ambang pintu) harus ikut aturan klaim koridor, tetapi hanya untuk x yang benar-benar dilalui, kalau tidak dua pintu bersebelahan saling kunci |
+| Kendaraan menabrak yang sedang berputar di tempat (v49, saat pengembangan) | `lookAhead` mengabaikan objek yang sudah bertumpuk, dan putaran di tempat bisa membuat tumpukan itu | pengikut menjaga jarak dari bentuk kendaraan di depan pada kedua arah (sebelum & sesudah berputar), plus jarak minimum pusat-ke-pusat di lajur |
+| Dua robot rebutan satu pod (v49, saat pengembangan) | pod dilepas (`reserved=false`) saat diturunkan, padahal robotnya masih di sel | sumber daya dilepas setelah pemakainya benar-benar pergi, bukan saat tugas utamanya selesai |
+| Penyeberang tertahan di zebra sampai lampu kendaraan hijau (v38→v49) | ujung zebra berimpit dengan titik tunggu penyeberang sisi sebelah dan jalur pejalan trotoar; penyeberang lambat ikut antre di belakang mereka | selama di zebra, penyeberang hanya antre di belakang penyeberang lain dan melangkah cepat; tiap fitur yang menggeser urutan acak bisa memunculkan kasus lama seperti ini, jadi uji seed tambahan |
 | Uji bergantung jam dinding | pemanasan startup berjalan di jam 12 bawaan, jendela makan ikut aktif | fitur berbasis jam ditahan selama pemanasan (`LUNCH_HOLD`) |
 
 ---
 
 ## 15. Status & Backlog
+
+**Temuan terbuka (v49):** di seed acak `20 61 cycle`, truk antar-gudang yang datang dari jalan depan menyalip truk antre yang menunggu di jalan samping BGR-01, sehingga truk itu menunggu ±50 dtk di jalan (batas pemeriksa `roadQueue` 45 dtk). 22 skenario regresi dan seed tambahan 51/52/53/54 lulus. Kandidat perbaikan: beri prioritas masuk halaman ke truk antre yang lebih dulu menunggu.
+
+**Selesai (v49):** masuk ke dalam gudang: mode kamera `INV` (e_ui: `enterInside`/`exitInside`, `#inBar`, tombol `#insideBtn` sekarang masuk/keluar, ketuk dua kali gedung, Esc), cangkang & lantai dalam untuk semua gudang (`shellBase` di d_part2). Lantai cross-dock (`buildXd`, `xdJob`, pallet jack `role:'jack'`, petugas sortir `PLANS.xdcheck`). Hub robotik goods-to-person (`buildGtp`, `gtpJob`, robot `role:'drive'`, `Store.pods`, `PLANS.gtp`). Panel surya Hub Robotik bertekstur sel (`solarTex`). Pemeriksa `whStall`/`rackLoc` diperluas ke cross-dock & robot; cek tabrakan forklift memakai badan nyata. Berikutnya yang disarankan: variasi armada, rantai pasok kota.
 
 **Selesai (v48):** isi gudang: rak selektif di BGR-01/BKS-01/BGR-03 (`racks`, `rackPlan`, pintu dalam & meja packing `islots`), forklift dalam reach truck (`role:'reach'`, `rtJob`/`rtStart`, aksi `rot`), picker pesanan (`PLANS.orderpick`, `zoneIn/zoneOut`), forklift dock `xferJob`, cangkang gedung yang bisa dibuka (`shell`, `stub`, `syncShells`, `INSIDE`, `#insideBtn`), panel Gudang & rak, tab Rak. Pemeriksa `aisleShare`, `rackLoc`, `whStall`. Perbaikan jalur pejalan kaki setelah memberi jalan dan jalan memutar sopir. Berikutnya yang disarankan: variasi armada (CDE/CDD/tronton wingbox/reefer), rantai pasok kota (pabrik, angkot, motor, SPBU, masjid, warung), rak otomatis Hub Robotik.
 

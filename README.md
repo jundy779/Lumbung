@@ -6,7 +6,7 @@
 
 <img src="assets/lumbung-logo.png" width="96" alt="Logo Lumbung">
 
-**Lumbung v48** · oleh PT Fusionify Digital Store
+**Lumbung v49** · oleh PT Fusionify Digital Store
 
 <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=2600&pause=900&color=2E5BFF&center=true&vCenter=true&width=760&lines=Lima+gudang+dalam+satu+tampilan+3D;Truk%2C+forklift%2C+dan+pekerja+bergerak+real-time;Arahkan+pengiriman+langsung+dari+peta;Siang%2C+malam%2C+hujan%2C+badai+%E2%80%94+semua+tersimulasi" alt="Animasi manfaat Lumbung">
 
@@ -46,8 +46,17 @@ Setiap gudang punya bentuk bangunan, kendaraan, peralatan, seragam, dan **cara k
 ### 🚚 Truk & Pengiriman yang Bisa Diarahkan
 Truk datang lewat tol, **check-in di gerbang gudang** (petugas mengecek surat jalan lalu membuka palang), menunggu di **area tunggu** bila semua bay terisi, lalu sopir membuka pintu belakang dan mundur ke dock. Pilih truk dan **arahkan tujuannya** ke toko mana pun — bahkan saat truk sudah di perjalanan, rute dihitung ulang dari persimpangan berikutnya. Truk muat juga bisa dikirim **antar-gudang**, truk yang masih di tol bisa dialihkan ke gudang lain, dan truk yang sedang menuju dock bisa dipindah ke bay lain.
 
+### 🚪 Masuk ke Dalam Gudang
+Ketuk tombol rumah di kontrol peta, tombol **Masuk ke dalam gudang** di panel, atau ketuk dua kali gedungnya. Kamera turun ke lantai gudang, atap dan dinding dibuka, lalu kamu bisa menggeser dan memutar pandangan di dalam gedung. Bilah di atas menampilkan nama gudang, tombol untuk pindah ke gudang sebelah/berikutnya, dan tombol Keluar (atau tekan Esc).
+
 ### 📦 Isi Gudang: Rak, Putaway & Picking
-Di Hub Cibinong, DC Cikarang, dan Gudang Dingin, atap gedung terbuka sendiri saat kamera mendekat (atau lewat tombol rumah di kontrol peta). Di dalamnya ada rak selektif dengan kode lokasi di balok, forklift dalam (reach truck) bertiang teleskopik, dan dua picker. Palet bongkar masuk lewat pintu dalam lalu disimpan ke rak (putaway); picker mengambil karton dari lokasi picking, menyusun dan membungkus palet pesanan di meja packing; forklift dalam membawanya ke pintu keluar untuk dimuat, dan mengisi ulang lokasi picking dari rak cadangan. Forklift dalam hanya bergerak saat lorong kosong dari picker. Cross-Dock Sentul sengaja tanpa rak karena cross-dock memang tidak menyimpan barang.
+Di Hub Cibinong, DC Cikarang, dan Gudang Dingin, atap gedung juga terbuka sendiri saat kamera mendekat. Di dalamnya ada rak selektif dengan kode lokasi di balok, forklift dalam (reach truck) bertiang teleskopik, dan dua picker. Palet bongkar masuk lewat pintu dalam lalu disimpan ke rak (putaway); picker mengambil karton dari lokasi picking, menyusun dan membungkus palet pesanan di meja packing; forklift dalam membawanya ke pintu keluar untuk dimuat, dan mengisi ulang lokasi picking dari rak cadangan. Forklift dalam hanya bergerak saat lorong kosong dari picker.
+
+### 🔀 Lantai Cross-Dock
+Cross-Dock Sentul tidak menyimpan barang. Forklift dock menurunkan palet tepat di balik pintu bay bongkar, dua **pallet jack listrik** menyortirnya lewat lajur satu arah ke lajur muat (atau lajur terima & lajur tunda bila penuh), lalu forklift dock memuatnya dari balik pintu bay muat. Petugas sortir mencocokkan surat jalan di meja dekat dinding.
+
+### 🤖 Hub Robotik Goods-to-Person
+Hub Robotik Depok punya grid 51 rak robot (pod). Enam robot pengangkat berjalan di lajur cincin satu arah, menyelinap ke bawah pod, mengangkatnya, lalu membawanya ke stasiun. Operator di dua stasiun petik mengambil barang untuk pesanan tanpa berjalan ke lorong, dan operator di stasiun isi ulang mengisi pod yang hampir kosong. Paket jadi meluncur di konveyor ke kandang "Paket keluar". Atapnya dipenuhi panel surya.
 
 ### 🏗️ Forklift & AGV
 Forklift memindahkan palet antara slot dan truk dengan antrean tugas, anti-kebuntuan, dan stasiun pengisian. Di Hub Robotik, **AGV otonom** memproyeksikan jalurnya di lantai.
@@ -100,10 +109,10 @@ Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suh
 | Gudang | Profil | Ciri visual | Cara kerja khas |
 |---|---|---|---|
 | **BGR-01** Hub Cibinong | Gudang umum | Bangunan bergelombang biru, rak tinggi | Bongkar-muat campuran, simpan di rak |
-| **BGR-02** Cross-Dock Sentul | Transit cepat | Dock hijau (inbound) & oranye (outbound), tanpa rak | Dock kiri hanya bongkar, dock kanan hanya muat |
+| **BGR-02** Cross-Dock Sentul | Transit cepat | Dock hijau (inbound) & oranye (outbound), lantai sortir tanpa rak | Dock kiri hanya bongkar, dock kanan hanya muat; pallet jack menyortir di dalam |
 | **BKS-01** DC Cikarang | Pusat distribusi | Jendela atap kaca, armada van & motor kurir ungu | Lebih banyak mengirim; kurir motor berkeliling kota |
 | **BGR-03** Gudang Dingin Cileungsi | Rantai dingin | Panel putih, kipas kondensor berputar, uap dingin, truk berpendingin | **Cek suhu muatan** sebelum bongkar; forklift lebih hati-hati |
-| **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik | **AGV tanpa sopir** dengan proyeksi jalur |
+| **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik, grid rak robot | **AGV tanpa sopir** di dock; robot pengangkat rak ke stasiun petik |
 
 Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**.
 
@@ -347,9 +356,9 @@ Sejak v45:
 - [x] Versi bahasa Inggris (ID/EN) · v46
 - [x] Stasiun KRL hidup: concourse, eskalator, penumpang naik turun, ojek & pedagang · v47
 - [x] Isi gudang: rak, forklift dalam, putaway, picking pesanan, packing, atap yang bisa dibuka · v48
+- [x] Masuk ke dalam gudang, lantai sortir cross-dock, hub robotik goods-to-person · v49
 - [ ] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan
 - [ ] Rantai pasok kota: pabrik pemasok, angkot, motor, SPBU, masjid, warung
-- [ ] Hub Robotik: rak otomatis dan robot pemindah
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

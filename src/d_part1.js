@@ -76,6 +76,7 @@ const gCyl=(r,h,s=14)=>memo('c'+r+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r,r
 const gCone=(r,h,s=20)=>memo('k'+r+'|'+h+'|'+s,()=>new THREE.ConeGeometry(r,h,s));
 const gSph=(r,s=14)=>memo('s'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s*0.75)));
 const gIco=(d=1)=>memo('ico'+d,()=>new THREE.IcosahedronGeometry(1,d));
+const gPlane=(w,h)=>memo('pl'+w+'|'+h,()=>new THREE.PlaneGeometry(w,h));
 const gCylT=(r0,r1,h,s=7)=>memo('ct'+r0+'|'+r1+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r0,r1,h,s));
 /* v44: pohon realistis. Kanopi = beberapa gumpal daun dengan warna sedikit beda (bagian atas lebih terang kena matahari),
    palem untuk deretan tepi jalan. Variasi dari hash posisi, bukan RNG, supaya tidak menggeser urutan acak tata letak */
@@ -286,6 +287,17 @@ function forkParts(P,x0,z0,ry,decor,o={}){
   const cs=Math.cos(ry), sn=Math.sin(ry), Y=o.body??0xF6B90A, Y2=o.body2??0xFFC93A, BL=o.chassis??0x2E5BE6, K=0x23262F, V=o.vest??0xF26B1D, HT=o.hat??0xF6C40A, SK=o.skin??0xF0C29C, drv=o.driver!==false;
   const put=(geo,col,lx,ly,lz,rx=0)=>P.add(geo,col,x0+lx*cs+lz*sn,ly,z0-lx*sn+lz*cs,ry,1,1,1,rx,0);
   const box=(w,h,d,r,col,lx,ly,lz,rx=0)=>put(gR(w,h,d,r),col,lx,ly,lz,rx);
+  if(o.drive){ /* v49: robot pengangkat rak (goods-to-person): badan rendah, piringan angkat di car */
+    box(0.8,0.24,0.8,0.12,Y,0,0.16,0); box(0.82,0.06,0.82,0.05,BL,0,0.07,0); box(0.5,0.05,0.04,0.01,0x60A5FA,0,0.2,0.41); box(0.5,0.05,0.04,0.01,0xEF4444,0,0.2,-0.41);
+    for(const sx of [-1,1]) box(0.04,0.08,0.3,0.01,K,sx*0.41,0.16,0); return; }
+  if(o.jack){ /* v49: pallet jack listrik (operator berdiri di platform belakang), garpu & sandaran memakai rangka car yang sama */
+    box(0.8,0.16,0.62,0.05,BL,0,0.14,0.42); box(0.76,0.82,0.5,0.14,Y,0,0.62,0.44); box(0.78,0.06,0.52,0.02,K,0,1.05,0.44); box(0.3,0.08,0.02,0.01,0x60A5FA,0.18,0.86,0.69);
+    box(0.7,0.08,0.52,0.03,K,0,0.12,-0.18); for(const sx of [-1,1]) box(0.05,0.62,0.46,0.02,Y2,sx*0.36,0.5,-0.18);
+    put(gCyl(0.03,0.42,8),K,0,1.18,0.24,-0.5); box(0.44,0.05,0.07,0.02,K,0,1.36,0.1);
+    if(drv){ for(const sx of [-1,1]) put(gCap(0.07,0.5),o.pants??0x2E3550,sx*0.1,0.5,-0.2); put(gCap(0.16,0.3),V,0,1.06,-0.2); put(gCyl(0.162,0.04,12),0xE8EDF8,0,1.0,-0.2);
+      put(gSph(0.12,12),SK,0,1.43,-0.18); put(gHemi(0.14),HT,0,1.47,-0.18); put(gCyl(0.17,0.02,12),HT,0,1.47,-0.15);
+      for(const sx of [-1,1]) put(gCap(0.05,0.3),V,sx*0.19,1.15,-0.04,-1.1); }
+    return; }
   box(0.94,0.3,1.46,0.1,BL,0,0.34,0.0); box(1.0,0.66,0.8,0.22,Y,0,0.8,-0.42); box(0.9,0.12,0.7,0.06,Y2,0,1.15,-0.44);
   box(0.92,0.28,0.42,0.12,Y,0,0.62,0.44); box(0.3,0.1,0.2,0.04,0xF5F7FF,0.3,0.62,0.66); box(0.3,0.1,0.2,0.04,0xF5F7FF,-0.3,0.62,0.66);
   if(!o.agv){ box(0.46,0.12,0.42,0.05,K,0,0.98,-0.1); box(0.46,0.44,0.1,0.04,K,0,1.22,-0.3); }
@@ -304,6 +316,8 @@ function forkParts(P,x0,z0,ry,decor,o={}){
 }
 const FORK_LOOK={general:[{vest:0xF26B1D,hat:0xF6C40A},{vest:0x8BD12A,hat:0xFFFFFF}],crossdock:[{vest:0xF26B1D,hat:0xF6C40A},{vest:0x8BD12A,hat:0xFFFFFF}],
   dc:[{vest:0x7C3AED,hat:0xFFFFFF},{vest:0x5B21B6,hat:0x8BD12A}],cold:[{vest:0x1E40AF,hat:0xFFFFFF},{vest:0x13296B,hat:0x8BD12A}],
+  drive:[{drive:true,driver:false,body:0xF97316,chassis:0x1E2A55},{drive:true,driver:false,body:0xF97316,chassis:0x1E2A55}],
+  jack:[{jack:true,vest:0x8BD12A,hat:0xFFFFFF,body:0xF6B90A,body2:0xF4F6FB,chassis:0x2E5BE6},{jack:true,vest:0x22C55E,hat:0xF6C40A,body:0xF6B90A,body2:0xF4F6FB,chassis:0x2E5BE6}],
   reach:[{vest:0xF26B1D,hat:0xF6C40A,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BE6},{vest:0x8BD12A,hat:0xFFFFFF,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BE6}],
   robotic:[{agv:true,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BFF},{agv:true,body:0xF4F6FB,body2:0xE2E8F0,chassis:0x2E5BFF}]};
 function makeForklift(profile='general'){
@@ -313,16 +327,18 @@ function makeForklift(profile='general'){
   const PN=new Parts(); forkParts(PN,0,0,0,false,{...L[1],skin:0xD9A57B}); const night=PN.build(.5); night.material=day.material; night.visible=false; g.add(night);
   /* v39: kabin kosong saat operator istirahat makan (AGV tidak punya operator) */
   let empty=null; if(profile!=='robotic'){ const PE=new Parts(); forkParts(PE,0,0,0,false,{...L[0],driver:false}); empty=PE.build(.5); empty.material=day.material; empty.visible=false; g.add(empty); }
-  const beacon=new THREE.Mesh(gSph(0.075,10),new THREE.MeshStandardMaterial({color:C(0xFF9F1A),emissive:C(0xFF8A00),emissiveIntensity:0.4,roughness:.3})); beacon.position.set(0.3,2.27,-0.6); if(profile==='robotic') beacon.position.set(0,1.72,-0.38); g.add(beacon);
+  const beacon=new THREE.Mesh(gSph(0.075,10),new THREE.MeshStandardMaterial({color:C(0xFF9F1A),emissive:C(0xFF8A00),emissiveIntensity:0.4,roughness:.3})); beacon.position.set(0.3,2.27,-0.6); if(profile==='robotic') beacon.position.set(0,1.72,-0.38); if(profile==='jack') beacon.position.set(0.28,1.14,0.6); if(profile==='drive'){ beacon.position.set(0.3,0.3,0.3); beacon.scale.setScalar(0.5); } g.add(beacon);
   const car=new THREE.Group(); g.add(car);
   /* v48: forklift dalam (reach truck) punya tiang teleskopik: tahap dalam ikut naik saat garpu di atas 1,55 m */
   let stage=null; if(profile==='reach'){ stage=new THREE.Group(); g.add(stage); const SP=new Parts(); for(const x of [0.24,-0.24]) SP.box(0.08,2.0,0.08,0.02,0x5C6478,x,1.08,0.77); SP.box(0.56,0.07,0.09,0.02,0x5C6478,0,2.06,0.77); SP.box(0.3,0.04,0.06,0,0xF6C40A,0,2.12,0.77); stage.add(SP.build(.5)); }
-  const CP=new Parts(); CP.box(0.7,0.36,0.06,0.03,K,0,0.26,0.74); CP.box(0.7,0.05,0.05,0.02,K,0,0.44,0.74);
-  CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,0.2,0.04,1.18); CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,-0.2,0.04,1.18);
+  const CP=new Parts(); if(profile==='drive'){ CP.add(gCyl(0.3,0.04,18),0x5A6178,0,0.3,0); CP.add(gCyl(0.22,0.012,18),0xD7DCEA,0,0.325,0); }
+  else { CP.box(0.7,0.36,0.06,0.03,K,0,0.26,0.74); CP.box(0.7,0.05,0.05,0.02,K,0,0.44,0.74);
+  CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,0.2,0.04,1.18); CP.box(0.1,0.04,0.95,0.015,0x3A3F4E,-0.2,0.04,1.18); }
   car.add(CP.build(.5));
   const wm=vcMat(.6);
   const a1=makeAxle(0.42,0.22,0.2,wm); a1.position.set(0,0.22,0.36); g.add(a1);
   const rs=new THREE.Group(); rs.position.set(0,0.22,-0.56); g.add(rs); const a2=makeAxle(0.42,0.2,0.18,wm); rs.add(a2);
+  if(profile==='drive'){ a1.visible=false; a2.visible=false; blob(g,1.1,1.1,0,0,0.7); } else
   blob(g,1.7,2.5,0,0.1,0.85);
   return {g,car,axles:[a1,a2],rsteer:rs,beacon,day,night,empty,stage};
 }
