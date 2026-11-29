@@ -240,7 +240,7 @@ Object.assign(I18N_EN,{
   'Pasang ujung film ke {0}':'Tucking the film end into {0}','Potong film {0}':'Cutting the film on {0}','Ke karung {0}':'To the {0} sack','Ikat & label karung {0}':'Tying & labelling the {0} sack',
   'Pasang karung kosong baru':'Hanging a new empty sack','Bawa karung ke rol kontainer':'Carrying the sack to the roll cage','Masukkan karung ke rol kontainer':'Putting the sack into the roll cage',
   'Ke bak no-read':'To the no-read bin','Pindai manual {0} paket no-read':'Manually scanning {0} no-read parcels','Menunggu celah di konveyor':'Waiting for a gap on the conveyor',
-  '{0} · ke tempat istirahat':'{0} · to the break spot','Sorter paket · {0}':'Parcel sorter · {0}','{0} paket/jam · {1} paket di konveyor':'{0} parcels/h · {1} parcels on the conveyor',
+  'ke tempat istirahat':'to the break spot','Sorter paket · {0}':'Parcel sorter · {0}','{0} paket/jam · {1} paket di konveyor':'{0} parcels/h · {1} parcels on the conveyor',
   'Mesin wrapping · {0}':'Wrapping machine · {0}','Mesin · {0}':'Machine · {0}','memutar':'turning','paket/jam':'parcels/h','{0} paket/jam':'{0} parcels/h',
   '10 menit terakhir':'last 10 minutes','{0} diinduksi ulang':'{0} re-inducted','sejak aplikasi dibuka':'since the app was opened',
   'Mesin gudang: paket sorter hilang/bertumpuk, karung melebihi kapasitas, atau wrapper macet':'Warehouse machines: sorter parcel lost/stacked, sack over capacity, or wrapper stuck',
