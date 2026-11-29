@@ -1,5 +1,39 @@
 # Changelog
 
+## v50 · 29 Nov 2026
+Fokus rilis ini: mesin di dalam gudang, plus perbaikan antrean truk di gerbang.
+
+**Sorter paket di DC Cikarang (simulasi berubah)**
+- Di pita depan DC Cikarang sekarang ada **sorter paket linear** dengan roda pembelok (pop-up wheel sorter), jenis mesin yang dipakai pusat sortir e-commerce dan kurir.
+- Alurnya: dua **operator induksi** meletakkan paket di sabuk dengan label menghadap atas. Paket lewat **gerbang pindai DWS** (baca label, ukur, timbang), lalu roda pembelok di jalur tujuannya naik dan mendorong paket ke chute rol. Paket meluncur ke karung di rak karung.
+- Ada enam tujuan: Jakarta Timur, Bekasi, Karawang, Bogor, Depok, Tangerang. Tiap jalur punya papan tujuan dan lampu jalur (hijau, kuning saat ≥ 80%, merah berkedip saat penuh).
+- Dua **petugas karung** mengikat karung yang penuh (40 paket), memasang karung baru, lalu memasukkan karung ke rol kontainer. Karung di rol kontainer ikut dimuat setiap ada truk muat DC yang berangkat.
+- Label yang tidak terbaca (±1,5%) dan paket yang karung tujuannya penuh diteruskan ke **bak no-read** di ujung sabuk. Petugas memindainya manual, lalu paket diinduksi ulang.
+- Saat jam makan, operator bergantian istirahat. Line tetap jalan dengan satu operator, dan satu petugas karung menangani semua jalur.
+- Laju induksi mengikuti kesibukan per jam, sekitar 2.600 paket/jam di jam sibuk dengan dua operator. Lampu menara di ujung line menyala hijau saat normal, kuning saat ada karung penuh, dan merah saat bak no-read menumpuk.
+- Panel DC Cikarang punya bagian **Sorter paket** (laju 10 menit terakhir, jumlah tersortir, no-read, isi karung per tujuan, petugas). Sorter bisa diklik untuk membuka panel mesinnya sendiri.
+
+**Mesin stretch wrapping (simulasi berubah)**
+- Meja packing di Hub Cibinong, DC Cikarang, dan Gudang Dingin Cileungsi sekarang berupa **mesin stretch wrapping semi-otomatis**: meja putar di bawah palet pesanan dan tiang dengan kereta film yang naik-turun.
+- Picker menempelkan ujung film, mesin memutar palet selama 12 detik (aslinya ±60 detik, seluruh siklus gudang memang dipadatkan), lalu picker memotong film. Palet ikut berputar di tampilan 3D.
+
+**Kontrak data**
+- Tabel baru `machines` (`id, siteId, type, code, name`). Sorter menambah `status, beltSpeedMs, parcelsPerHour, inducted, sorted, onBelt, noReadPct, rejectBin, waitingReinduction, chutes[], rollCages[], sacksClosed, sacksShipped`. Wrapper menambah `status, palletId, palletsWrapped, cycleSec`.
+
+**Tampilan**
+- Saat kamera berada di dalam gudang, truk yang sedang merapat di dock gudang itu dibuat tembus pandang supaya area depan gudang (dan sorter) tidak tertutup trailer. Palet di dalam trailer tetap terlihat.
+- Palet hiasan di balik pintu bay DC dilepas karena tempatnya kini dipakai sorter.
+- Pencarian menemukan mesin (`SRT-01`, `WRP-01`). Shot sinematik baru: sorter paket dan mesin wrapping.
+
+**Perbaikan antrean gerbang (simulasi berubah)**
+- Temuan terbuka v49 ditutup: di seed `20 61 cycle`, truk antar-gudang dari jalan depan menyalip truk yang sudah menunggu di jalan samping BGR-01, sehingga truk itu tertahan ±50 dtk di jalan raya.
+- Sekarang truk yang lebih dulu berada < 40 m dari gerbang mendapat nomor giliran. Truk lain yang mendekat (< 70 m) berhenti di garis persimpangan terakhir sebelum halaman sampai truk bernomor lebih kecil lewat palang. Truk di belakang pada lajur yang sama tidak ditunggu, dan setelah 30 dtk menunggu giliran truk boleh jalan (pengaman).
+
+**Keselamatan & uji**
+- Cross-dock: forklift dock kini menunggu di koridor bila pallet jack sedang melayani slot lajur di x pintu yang sama, dan pallet jack tidak mulai berbelok ke slot di x pintu yang sedang dituju forklift dock. Dulu ekor jack yang menghadap lajur muat bisa masuk ke ruang slot pintu saat forklift mengambil palet di sana (muncul di skenario `15 9 malam` setelah urutan acak bergeser).
+- Pemeriksa ke-30 **Mesin gudang**: paket sorter tidak boleh hilang atau bertumpuk di sabuk, karung dan rol kontainer tidak boleh melebihi kapasitas, dan wrapper tidak boleh berputar lebih dari 60 dtk.
+- Sidik jari regresi dicatat ulang dengan `--perbarui` karena perilaku simulasi berubah. Seed `20 61 cycle` kini lulus. Uji bahasa Inggris juga membuka semua mesin.
+
 ## v49 · 29 Nov 2026
 Fokus rilis ini: masuk ke dalam gudang. Sekarang kelima gudang bisa dimasuki, dan isi Cross-Dock Sentul serta Hub Robotik Depok ikut hidup.
 

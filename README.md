@@ -52,6 +52,9 @@ Ketuk tombol rumah di kontrol peta, tombol **Masuk ke dalam gudang** di panel, a
 ### 📦 Isi Gudang: Rak, Putaway & Picking
 Di Hub Cibinong, DC Cikarang, dan Gudang Dingin, atap gedung juga terbuka sendiri saat kamera mendekat. Di dalamnya ada rak selektif dengan kode lokasi di balok, forklift dalam (reach truck) bertiang teleskopik, dan dua picker. Palet bongkar masuk lewat pintu dalam lalu disimpan ke rak (putaway); picker mengambil karton dari lokasi picking, menyusun dan membungkus palet pesanan di meja packing; forklift dalam membawanya ke pintu keluar untuk dimuat, dan mengisi ulang lokasi picking dari rak cadangan. Forklift dalam hanya bergerak saat lorong kosong dari picker.
 
+### ⚙️ Mesin Gudang: Sorter Paket & Stretch Wrapping
+DC Cikarang punya **sorter paket linear** dengan roda pembelok di dekat dinding depan. Operator induksi meletakkan paket di sabuk, gerbang pindai DWS membaca label, roda pembelok mendorong paket ke chute tujuannya (Jakarta Timur, Bekasi, Karawang, Bogor, Depok, Tangerang), dan paket meluncur ke karung. Petugas karung mengikat karung penuh dan memasukkannya ke rol kontainer yang ikut truk berikutnya. Label tak terbaca atau karung penuh berakhir di bak no-read untuk dipindai manual. Di gudang ber-rak, meja packing berupa **mesin stretch wrapping** yang memutar palet pesanan sementara kereta film naik-turun.
+
 ### 🔀 Lantai Cross-Dock
 Cross-Dock Sentul tidak menyimpan barang. Forklift dock menurunkan palet tepat di balik pintu bay bongkar, dua **pallet jack listrik** menyortirnya lewat lajur satu arah ke lajur muat (atau lajur terima & lajur tunda bila penuh), lalu forklift dock memuatnya dari balik pintu bay muat. Petugas sortir mencocokkan surat jalan di meja dekat dinding.
 
@@ -110,7 +113,7 @@ Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suh
 |---|---|---|---|
 | **BGR-01** Hub Cibinong | Gudang umum | Bangunan bergelombang biru, rak tinggi | Bongkar-muat campuran, simpan di rak |
 | **BGR-02** Cross-Dock Sentul | Transit cepat | Dock hijau (inbound) & oranye (outbound), lantai sortir tanpa rak | Dock kiri hanya bongkar, dock kanan hanya muat; pallet jack menyortir di dalam |
-| **BKS-01** DC Cikarang | Pusat distribusi | Jendela atap kaca, armada van & motor kurir ungu | Lebih banyak mengirim; kurir motor berkeliling kota |
+| **BKS-01** DC Cikarang | Pusat distribusi | Jendela atap kaca, armada van & motor kurir ungu, sorter paket | Lebih banyak mengirim; paket disortir mesin ke karung per kota tujuan |
 | **BGR-03** Gudang Dingin Cileungsi | Rantai dingin | Panel putih, kipas kondensor berputar, uap dingin, truk berpendingin | **Cek suhu muatan** sebelum bongkar; forklift lebih hati-hati |
 | **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik, grid rak robot | **AGV tanpa sopir** di dock; robot pengangkat rak ke stasiun petik |
 
@@ -277,7 +280,7 @@ Panduan lengkap — termasuk Cloudflare Pages dan Nginx — ada di [`CARA-DEPLOY
 
 Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepat) serta uji ketahanan 30 menit. Uji yang sama bisa dijalankan siapa saja:
 
-- **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 30 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, perpindahan truk antar-gudang, dan aturan lorong forklift dalam vs picker). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
+- **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 31 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, perpindahan truk antar-gudang, dan aturan lorong forklift dalam vs picker). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
 - **Uji XSS:** buka `lumbung.fusionify.id/?ujixss`. Semua teks data dikotori potongan HTML berbahaya lalu semua panel dirender; lulus bila tidak ada yang berubah jadi elemen hidup. Muat ulang tanpa `?ujixss` setelahnya.
 - **Uji bahasa:** buka `lumbung.fusionify.id/?lang=en&ujibahasa`. Semua gudang, entitas, tabel, menu, peringatan, tur, cuaca, dan jam dijelajahi otomatis dalam bahasa Inggris, lalu muncul daftar teks yang belum diterjemahkan. Lulus bila kosong.
 - **Di terminal:** `node tests/headless-sim.mjs 13 7 siang` (menit, seed, jam). Keluar dengan kode 1 bila ada pemeriksaan yang gagal, jadi bisa dipakai sebelum push.
@@ -303,6 +306,7 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 | Forklift dalam bergerak saat picker di lorong | **0** |
 | Isi lokasi rak tidak cocok dengan posisi palet | **0** |
 | Siklus gudang tertahan (pintu dalam, lorong, picker) | **0** |
+| Mesin gudang: paket sorter hilang/bertumpuk, karung melebihi kapasitas, wrapper macet | **0** |
 | Pergantian shift tuntas | 100% |
 | Orang dengan bagian tubuh hilang | **0** dari 99 |
 | Tata letak di 6 ukuran layar (390 px – 1600 px) | Tidak ada yang meluap atau tertutup |
@@ -357,6 +361,7 @@ Sejak v45:
 - [x] Stasiun KRL hidup: concourse, eskalator, penumpang naik turun, ojek & pedagang · v47
 - [x] Isi gudang: rak, forklift dalam, putaway, picking pesanan, packing, atap yang bisa dibuka · v48
 - [x] Masuk ke dalam gudang, lantai sortir cross-dock, hub robotik goods-to-person · v49
+- [x] Sorter paket di DC, mesin stretch wrapping, giliran masuk gerbang · v50
 - [ ] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan
 - [ ] Rantai pasok kota: pabrik pemasok, angkot, motor, SPBU, masjid, warung
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT

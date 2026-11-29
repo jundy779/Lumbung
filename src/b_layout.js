@@ -70,6 +70,7 @@ function createSite(C,idx){
   /* QC hold pallets */
   for(let i=0;i<2;i++){ const p=newPallet(s,R,i?'crate':'white',2,{type:'hold',id:s.id,index:i},{hold:true}); p.holdPos={x:W/2+3.0+i*1.6,z:fz+3.6+i*0.6}; s.holds.push(p); }
   if(RACK_PROF.has(s.profile)) buildRacks(s); else if(s.profile==='crossdock') buildXd(s); else if(s.profile==='robotic') buildGtp(s);
+  if(s.profile==='dc') buildSorter(s);
   return s;
 }
 /* ---------- v48: rak selektif, pintu dalam, area packing ----------
@@ -93,6 +94,7 @@ function buildRacks(s){ const RR=rng(s.idx*977+71), P=rackPlan(s); hidden(s,'rac
   hidden(s,'rk',{hold:null,want:false,inZone:new Set(),wait:0,since:0,orders:0,lines:0,putaway:0,retrieve:0,replen:0,ordSeq:0,log:[]});
   s.rk.dm=innerSlot(s,'DM','DM','Pintu masuk',-P.xd,P.zF,true); s.rk.dk=innerSlot(s,'DK','DK','Pintu keluar',P.xd,P.zF,true);
   s.rk.pk=P.pack.map((k,i)=>innerSlot(s,'P'+(i+1),'PK'+(i+1),'Meja packing '+(i+1),k.x,P.zF,false));
+  s.rk.pk.forEach((sl,i)=>{ const m=machineRecord(s,'wrapper','WRP'+(i+1),'WRP-0'+(i+1),'Mesin stretch wrapping '+(i+1),{x:sl.x,z:sl.z,slotId:sl.id,busy:null,t0:0,count:0}); hidden(sl,'wrap',m); });
   for(let c=0;c<P.cols.length;c++) for(let l=0;l<P.LV.length;l++){ const code='A-'+String(c+1).padStart(2,'0')+'-'+(l+1);
     const r={kind:'rack',id:s.id+'-R'+code,siteId:s.id,code,col:c,level:l,x:P.cols[c],z:P.zB,y:P.LV[l],role:l===0?'pick':'reserve',palletId:null,reserved:false,
       spot:{x:P.cols[c],z:P.zB+1.18,face:Math.PI},pre:{x:P.cols[c],z:P.zB+1.18+0.8,face:Math.PI}};
@@ -110,6 +112,34 @@ function rackCrew(s){ if(!s.rk) return; const RR=rng(s.idx*977+97), P=rackPlan(s
   s.forks.push(Store.add('forklifts',f)); s.rk.rt=f;
   P.pack.forEach((k,i)=>{ const p=personRecord(s,RR,'Picker',{plan:'orderpick',ri:0,y:PH,start:{x:k.stand.x,z:k.stand.z,h:k.stand.h},look:{vest:0xF26B1D,hat:0xF6C40A,clip:true}});
     hidden(p,'pack',i); hidden(p,'zw',false); }); s.rk.pick=s.people.filter(q=>q.plan==='orderpick'); }
+
+/* ---------- v50: mesin di dalam gudang (tabel Store `machines`) ----------
+   Stretch wrapper: meja putar di bawah tiap meja packing gudang ber-rak. Sorter paket: hanya DC (lihat sortPlan). */
+function machineRecord(s,type,key,code,name,o){ const m={kind:'machine',id:s.id+'-'+key,siteId:s.id,type,code,name,...o};
+  relate(m,'site','sites','siteId'); if(!s.machines) hidden(s,'machines',[]); s.machines.push(m); return Store.add('machines',m); }
+/* Sorter paket linear (pop-up wheel sorter) di pita depan DC, dekat dinding depan, di timur meja label.
+   Paket diletakkan operator induksi di ujung barat konveyor → lewat gerbang pindai (DWS: dimensi, berat, label) → roda pembelok
+   naik di jalur tujuannya → meluncur ke karung di rak karung (sisi utara) → karung penuh diikat petugas karung dan dimasukkan ke rol kontainer.
+   Paket yang labelnya tidak terbaca, atau karung tujuannya penuh, terus ke ujung timur (bak no-read) lalu dipindai manual dan diinduksi ulang.
+   Koordinat lokal site; konveyor sejajar sumbu x di zB. */
+const SORT_DEST=[{code:'JKT-T',name:'Jakarta Timur',w:0.24,col:0xE5484D},{code:'BKS',name:'Bekasi',w:0.2,col:0x2E5BFF},{code:'KRW',name:'Karawang',w:0.12,col:0x178A55},
+  {code:'BGR',name:'Bogor',w:0.16,col:0xF6C40A},{code:'DPK',name:'Depok',w:0.14,col:0x7C3AED},{code:'TNG',name:'Tangerang',w:0.14,col:0xF26B1D}];
+const SORT_V=1.5, SACK_CAP=40, CAGE_CAP=12;
+function sortPlan(s){ if(s.sp) return s.sp; const zB=s.fz-1.1, walk=zB-1.72;
+  hidden(s,'sp',{zB,walk,x0:-0.45,x1:8.25,top:0.95,scan:1.75,ind:[{x:0.15},{x:1.0}],indZ:zB-0.68,binZ:zB-1.48,
+    ch:SORT_DEST.map((d,i)=>({i,x:2.55+i*0.98})),sackZ:zB-1.02,rej:{x:8.6,z:zB+0.05},
+    cage:[{x:1.85,z:walk+0.17,stand:{x:2.55,z:walk+0.12,h:-Math.PI/2}},{x:8.95,z:zB-1.0,stand:{x:8.3,z:zB-1.0,h:Math.PI/2}}],
+    rejStand:{x:8.3,z:zB-0.55,h:0.7},hmi:{x:-0.95,z:zB-0.5},rest:[{x:-1.05,z:walk-0.38,h:0.4},{x:-0.35,z:walk-0.38,h:-0.3}]}); return s.sp; }
+function buildSorter(s){ const P=sortPlan(s);
+  const m=machineRecord(s,'sorter','SRT1','SRT-01','Sorter paket',{x:(P.x0+P.x1)/2,z:P.zB,running:true});
+  hidden(s,'so',{m,belt:[],seq:0,sacks:SORT_DEST.map(()=>({n:0,inb:0,full:false,claim:null})),cage:[0,0],inducted:0,sorted:0,rejects:0,noread:0,pend:0,retry:0,
+    sacksDone:0,sent:0,rec:[],log:[]});
+  /* isi awal karung (stabil, dari rng site, bukan RAND) */
+  const RR=rng(s.idx*977+131); s.so.sacks.forEach(k=>{ k.n=Math.floor(RR()*SACK_CAP*0.7); }); s.so.cage=[Math.floor(RR()*5),Math.floor(RR()*5)]; }
+function sortCrew(s){ const O=s.so; if(!O) return; const RR=rng(s.idx*977+146), P=s.sp;
+  P.ind.forEach((d,i)=>{ const p=personRecord(s,RR,'Operator induksi',{plan:'sortind',y:PH,start:{x:d.x,z:P.indZ,h:0},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:false}}); hidden(p,'ind',i); });
+  [0,1].forEach(i=>{ const c=P.cage[i].stand, p=personRecord(s,RR,'Petugas karung',{plan:'sortsack',y:PH,start:{x:c.x,z:c.z,h:c.h},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:true}}); hidden(p,'sk',i); hidden(p,'carry',null); });
+  O.ops=s.people.filter(q=>q.plan==='sortind'||q.plan==='sortsack'); }
 
 /* ---------- v49: lantai cross-dock ----------
    Lajur satu arah (berlawanan jarum jam bila dilihat dari atas): lorong selatan zJ ke timur, lorong utara zN ke barat.
@@ -185,7 +215,7 @@ function populateSite(s){
   /* v39: jadwal makan (kursi kantin & gelombang) + petugas kantin */
   for(const [p,seat,wave] of [[pk1,0,0],[qc,5,0],[pk2,2,1]]){ hidden(p,'lunchSeat',seat); hidden(p,'lunchWave',wave); }
   { const C=canteen(s); personRecord(s,R,'Petugas kantin',{plan:'canteen',y:GY,start:{x:C.staff[0].x,z:C.staff[0].z,h:Math.PI/2},look:{vest:0xF4F6FB,hat:0xE5484D}}); }
-  rackCrew(s); xdCrew(s); gtpCrew(s);
+  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s);
 }
 const SHIFT_UNIFORM={
   'Petugas keamanan':{pagi:{vest:0x2E5BFF,hat:0xFFFFFF},malam:{vest:0x1E2A55,hat:0x2E5BFF}},

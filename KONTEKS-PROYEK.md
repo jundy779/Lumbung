@@ -195,6 +195,10 @@ BGR-02: slot di balik tiap pintu bay (`xd.door`, kode `PM1..3` bongkar, `PK4..5`
 
 DPK-01: 51 pod (`Store.pods`, `kind:'pod'`) di grid 1,25 m: baris P1 & P2 dilayani dari lajur belakang B (ke barat), P3 dari lajur depan F (ke timur). 6 robot pengangkat (`role:'drive'`, `DRIVE_CIRC` satu lingkaran) hanya bergerak di lajur cincin dan masuk-keluar sel tegak lurus. Masuk kembali ke lajur hanya bila hulu kosong (`gtpClear`) dan robot itu langsung "mengklaim" titik masuknya (`f.xc`, ikut di `refreshCircles`). Stasiun (`gtp.st`) punya titik masuk `xin` dan keluar `xout=xin+1,6` yang terpisah; antrean urut kedatangan (`st.arr`); robot di belakang yang terhalang antrean diabaikan saat robot stasiun keluar. Pod tetap `reserved` sampai robot pengembalinya keluar dari sel. Stasiun petik mengurangi unit barang (`inv`), stasiun isi ulang menambahnya. Keputusan acak di `WRAND`.
 
+### 9.3d Mesin gudang (v50)
+
+Tabel `Store.machines` (`kind:'machine'`, `machineRecord` di b_layout). **Stretch wrapper** di tiap meja packing gudang ber-rak (`sl.wrap`, `WRP-01/02`): `PLANS.orderpick` memasang film, set `w.busy=palletId, w.t0=s.t`, menunggu `WRAP_T`=12 dtk (aksi `until`), lalu `packing='white'`. Tampilan memutar palet dan meja (`wrapPhase`, `palletSpin`). **Sorter paket** hanya di DC (`buildSorter`, `sortPlan` → `s.sp`, state `s.so`): sabuk sejajar x di `zB=fz-1,1` dari x −0,45 ke 8,25, kecepatan `SORT_V`=1,5 m/s, gerbang pindai di x 1,75, 6 jalur tujuan (`SORT_DEST`) tiap 0,98 m mulai x 2,55 dengan karung di sisi utara (`sackZ`), jalur petugas `walk=zB-1,72`, rol kontainer barat (1,85) & timur (8,95), bak no-read di ujung. `sortTick` (di `simSite`) menggerakkan paket, membelokkan ke karung yang belum penuh (`SACK_CAP`=40), sisanya ke bak no-read. `PLANS.sortind` (2 operator induksi, menunggu celah ≥ 0,72 m lewat `sortGap`) dan `PLANS.sortsack` (2 petugas karung, masing-masing 3 jalur + 1 rol kontainer; saat rekan istirahat menangani semua). Karung di rol kontainer (`CAGE_CAP`=12) dikosongkan `sortShip` saat truk muat DC berangkat. Semua acak lewat `WRAND`. Kedua plan menangani serah terima shift sendiri (dikecualikan dari `shiftTick`).
+
 ### 9.4 Pekerja & shift
 
 - Shift Pagi 06.00–18.00, Malam 18.00–06.00 (`shiftAt`, `shiftTick`, `swapShift`). Nama & seragam berbeda per shift.
@@ -270,6 +274,7 @@ Siklus: `open` → (aksi) `done` "Sedang ditindaklanjuti" → hilang dari daftar
 | Forklift dalam bergerak saat picker berada di lorong | 0 |
 | Isi lokasi rak tidak cocok dengan posisi palet | 0 |
 | Siklus gudang tertahan > 2,5–6 menit (pintu dalam, lorong, picker, pallet jack, robot, stasiun robot) | 0 |
+| Mesin gudang: paket sorter hilang/bertumpuk, karung/rol kontainer melebihi kapasitas, wrapper berputar > 60 dtk | 0 |
 
 **Metode uji (sejak v30):** `node tests/headless-sim.mjs [menit] [seed] [jam]` di terminal, atau `?selftest` di browser. Keduanya memakai pemeriksa yang sama (`makeSafetyChecker` di `c_sim.js`) dan menghasilkan sidik jari yang sama untuk seed yang sama. Sebelum push minimal jalankan: `13 7 siang`, `13 7 malam`, `13 7 cycle`, dan satu uji `30 11 siang`.
 
@@ -330,15 +335,20 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 | Kendaraan menabrak yang sedang berputar di tempat (v49, saat pengembangan) | `lookAhead` mengabaikan objek yang sudah bertumpuk, dan putaran di tempat bisa membuat tumpukan itu | pengikut menjaga jarak dari bentuk kendaraan di depan pada kedua arah (sebelum & sesudah berputar), plus jarak minimum pusat-ke-pusat di lajur |
 | Dua robot rebutan satu pod (v49, saat pengembangan) | pod dilepas (`reserved=false`) saat diturunkan, padahal robotnya masih di sel | sumber daya dilepas setelah pemakainya benar-benar pergi, bukan saat tugas utamanya selesai |
 | Penyeberang tertahan di zebra sampai lampu kendaraan hijau (v38→v49) | ujung zebra berimpit dengan titik tunggu penyeberang sisi sebelah dan jalur pejalan trotoar; penyeberang lambat ikut antre di belakang mereka | selama di zebra, penyeberang hanya antre di belakang penyeberang lain dan melangkah cepat; tiap fitur yang menggeser urutan acak bisa memunculkan kasus lama seperti ini, jadi uji seed tambahan |
+| Truk dari jalan depan menyalip truk yang lebih dulu menunggu di jalan samping (v49→v50) | lampu persimpangan memberi hijau ke arah jalan depan saat palang gerbang kosong; urutan masuk halaman hanya ditentukan lampu | antrean ke satu sumber daya (gerbang) diurutkan sejak mendekat, bukan siapa yang kebetulan dapat hijau; truk yang belum gilirannya melepas klaim persimpangan selama masih sempat berhenti |
+| Ekor pallet jack masuk ke ruang slot pintu cross-dock (v49→v50) | jack berdiri di lajur selatan menghadap lajur muat; forklift dock mengambil palet di slot pintu x yang sama dari luar | dua kendaraan yang memakai ruang yang sama dari dua sisi saling mengecek niat (tujuan `span.zd` & status jack), bukan hanya posisi saat ini |
+| Palet hiasan menimpa mesin baru (v50, saat pengembangan) | palet statis dekoratif di balik pintu bay dari masa sebelum ada isi gudang | saat menambah isi di dalam gedung, cari dulu hiasan lama di tempat yang sama (`makePallet_static`, `INT`) |
 | Uji bergantung jam dinding | pemanasan startup berjalan di jam 12 bawaan, jendela makan ikut aktif | fitur berbasis jam ditahan selama pemanasan (`LUNCH_HOLD`) |
 
 ---
 
 ## 15. Status & Backlog
 
-**Temuan terbuka (v49):** di seed acak `20 61 cycle`, truk antar-gudang yang datang dari jalan depan menyalip truk antre yang menunggu di jalan samping BGR-01, sehingga truk itu menunggu ±50 dtk di jalan (batas pemeriksa `roadQueue` 45 dtk). 22 skenario regresi dan seed tambahan 51/52/53/54 lulus. Kandidat perbaikan: beri prioritas masuk halaman ke truk antre yang lebih dulu menunggu.
+**Ditutup (v50):** temuan v49 seed `20 61 cycle` (truk antar-gudang dari jalan depan menyalip truk yang menunggu di jalan samping BGR-01). Perbaikan: `gateTurn` di c_sim memberi nomor giliran (`gtk`) ke truk yang lebih dulu < 40 m dari gerbang; truk lain < 70 m berhenti di garis persimpangan terakhir sebelum halaman (dan melepas klaim persimpangannya bila masih sempat berhenti) sampai truk bernomor lebih kecil lewat palang. Truk di belakang pada lajur yang sama dikecualikan, pengaman 30 dtk.
 
 **Selesai (v49):** masuk ke dalam gudang: mode kamera `INV` (e_ui: `enterInside`/`exitInside`, `#inBar`, tombol `#insideBtn` sekarang masuk/keluar, ketuk dua kali gedung, Esc), cangkang & lantai dalam untuk semua gudang (`shellBase` di d_part2). Lantai cross-dock (`buildXd`, `xdJob`, pallet jack `role:'jack'`, petugas sortir `PLANS.xdcheck`). Hub robotik goods-to-person (`buildGtp`, `gtpJob`, robot `role:'drive'`, `Store.pods`, `PLANS.gtp`). Panel surya Hub Robotik bertekstur sel (`solarTex`). Pemeriksa `whStall`/`rackLoc` diperluas ke cross-dock & robot; cek tabrakan forklift memakai badan nyata. Berikutnya yang disarankan: variasi armada, rantai pasok kota.
+
+**Selesai (v50):** sorter paket DC Cikarang (`buildSorter`, `sortTick`, `PLANS.sortind`/`sortsack`, `buildSorterView`/`syncSorters`), mesin stretch wrapping di meja packing (`machineRecord`, `wrapperView`/`syncWraps`), tabel `machines` + `SCHEMA.machines` (`machineSummary`), panel mesin & bagian Sorter paket di panel DC, truk di dock tembus pandang saat kamera di dalam gudang (`DOCK_XRAY`), giliran gerbang `gateTurn`, pemeriksa ke-30 `sorter`. Berikutnya yang disarankan: variasi armada, rantai pasok kota (pabrik pemasok).
 
 **Selesai (v48):** isi gudang: rak selektif di BGR-01/BKS-01/BGR-03 (`racks`, `rackPlan`, pintu dalam & meja packing `islots`), forklift dalam reach truck (`role:'reach'`, `rtJob`/`rtStart`, aksi `rot`), picker pesanan (`PLANS.orderpick`, `zoneIn/zoneOut`), forklift dock `xferJob`, cangkang gedung yang bisa dibuka (`shell`, `stub`, `syncShells`, `INSIDE`, `#insideBtn`), panel Gudang & rak, tab Rak. Pemeriksa `aisleShare`, `rackLoc`, `whStall`. Perbaikan jalur pejalan kaki setelah memberi jalan dan jalan memutar sopir. Berikutnya yang disarankan: variasi armada (CDE/CDD/tronton wingbox/reefer), rantai pasok kota (pabrik, angkot, motor, SPBU, masjid, warung), rak otomatis Hub Robotik.
 

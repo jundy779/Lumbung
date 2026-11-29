@@ -548,6 +548,14 @@ body.cine .vignette{background:radial-gradient(120% 90% at 50% 45%,transparent 5
 .klg i.rk0{background:color-mix(in srgb,var(--ink-3) 25%,transparent)} .klg i.rk1{background:var(--blue)} .klg i.rkp{background:var(--green)} .klg i.rkr{background:var(--amber)}
 .rkopen{margin-top:8px;width:100%}
 .rknote{text-align:left;padding:2px 2px 6px;line-height:1.45}
+/* v50 · sorter paket: isi karung per tujuan */
+.bar.r{background:color-mix(in srgb,var(--red) 18%,transparent)}.bar.r i{background:var(--red)}
+.sochutes{display:grid;gap:6px;margin-top:6px}
+.soch{display:grid;grid-template-columns:10px minmax(0,1fr) 1.2fr 42px;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
+.soch>i{width:10px;height:10px;border-radius:3px}
+.soch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soch b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.soch.full b{color:var(--red)}
 #insideBtn[aria-pressed="true"]{background:var(--blue);color:#fff}
 /* v49: masuk ke dalam gudang */
 #inBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(11,15,30,.74);color:#fff;backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100% - 24px)}
