@@ -1,5 +1,42 @@
 # Changelog
 
+## v52 · 30 Nov 2026
+Fokus rilis ini: kehidupan kota yang lebih mirip Bogor sehari-hari, dan perlengkapan K3 di gudang.
+
+**Kendaraan kota beragam (hanya tampilan)**
+- Mobil di lalu lintas kota kini digambar sebagai sedan, MPV keluarga, angkot (warna per trayek, papan trayek di atap, pintu samping terbuka), pikap bak terbuka berisi karung dan krat, atau motor warga dengan jaket dan helm berwarna. Motor kurir ungu tetap ada.
+- Jenisnya ditentukan dari ID mobil, jadi simulasi lalu lintas tidak berubah.
+
+**Kampung di blok timur, dekat Hub Robotik Depok (simulasi berubah)**
+- **SPBU** dengan kanopi, tiga pulau pompa, minimarket, toilet, musholla, papan harga, pompa angin, mobil dan motor yang sedang mengisi, serta truk tangki BBM yang membongkar ke tangki pendam.
+- **Masjid Al-Hikmah** dengan kubah, menara, mihrab di dinding barat (arah kiblat), serambi bersajadah, tempat wudhu, rak sandal, pagar, dan parkir motor jamaah.
+- **Deretan warung** yang menghadap jalan: Warung Makan, Kopi dan Gorengan, Bakso (lengkap dengan gerobaknya), Sembako, Pulsa dan Token, Tambal Ban. Ada juga rumah warga dan pangkalan ojek.
+- **Warga dengan pekerjaannya masing-masing**:
+  - Dua petugas SPBU mengisi BBM, mengarahkan kendaraan, dan menyetor uang ke kasir.
+  - Kasir SPBU.
+  - Empat pedagang yang memasak dan melayani.
+  - Montir tambal ban.
+  - Marbot yang menyapu halaman masjid.
+  - Empat pembeli yang makan, ngopi, dan pindah warung.
+- **Sholat berjamaah:** saat masuk waktu Subuh, Dzuhur, Ashar, Maghrib, dan Isya, sebagian warga berjalan ke masjid lalu duduk berbaris di serambi menghadap kiblat. Jamnya perkiraan untuk Bogor dan bisa bergeser beberapa menit sepanjang tahun.
+- Semua warga kampung bisa diklik. Panelnya menampilkan peran, tempat, tugas, dan aktivitas saat ini. SPBU, masjid, warung, dan warganya juga muncul di pencarian. Ada shot sinematik baru: sholat berjamaah, petugas SPBU, dan warung siang.
+
+**Gudang: K3 dan kebersihan**
+- APAR di dinding muka dock di antara pintu bay.
+- Rambu Wajib APD dan batas kecepatan 10 km/j di gerbang.
+- Polisi tidur dan kerucut setelah palang.
+- Cermin cembung di ujung area tunggu.
+- Kotak P3K dan rambu titik kumpul di Pos Sopir.
+- Tempat sampah terpilah (organik, anorganik, B3) di kantin.
+- Ganjal roda kuning dipasang di roda belakang truk selama truk merapat di dock gudang atau toko.
+- Petugas kebersihan baru di tiap gudang (simulasi berubah): menyapu area kantin, membersihkan meja saat jam makan, dan memilah sampah.
+
+**Perbaikan**
+- Nomor giliran gerbang kini dihapus begitu truk lewat palang. Sebelumnya truk yang kembali dari toko membawa retur masih menyimpan nomor lamanya, jadi truk lain di persimpangan terakhir mengalah ke truk yang posisinya masih jauh di toko (terungkap di seed `15 5 pagi`, antrean di jalan depan DC Cikarang).
+
+**Uji**
+- Sidik jari `tests/sidik-jari.json` dicatat ulang karena ada warga dan petugas baru. Uji bahasa dan pencarian ikut kata kunci `spbu` dan `warung`.
+
 ## v51 · 30 Nov 2026
 Fokus rilis ini: armada truk yang beragam dan asal barang yang jelas. Truk bongkar sekarang bisa datang dari pabrik pemasok, bukan hanya muncul dari ujung tol.
 

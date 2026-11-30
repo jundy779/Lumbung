@@ -998,6 +998,7 @@ function i18nNames(){
   try{ SITE_CONFIG.forEach(c=>{ add(c.name); add(c.address); add(c.type); (c.inventory||[]).forEach(i=>add(i[0])); }); }catch(_){}
   try{ STORE_CONFIG.forEach(c=>{ add(c.name); add(c.address); add(c.type); }); }catch(_){}
   try{ const c=FACTORY_CONFIG; add(c.name); add(c.address); add(c.type); }catch(_){}
+  try{ KAMPUNG.wNames.forEach(add); add('Masjid Al-Hikmah'); }catch(_){}
   try{ SORT_DEST.forEach(d=>add(d.name)); }catch(_){}
   try{ Object.values(ROAD_NAMES_H).forEach(add); Object.values(ROAD_NAMES_V).forEach(add); }catch(_){}
   if(S){ for(const s of S.sites.values()){ add(s.name); add(s.address); add(s.type); (s.inv||[]).forEach(i=>add(i.name)); }
@@ -1080,6 +1081,7 @@ Object.assign(I18N_NAMES,{
   'Hub':'Hub','Cross-dock':'Cross-dock','Pusat distribusi':'Distribution center','Gudang dingin':'Cold storage','Hub robotik':'Robotics hub','Supermarket':'Supermarket','Mal':'Mall',
   'Gudang Dingin Cileungsi':'Cileungsi Cold Store','Hub Robotik Depok':'Depok Robotics Hub',
   'Pabrik pemasok':'Supplier plant','Pabrik Pemasok Jagorawi':'Jagorawi Supplier Plant',
+  'Warung Makan':'Food Stall','Kopi dan Gorengan':'Coffee & Fritters','Bakso':'Meatball Soup','Sembako':'Grocery Stall','Pulsa dan Token':'Phone Credit & Power Tokens','Tambal Ban':'Tyre Repair','Masjid Al-Hikmah':'Al-Hikmah Mosque',
   /* barang */
   'Kardus Lipat (M)':'Folding Carton (M)','Kardus Lipat (L)':'Folding Carton (L)','Kontainer Plastik':'Plastic Container','Helm Proyek':'Safety Helmet','Lakban Cokelat':'Brown Packing Tape',
   'Air Mineral 24-pak':'Mineral Water 24-pack','Palet Kayu':'Wooden Pallet','Stretch Film':'Stretch Film','Panel LED 60×60':'LED Panel 60×60','Kursi Kantor':'Office Chair',
@@ -1324,6 +1326,26 @@ Object.assign(I18N_EN,{
   'asal truk bongkar':'origin of inbound trucks','Truk dimuat di {0}':'Trucks loading at {0}','{0} dari {1} dock terisi':'{0} of {1} docks in use','tujuan {0}':'bound for {0}','{0}/{1} dock terisi':'{0}/{1} docks in use',
   'Dimuat di pabrik':'Loading at plant','Dimuat di {0}':'Loading at {0}','{0} berangkat dari {1}':'{0} left {1}','{0} palet ke {1}':'{0} pallets to {1}','Keluar pabrik':'Leaving plant',
   '{0} keluar ke tol':'{0} heading onto the toll road','Sedang dimuat':'Being loaded','Tutup pintu':'Closing doors','Menuju tol':'Heading to the toll road','{0} keluar dari {1}':'{0} leaving {1}','ke {0}':'to {0}',
+  /* v52: kampung, kendaraan kota, K3 gudang */
+  'Toilet':'Toilet','Musholla':'Prayer room','SPBU':'Fuel station','Bensin':'Petrol','Solar':'Diesel','Bensin {0}':'Petrol {0}','{0} jam':'{0} hours','Angin':'Air',
+  'APAR':'EXT.','WAJIB APD':'PPE REQUIRED','Helm':'Helmet','Rompi':'Vest','Sepatu safety':'Safety shoes','TITIK':'ASSEMBLY','KUMPUL':'POINT','Pangkalan Ojek':'Motorbike Taxi Stand','Minimarket':'Minimarket',
+  'Petugas kebersihan':'Cleaner','Mengecek kebersihan kantin':'Checking the canteen is clean','Menyapu area kantin':'Sweeping the canteen','Ke tempat sampah':'To the bins',
+  'Mengganti kantong sampah':'Changing the bin bags','Memilah sampah organik & anorganik':'Sorting organic & inorganic waste','Membersihkan meja kantin':'Wiping the canteen tables',
+  'Warga kampung':'Neighbourhood resident','Warga kampung · {0}':'Neighbourhood resident · {0}','Petugas SPBU':'Fuel attendant','Kasir SPBU':'Fuel station cashier','Pedagang':'Stall keeper','Montir tambal ban':'Tyre repair mechanic','Marbot masjid':'Mosque caretaker','Pembeli':'Customer',
+  'Beraktivitas':'Busy','Tempat':'Place','Ikut sholat berjamaah':'Joins congregational prayer','Tidak tentu':'Sometimes','Ya':'Yes','Sholat':'Praying','sekarang waktu {0}':'now {0} prayer time',
+  'Mengisi BBM':'Refuelling','Mengisi BBM motor':'Refuelling a motorbike','Mengisi BBM mobil':'Refuelling a car','mengarahkan kendaraan ke pompa':'guiding vehicles to the pumps','menyetor uang ke kasir':'handing cash to the cashier',
+  'Mengarahkan kendaraan ke pompa':'Guiding a vehicle to the pump','Menunggu kendaraan':'Waiting for vehicles','Setor uang ke kasir':'Handing cash to the cashier','Kembali ke pulau pompa':'Back to the pump island',
+  'Melayani pembeli di kios':'Serving customers in the shop','Mencatat penjualan':'Recording sales','mencatat penjualan':'recording sales','Kembali ke kios':'Back to the shop',
+  'Melayani pembeli':'Serving customers','melayani pembeli':'serving customers','Memasak':'Cooking','menyiapkan pesanan':'preparing orders','Menyiapkan lauk':'Preparing side dishes','Membuat kopi':'Making coffee','Menyiapkan bakso':'Preparing meatball soup','Menata dagangan':'Arranging goods','Kembali ke warung':'Back to the stall','Menunggu pembeli di {0}':'Waiting for customers at {0}',
+  'Menambal ban motor':'Patching a motorbike tyre','Memompa ban':'Inflating a tyre','Menambal dan memompa ban motor':'Patching and inflating motorbike tyres','Kembali ke motor':'Back to the motorbike',
+  'Menjaga kebersihan masjid':'Keeping the mosque clean','merapikan sandal':'tidying the sandals','ikut sholat berjamaah':'joining congregational prayer','Menyapu halaman masjid':'Sweeping the mosque yard','Merapikan sandal jamaah':'Tidying worshippers\' sandals',
+  'Deretan warung':'Row of stalls','Makan':'Eating','ngopi':'having coffee','mengobrol di warung':'chatting at the stalls','Makan di {0}':'Eating at {0}','Mengobrol di {0}':'Chatting at {0}','Pindah ke {0}':'Moving to {0}','Ngopi & mengobrol':'Coffee & chat','Menunggu tempat duduk':'Waiting for a seat',
+  'Ke masjid':'To the mosque','Subuh':'Fajr','Dzuhur':'Dhuhr','Ashar':'Asr','Maghrib':'Maghrib','Isya':'Isha','Sholat {0} berjamaah':'{0} congregational prayer','Ke masjid · {0}':'To the mosque · {0}',
+  'Kampung':'Neighbourhood','bensin & solar {0} jam':'petrol & diesel {0} hours','masjid':'mosque','warung makan':'food stall','kopi':'coffee','bakso':'meatball soup','sembako':'groceries','petugas SPBU':'fuel attendant',
+  'Warung siang ramai':'Stalls busy at lunchtime','{0} pembeli':'{0} customers','makan':'eating','mengobrol':'chatting','warga':'residents','pedagang':'stall keepers','dan petugas SPBU':'and fuel attendants',
+  'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
+  'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
+  'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
   'Bay {0} dialihkan ke {1} yang sudah menunggu di area tunggu':'Bay {0} reassigned to {1}, already waiting in the holding area','Dari {0}':'From {0}','sedang dimuat':'loading now','lalu masuk Tol Jagorawi':'then onto the Jagorawi Toll Road','via Tol Jagorawi':'via the Jagorawi Toll Road',
   'luar kota via Tol Jagorawi':'out of town via Jagorawi Toll Road','Memuat ulang peta dengan gaya {0}…':'Reloading the map in {0} style…','realistis':'realistic','klasik':'classic',
 });
@@ -1488,6 +1510,9 @@ function buildSorter(s){ const P=sortPlan(s);
     sacksDone:0,sent:0,rec:[],log:[]});
   /* isi awal karung (stabil, dari rng site, bukan RAND) */
   const RR=rng(s.idx*977+131); s.so.sacks.forEach(k=>{ k.n=Math.floor(RR()*SACK_CAP*0.7); }); s.so.cage=[Math.floor(RR()*5),Math.floor(RR()*5)]; }
+/* v52: petugas kebersihan per gudang (area kantin & tempat sampah terpilah). RNG sendiri supaya nama pekerja lain tetap */
+function cleanCrew(s){ if(s.kind!=='site') return; const RR=rng(s.idx*977+313), C=canteen(s);
+  personRecord(s,RR,'Petugas kebersihan',{plan:'clean',y:GY,start:{x:C.x+2.6,z:C.z+3.0,h:0},look:{vest:0x0F766E,hat:0x0F766E}}); }
 function sortCrew(s){ const O=s.so; if(!O) return; const RR=rng(s.idx*977+146), P=s.sp;
   P.ind.forEach((d,i)=>{ const p=personRecord(s,RR,'Operator induksi',{plan:'sortind',y:PH,start:{x:d.x,z:P.indZ,h:0},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:false}}); hidden(p,'ind',i); });
   [0,1].forEach(i=>{ const c=P.cage[i].stand, p=personRecord(s,RR,'Petugas karung',{plan:'sortsack',y:PH,start:{x:c.x,z:c.z,h:c.h},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:true}}); hidden(p,'sk',i); hidden(p,'carry',null); });
@@ -1567,13 +1592,14 @@ function populateSite(s){
   /* v39: jadwal makan (kursi kantin & gelombang) + petugas kantin */
   for(const [p,seat,wave] of [[pk1,0,0],[qc,5,0],[pk2,2,1]]){ hidden(p,'lunchSeat',seat); hidden(p,'lunchWave',wave); }
   { const C=canteen(s); personRecord(s,R,'Petugas kantin',{plan:'canteen',y:GY,start:{x:C.staff[0].x,z:C.staff[0].z,h:Math.PI/2},look:{vest:0xF4F6FB,hat:0xE5484D}}); }
-  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s);
+  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s); cleanCrew(s);
 }
 const SHIFT_UNIFORM={
   'Petugas keamanan':{pagi:{vest:0x2E5BFF,hat:0xFFFFFF},malam:{vest:0x1E2A55,hat:0x2E5BFF}},
   'Petugas gerbang':{pagi:{vest:0x2E5BFF,hat:0xFFFFFF},malam:{vest:0x1E2A55,hat:0x2E5BFF}},
   'Pengawas dock':{pagi:{vest:0xF26B1D,hat:0xFFFFFF},malam:{vest:0x8BD12A,hat:0xFFFFFF}},
   'Petugas QC':{pagi:{vest:0xF6C40A,hat:0xF6C40A},malam:{vest:0x8BD12A,hat:0xF6C40A}},
+  'Petugas kebersihan':{pagi:{vest:0x0F766E,hat:0x0F766E},malam:{vest:0x115E59,hat:0x115E59}},
   'Petugas kantin':{pagi:{vest:0xF4F6FB,hat:0xE5484D},malam:{vest:0xF4F6FB,hat:0x7C3AED}},
   default:{pagi:{vest:0xF26B1D,hat:0xF6C40A},malam:{vest:0x8BD12A,hat:0xFFFFFF}}};
 const PROFILE_UNIFORM={
@@ -1587,7 +1613,7 @@ function personRecord(site,R,role,o){
     acc:1.4,dec:2.6,vmax:1.0+R()*0.3,path:null,s:0,circ:PERSON_CIRC,solid:true,act:[],plan:o.plan,route:o.route,ri:o.ri||0,rd:1,lastBay:-1};
   hidden(p,'look',{...o.look,seed:R()*10,skin:pick([0xF0C29C,0xD9A57B,0xB9825A,0xE7B48D],R),pants:pick([0x2E3550,0x3B4462,0x2A2F3D],R)});
   if(site){ hidden(p,'names',{pagi:p.name,malam:pick(WORKERS.filter(n=>n!==p.name),R)}); hidden(p,'shiftNow','pagi');
-    const U=(role!=='Petugas keamanan'&&role!=='Petugas gerbang'&&role!=='Petugas kantin'&&PROFILE_UNIFORM[site.profile])||SHIFT_UNIFORM[role]||SHIFT_UNIFORM.default; hidden(p,'uniform',{pagi:{...U.pagi,clip:o.look.clip},malam:{...U.malam,clip:o.look.clip}});
+    const U=(role!=='Petugas keamanan'&&role!=='Petugas gerbang'&&role!=='Petugas kantin'&&role!=='Petugas kebersihan'&&PROFILE_UNIFORM[site.profile])||SHIFT_UNIFORM[role]||SHIFT_UNIFORM.default; hidden(p,'uniform',{pagi:{...U.pagi,clip:o.look.clip},malam:{...U.malam,clip:o.look.clip}});
     hidden(p,'skins',{pagi:p.look.skin,malam:pick([0xF0C29C,0xD9A57B,0xB9825A,0xE7B48D],R)}); Object.assign(p.look,p.uniform.pagi); }
   if(site){ relate(p,'site','sites','siteId'); site.people.push(p); }
   return Store.add('people',p);
@@ -2199,7 +2225,7 @@ function truckStep(site,t,dt){
       break;
     case 'approach': {
       if(!t.gated){ const g=siteGate(site), d=gateS(site,t.path)-t.s;
-        if(d<-1.5) t.gated=true;   /* pengaman: jalur tanpa gerbang */
+        if(d<-1.5){ t.gated=true; if(t.gtkS) t.gtkS=null; }   /* pengaman: jalur tanpa gerbang */
         else { t.presence=1; moveStep(t,dt,Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),Math.max(0,d),gateTurn(site,t,d,dt)));
           if(d<0.6&&t.v<0.05&&!g.truck){ t.state='gate'; t.v=0; g.truck=t; t.gateT=0; t.gateChecked=false; if(t.gq==null) t.gq=++g.seq;
             logEvent(site,`${t.id} tiba di gerbang ${site.name} · check-in`,'#1E2A55',t); }
@@ -2214,7 +2240,7 @@ function truckStep(site,t,dt){
     case 'gate': { const g=siteGate(site); t.presence=1; t.v=0; t.gateT+=dt;
       if(!t.gateChecked&&t.gateT>45) t.gateChecked=true;   /* pengaman bila petugas gerbang berhalangan */
       if(t.gateChecked&&g.armFor!==t.id&&t.gateT>46&&!g.armFor&&laneRoom(site,t)){ g.armFor=t.id; g.want=1; }
-      if(g.armFor===t.id&&g.armT>0.97){ t.gated=true; g.truck=null; g.checked++; t.state=t.bay?'approach':'yard_wait';
+      if(g.armFor===t.id&&g.armT>0.97){ t.gated=true; if(t.gtkS) t.gtkS=null; g.truck=null; g.checked++; t.state=t.bay?'approach':'yard_wait';
         logEvent(site,t.bay?`${t.id} lolos check-in · menuju ${t.bay.label}`:`${t.id} lolos check-in · menunggu bay di area tunggu`,t.bay?'#178A55':'#B76E00',t); }
       break; }
     case 'yard_wait':
@@ -2512,6 +2538,11 @@ const PLANS={
     p.act.push({t:'do',fn:()=>{ p.doing='Menyeberang jalan'; }});
     walkTo(p,[P[1]],null,Math.max(p.vmax,1.45)); p.act.push({t:'do',fn:()=>{ p.xing=null; }}); walkTo(p,[P[2]]);   /* v49: menyeberang dengan langkah cepat (≥1,45 m/s) supaya selesai sebelum arah kendaraan hijau, juga untuk pejalan yang lambat */
     p.ri=(p.ri+1)%4; if(RAND()<0.25) idle(p,1.5+RAND()*3,RAND()<0.5?'phone':'look','Menunggu di trotoar'); },
+  kampung(ctx,p){ kampungPlan(ctx,p); },   /* v52 */
+  clean(ctx,p){ const C=canteen(ctx), r=RAND(), eat=ctx.people.some(q=>q.lunch&&q.lunch.phase==='eat');   /* v52: petugas kebersihan */
+    const pts=[[C.x-1.0,C.z-1.2],[C.x+2.55,C.z+1.2],[C.x+2.55,C.z-1.8],[C.x-1.0,C.z+2.2],[C.x+0.7,C.z+3.0]];
+    if(r<0.22){ walkTo(p,[{x:C.x+2.6,z:C.z+3.0}],'Ke tempat sampah'); faceTo(p,0); idle(p,4+RAND()*2,'push',RAND()<0.5?'Memilah sampah organik & anorganik':'Mengganti kantong sampah'); }
+    else { const q=pts[Math.floor(RAND()*pts.length)]; walkTo(p,[{x:q[0],z:q[1]}],eat?'Membersihkan meja kantin':'Menyapu area kantin'); idle(p,5+RAND()*5,r<0.85?'push':'look',eat?'Membersihkan meja kantin':r<0.85?'Menyapu area kantin':'Mengecek kebersihan kantin'); } },
   loop(ctx,p){
     const R=p.route, nx=(p.ri+1)%R.length, c=R[(nx+1)%R.length], tgt=laneTarget(R[p.ri],R[nx],c), h=Math.atan2(tgt.x-p.pos.x,tgt.z-p.pos.z);
     if(Math.abs(angDiff(p.heading,h))>0.6) faceTo(p,h);
@@ -3212,7 +3243,79 @@ function initCityWalkers(){
     for(let i=0;i<2;i++){ const ri=route.indexOf(corners[i*2]), a=route[ri], b=route[(ri+1)%route.length], t=0.2+R()*0.6, dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz);
       city.people.push(personRecord(null,R,'Warga',{plan:'loop',route,ri,y:0.08,start:{x:a.x+dx*t+dz/l*0.45,z:a.z+dz*t-dx/l*0.45,h:Math.atan2(dx,dz)},
         look:{vest:pick([0xFFFFFF,0x2E5BFF,0x9AA4C2,0xE0573B,0x17A090,0xF2B53A],R),hat:pick([0x2A2622,0x3B2A20,0x1B1B1B],R),civ:true}})); } }
+  initKampung();   /* v52 */
 }
+/* ---------- v52: kampung di blok (2,1): SPBU, masjid, deretan warung ----------
+   Koordinat lokal blok (x ke timur, z ke selatan) relatif pusat blok. Warga di sini tidak pernah keluar blok,
+   jadi tidak berpapasan dengan kendaraan. Waktu sholat perkiraan untuk Bogor (bisa bergeser beberapa menit sepanjang tahun). */
+const KAMPUNG={gx:2,gz:1,cx:2*PX,cz:1*PZ,
+  isl:[-31,-23.5,-16], islZ:-15, canopy:{x:-23.5,z:-15,w:25,d:13,h:5.4}, kiosk:{x:-23.5,z:0,w:26,d:6,h:4},
+  hall:{x:24,z:-13,w:18,d:16,h:6.5}, serambi:{z0:-5,z1:-0.6}, gate:{x:13,z:3.5},
+  warung:[-34,-24,-14,-4,6,16], wZ:24, wNames:['Warung Makan','Kopi dan Gorengan','Bakso','Sembako','Pulsa dan Token','Tambal Ban'],
+  gaps:[-29,-19,-9,1,11], sholat:[['Subuh',4.58],['Dzuhur',11.92],['Ashar',15.25],['Maghrib',17.92],['Isya',19.08]]};
+const kw=(x,z)=>({x:KAMPUNG.cx+x,z:KAMPUNG.cz+z});
+function sholatNow(h){ h=h??Store.clock.hour; for(const [n,t] of KAMPUNG.sholat) if(h>=t-0.03&&h<t+0.2) return {n,t,end:t+0.2}; return null; }
+/* rute di dalam blok dari mana saja ke titik tujuan: lewat lorong di antara warung dan sisi timur kios SPBU */
+const kpZone=(x,z)=>z>20?'W':z<4&&x<-5?'S':z<4&&x>11?'M':'C';
+function kpRoute(p,to){ const K=KAMPUNG, x=p.pos.x-K.cx, z=p.pos.z-K.cz, out=[];
+  const near=a=>a.reduce((b,v)=>Math.abs(v-x)<Math.abs(b-x)?v:b);
+  if(kpZone(x,z)===kpZone(to.x,to.z)){ if(kpZone(x,z)==='W'&&Math.abs(x-to.x)>1.5) out.push({x,z:29.6},{x:to.x,z:29.6}); }
+  else {
+  if(z>20){ const gx=near(K.gaps); out.push({x,z:29.6},{x:gx,z:29.6},{x:gx,z:20.5},{x:1,z:20.5}); }
+  else if(z<4&&x<-5){ out.push({x,z:-10.6},{x:-4,z:-10.6},{x:-4,z:5}); }
+  else if(z<4&&x>11){ out.push({x:13,z:Math.min(z,0)},{x:13,z:3.5}); }
+  if(to.z>20){ const gx=K.gaps.reduce((b,v)=>Math.abs(v-to.x)<Math.abs(b-to.x)?v:b); out.push({x:1,z:20.5},{x:gx,z:20.5},{x:gx,z:29.6},{x:to.x,z:29.6}); }
+  else if(to.z<4&&to.x<-5){ out.push({x:-4,z:5},{x:-4,z:-10.6},{x:to.x,z:-10.6}); }
+  else if(to.z<4&&to.x>11){ out.push({x:1,z:5},{x:13,z:3.5},{x:13,z:0}); } }
+  out.push({x:to.x,z:to.z});
+  /* jangan menembus ruang utama masjid: ruas yang memotongnya diputar lewat sudut halaman */
+  { const H=KAMPUNG.hall, x0=H.x-H.w/2-1.4, x1=H.x+H.w/2+1.4, z0=H.z-H.d/2-1.4, z1=-5, Cn=[{x:x0,z:z0},{x:x1,z:z0},{x:x1,z:z1},{x:x0,z:z1}];
+    const hit=(a,b)=>{ for(let k=1;k<12;k++){ const u=k/12, px=a.x+(b.x-a.x)*u, pz=a.z+(b.z-a.z)*u; if(px>x0+0.2&&px<x1-0.2&&pz>z0+0.2&&pz<z1-0.2) return true; } return false; };
+    const res=[]; let a={x,z}; for(const b of out){ if(hit(a,b)){ const ia=Cn.reduce((bi,c,i)=>Math.hypot(c.x-a.x,c.z-a.z)<Math.hypot(Cn[bi].x-a.x,Cn[bi].z-a.z)?i:bi,0), ib=Cn.reduce((bi,c,i)=>Math.hypot(c.x-b.x,c.z-b.z)<Math.hypot(Cn[bi].x-b.x,Cn[bi].z-b.z)?i:bi,0);
+        const cw=[], ccw=[]; for(let i=ia;;i=(i+1)%4){ cw.push(Cn[i]); if(i===ib) break; } for(let i=ia;;i=(i+3)%4){ ccw.push(Cn[i]); if(i===ib) break; }
+        const L=r=>{ let l=0, q=a; for(const c of r){ l+=Math.hypot(c.x-q.x,c.z-q.z); q=c; } return l+Math.hypot(b.x-q.x,b.z-q.z); }; res.push(...(L(cw)<=L(ccw)?cw:ccw)); }
+      res.push(b); a=b; } out.length=0; out.push(...res); }
+  const w=[]; for(const q of out){ const g=kw(q.x,q.z), l=w[w.length-1]||{x:p.pos.x,z:p.pos.z}; if(Math.hypot(g.x-l.x,g.z-l.z)>0.3) w.push(g); } return w; }
+function kpGo(p,to,label){ const pts=kpRoute(p,to); if(pts.length) walkTo(p,pts,label); }
+const KP_SEATS=[]; { for(let w=0;w<3;w++) for(const dx of [-1.1,1.1]) KP_SEATS.push({x:KAMPUNG.warung[w]+dx,z:28.7,h:Math.PI,w,who:null}); }
+const KP_SAJADAH=[]; { for(let r=0;r<2;r++) for(let i=0;i<9;i++) KP_SAJADAH.push({x:30.6-i*1.55,z:-3.9+r*1.6,who:null}); }
+const KP_SWEEP=[[16,-25],[30,-26],[38,-14],[36,-1],[16,-27],[14,-17],[14,-3],[37,-24]];
+function kpSholat(ctx,p,S){ const sp=KP_SAJADAH.find(q=>q.who===p.id)||KP_SAJADAH.find(q=>!q.who); if(!sp) return false; sp.who=p.id;
+  kpGo(p,{x:sp.x,z:sp.z},`Ke masjid · ${S.n}`); faceTo(p,-Math.PI/2);
+  p.act.push({t:'until',pose:'sit',label:`Sholat ${S.n} berjamaah`,fn:()=>{ const n=sholatNow(); if(n&&n.n===S.n) return false; sp.who=null; return true; }});
+  p.kpLast=S.n+Math.floor(S.t); return true; }
+function kampungPlan(ctx,p){ const K=KAMPUNG, r=RAND(), h=Store.clock.hour, S=sholatNow(h), home=p.kpHome;
+  if(S&&p.kpJamaah&&p.kpLast!==S.n+Math.floor(S.t)&&kpSholat(ctx,p,S)) return;
+  const back=(lbl)=>{ if(Math.hypot(p.pos.x-K.cx-home.x,p.pos.z-K.cz-home.z)>0.3){ kpGo(p,home,lbl); } faceTo(p,home.h); };
+  switch(p.role){
+    case 'Petugas SPBU': back('Kembali ke pulau pompa');
+      if(r<0.55) idle(p,7+RAND()*7,'push',RAND()<0.5?'Mengisi BBM motor':'Mengisi BBM mobil');
+      else if(r<0.8) idle(p,4+RAND()*4,'point','Mengarahkan kendaraan ke pompa');
+      else if(r<0.92) idle(p,4+RAND()*3,'look','Menunggu kendaraan');
+      else { kpGo(p,{x:-20.5,z:-3.6},'Setor uang ke kasir'); faceTo(p,Math.PI); idle(p,4,'chat','Setor uang ke kasir'); } break;
+    case 'Kasir SPBU': back('Kembali ke kios'); idle(p,5+RAND()*6,r<0.6?'look':'phone',r<0.6?'Melayani pembeli di kios':'Mencatat penjualan'); break;
+    case 'Pedagang': { back('Kembali ke warung'); const w=K.wNames[p.kpW];
+      const busy=KP_SEATS.some(q=>q.w===p.kpW&&q.who); if(busy&&r<0.6) idle(p,4+RAND()*4,r<0.3?'push':'chat',p.kpW===1?'Membuat kopi':p.kpW===2?'Menyiapkan bakso':'Melayani pembeli');
+      else idle(p,4+RAND()*5,r<0.5?'push':'look',p.kpW===0?'Menyiapkan lauk':p.kpW===3?'Menata dagangan':`Menunggu pembeli di ${w}`); break; }
+    case 'Montir tambal ban': back('Kembali ke motor'); idle(p,6+RAND()*6,r<0.7?'push':'look',r<0.7?'Menambal ban motor':'Memompa ban'); break;
+    case 'Marbot masjid': { const q=KP_SWEEP[Math.floor(RAND()*KP_SWEEP.length)]; kpGo(p,{x:q[0],z:q[1]},'Menyapu halaman masjid'); idle(p,5+RAND()*5,r<0.75?'push':'look',r<0.75?'Menyapu halaman masjid':'Merapikan sandal jamaah'); break; }
+    default: { /* pembeli: duduk di warung, sesekali pindah warung */
+      let seat=KP_SEATS.find(q=>q.who===p.id);
+      if(!seat||r<0.18){ const free=KP_SEATS.filter(q=>!q.who); const nx=free.length?free[Math.floor(RAND()*free.length)]:null;
+        if(nx){ if(seat) seat.who=null; nx.who=p.id; seat=nx; kpGo(p,{x:seat.x,z:seat.z},'Pindah ke '+K.wNames[seat.w]); faceTo(p,seat.h); } }
+      if(!seat){ idle(p,6,'phone','Menunggu tempat duduk'); break; }
+      const meal=(h>=11&&h<14)||(h>=18&&h<20.5);
+      idle(p,14+RAND()*20,'sitchat',seat.w===1?'Ngopi & mengobrol':meal?'Makan di '+K.wNames[seat.w]:'Mengobrol di '+K.wNames[seat.w]); } } }
+function initKampung(){ const R=rng(52521), K=KAMPUNG;
+  const mk=(role,x,z,h,o)=>{ const g=kw(x,z); const p=personRecord(null,R,role,{plan:'kampung',route:null,y:0.08,start:{x:g.x,z:g.z,h},look:{vest:o.vest,hat:o.hat??pick([0x2A2622,0x3B2A20,0x1B1B1B],R),civ:true,clip:false}});
+    hidden(p,'kpHome',{x,z,h}); hidden(p,'kpJamaah',!!o.jam); hidden(p,'kpLast',null); hidden(p,'kp',true); if(o.w!=null) hidden(p,'kpW',o.w); p.vmax=0.95+R()*0.25; city.people.push(p); return p; };
+  mk('Petugas SPBU',K.isl[0],-11.9,Math.PI,{vest:0xD7262E,hat:0x1F4FB5});
+  mk('Petugas SPBU',K.isl[2],-11.9,Math.PI,{vest:0xD7262E,hat:0x1F4FB5,jam:true});
+  mk('Kasir SPBU',-20.5,-2.6,Math.PI,{vest:0xD7262E,hat:0x2A2622});
+  [0,1,2,3].forEach(w=>mk('Pedagang',K.warung[w]+0.4,25.4,0,{vest:pick([0xF2B53A,0x17A090,0xE0573B,0xFFFFFF],R),w,jam:w===3}));
+  mk('Montir tambal ban',K.warung[5]+1.6,28.9,-Math.PI/2,{vest:0x3B4462});
+  mk('Marbot masjid',16,-25,0,{vest:0xF4F6FB,hat:0xF4F6FB,jam:true});
+  for(let i=0;i<4;i++){ const st=KP_SEATS[i*1+(i>1?1:0)]; const p=mk('Pembeli',st.x,st.z,st.h,{vest:pick([0x2E5BFF,0x9AA4C2,0xE0573B,0x17A090,0x7C3AED],R),jam:i%2===0}); st.who=p.id; } }
 function simCity(dt){
   alertsTick(dt); stepTraffic(dt); refreshCircles(city.people); for(const p of city.people) personStep(city,p,dt); }
 
@@ -4043,6 +4146,121 @@ function carPools(n){ if(CARS) return CARS; const B=new Parts(), Dt=new Parts();
     M.box(0.62,0.56,0.56,0.08,0x7C3AED,0,1.18,-0.66); M.box(0.64,0.08,0.58,0.02,0xF4F6FB,0,1.3,-0.66);
     MOTO=new InstPool(M.geometry(),gloss(stdMat(.45,true),0.3,0.7),Math.ceil(n/3)+4); }
   return CARS; }
+/* v52: ragam kendaraan kota (hanya tampilan). Tiap mobil di lalu lintas digambar sebagai satu jenis menurut hash ID-nya:
+   sedan (pool CARS), MPV keluarga, angkot (mikrolet berwarna per trayek), pikap bak terbuka berisi muatan, atau motor warga.
+   Simulasi tidak berubah: panjang & jarak ikut tetap milik record `cars`. */
+let CITYV=null;
+const ANGKOT_COL=['#4FB3E8','#2FA866','#C0392B','#E9B526','#1F6FD1','#E07B39'];
+const MOTOR_COL=['#1B2340','#C0392B','#2E5BFF','#178A55','#E5E7EB','#6B21A8','#F59E0B','#0F766E'];
+function vehType(id){ const h=strHash(id+'#jenis')%100; return h<16?'motor':h<30?'angkot':h<52?'mpv':h<62?'pickup':'sedan'; }
+function cityVehPools(n){ if(CITYV) return CITYV; const mk=(B,D,cnt)=>({body:new InstPool(B.geometry(),gloss(stdMat(.3),0.28,0.85),cnt,{color:true}),detail:new InstPool(D.geometry(),gloss(stdMat(.45,true),0.3,0.7),cnt)});
+  const wheels=(D,xs,zs,y=0.32)=>{ for(const sx of xs) for(const lz of zs) D.add(gWheelLo(),0x23262F,sx,y,lz); };
+  const lamps=(D,zf,zr,y,w)=>{ for(const sx of [-1,1]){ D.add(gR(0.3,0.12,0.05,0),0xF5F7FF,sx*w,y,zf); D.add(gR(0.28,0.12,0.05,0),0xE5484D,sx*w,y+0.04,zr); } };
+  /* MPV: badan tinggi, kaca panjang */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.74,0.7,4.25,0.26,3),0xFFFFFF,0,0.66,0); B.add(gR(1.62,0.08,2.95,0.05),0xFFFFFF,0,1.66,-0.28);
+    D.add(gR(1.66,0.62,3.0,0.2,3),0x1B2340,0,1.33,-0.28); D.add(gR(1.5,0.08,0.06,0),0x8A93A8,0,0.5,2.13); lamps(D,2.12,-2.12,0.78,0.6); wheels(D,[-0.8,0.8],[1.35,-1.3],0.34);
+    CITYV={mpv:mk(B,D,n)}; }
+  /* angkot (mikrolet): kotak tinggi, pintu samping terbuka, papan trayek di atap, garis putih */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.62,1.28,3.85,0.16,3),0xFFFFFF,0,1.02,0); B.add(gR(1.5,0.1,3.4,0.05),0xFFFFFF,0,1.7,-0.15);
+    D.add(gR(1.65,0.46,2.5,0.06),0x1B2340,0,1.38,-0.45); D.add(gR(1.4,0.55,0.06,0.03),0x1B2340,0,1.36,1.93); D.add(gR(1.4,0.46,0.06,0.03),0x1B2340,0,1.38,-1.93);
+    for(const sx of [-1,1]) D.add(gR(0.04,0.14,3.7,0),0xF4F6FB,sx*0.825,0.86,0); D.add(gR(0.04,0.95,0.86,0),0x0E1220,0.83,1.05,0.55);
+    D.add(gR(1.1,0.3,0.08,0.03),0xF4F6FB,0,1.92,1.45); D.add(gR(0.9,0.12,0.09,0.02),0x1B2340,0,1.92,1.46); D.add(gR(1.66,0.12,0.06,0),0x8A93A8,0,0.45,1.94);
+    lamps(D,1.95,-1.95,0.72,0.56); wheels(D,[-0.74,0.74],[1.25,-1.2],0.3); CITYV.angkot=mk(B,D,n); }
+  /* pikap: kabin + bak terbuka dengan karung & krat */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.7,0.9,1.85,0.2,3),0xFFFFFF,0,1.0,1.25); B.add(gR(1.7,0.45,0.9,0.12),0xFFFFFF,0,0.72,2.1);
+    B.add(gR(1.72,0.12,2.45,0.04),0xFFFFFF,0,0.64,-1.0); for(const sx of [-1,1]) B.add(gR(0.07,0.42,2.45,0.02),0xFFFFFF,sx*0.83,0.9,-1.0); B.add(gR(1.72,0.42,0.07,0.02),0xFFFFFF,0,0.9,-2.2);
+    D.add(gR(1.6,0.5,1.4,0.16),0x1B2340,0,1.3,1.3); D.add(gR(1.6,0.24,4.4,0.04),0x2B2F3A,0,0.42,0);
+    for(let i=0;i<4;i++) D.add(gR(0.62,0.42,0.75,0.2),0xD9C8A0,-0.38+(i%2)*0.76,1.0,-0.55-Math.floor(i/2)*0.85); D.add(gR(0.7,0.5,0.6,0.04),0x2F8F4E,0.3,1.32,-1.0);
+    lamps(D,2.56,-2.24,0.75,0.6); wheels(D,[-0.8,0.8],[1.6,-1.3],0.34); CITYV.pickup=mk(B,D,n); }
+  /* motor warga: motor + pengendara (jaket & helm berwarna per motor) */
+  { const D=new Parts(), B=new Parts(); D.box(0.3,0.34,1.3,0.12,0x23262F,0,0.6,0); D.box(0.28,0.12,0.6,0.04,0x3A3F4F,0,0.84,-0.15);
+    for(const lz of [0.62,-0.6]) D.add(gWheelLo(),0x1B1E27,0,0.3,lz,0,0.45,0.9,0.9); D.box(0.5,0.05,0.05,0.02,0x9AA3BA,0,1.05,0.5);
+    for(const sx of [-1,1]) D.box(0.12,0.42,0.14,0.04,0x2B2F3A,sx*0.14,0.8,0.05); D.add(gSph(0.12,8),0xC68B5E,0,1.56,0.04); D.box(0.12,0.06,0.04,0.02,0xF5F7FF,0,0.86,0.66);
+    B.add(gCap(0.17,0.34),0xFFFFFF,0,1.2,-0.05); B.add(gSph(0.155,10),0xFFFFFF,0,1.63,0.02); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,0.18,1.12,0.18); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,-0.18,1.12,0.18);
+    CITYV.motor=mk(B,D,Math.ceil(n*0.3)+4); }
+  return CITYV; }
+/* v52: blok kampung (2,1): SPBU, masjid, deretan warung, rumah warga. Tanpa R() (lihat buildCityView). */
+function kSign(g,text,sub,x,y,z,ry,w,h,bg,fg='#FFFFFF'){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:canvasTex(512,Math.round(512*h/w),(c,W,H)=>{ c.fillStyle=bg; c.fillRect(0,0,W,H); c.fillStyle=fg; c.textAlign='center'; c.textBaseline='middle';
+    const t=T(text); let fs=Math.round(H*(sub?0.42:0.56)); c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; while(c.measureText(t).width>W-24&&fs>10){ fs-=2; c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; }
+    c.fillText(t,W/2,sub?H*0.38:H/2+2); if(sub){ let f2=Math.round(H*0.24); c.font=`600 ${f2}px "Plus Jakarta Sans", system-ui, sans-serif`; c.fillText(T(sub),W/2,H*0.76); } }),side:THREE.DoubleSide}));
+  m.position.set(x,y,z); m.rotation.y=ry; g.add(m); return m; }
+function kMotor(P,x,z,ry,col){ const c=Math.cos(ry), s=Math.sin(ry), at=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
+  const put=(geo,cl,lx,y,lz,sx=1,sy=1,sz=1)=>{ const [wx,wz]=at(lx,lz); P.add(geo,cl,wx,y,wz,ry,sx,sy,sz); };
+  put(gR(0.3,0.34,1.3,0.12),col,0,0.6,0); put(gR(0.28,0.12,0.6,0.04),0x2B2F3A,0,0.84,-0.15); for(const lz of [0.62,-0.6]) put(gWheelLo(),0x1B1E27,0,0.3,lz,0.45,0.9,0.9); put(gR(0.5,0.05,0.05,0.02),0x9AA3BA,0,1.05,0.5); }
+function buildKampung(g,P,TR,BB,lamp){ const K=KAMPUNG, X=x=>K.cx+x, Z=z=>K.cz+z, GRN=0x169B62, WHT=0xF4F6FB;
+  const box=(w,h,d,col,x,y,z,r=0.04)=>P.box(w,h,d,r,col,X(x),y,Z(z));
+  const kTree=(x,z,sc=0.8)=>{ if(LOOK.real) realTree(TR,X(x),Z(z),sc,0); else { TR.add(gCyl(0.11,1.0,6),0xB58B63,X(x),0.58,Z(z)); TR.add(gSph(1,10),0x5FB880,X(x),1.03+sc*1.05,Z(z),0,sc,sc*1.25,sc); } BB.add(sc*2.4,sc*2.4,X(x),Z(z),0.1); };
+  /* ---- lantai ---- */
+  box(37.5,0.06,40,0xC9CED8,-23.75,0.1,-13.5,0); box(31,0.06,33,0xE8E2D4,26.2,0.1,-13.6,0); box(85,0.06,10.4,0xD8D2C6,0,0.1,25.4,0);
+  for(const z0 of [-30,-27]) box(8,0.012,0.18,0xFFFFFF,-23.5,0.14,z0,0);
+  /* ---- SPBU ---- */
+  const C=K.canopy; for(const dx of [-11,0,11]) for(const dz of [-5,5]) box(0.5,C.h,0.5,0xE9EDF4,C.x+dx,C.h/2,C.z+dz);
+  box(C.w,0.7,C.d,WHT,C.x,C.h+0.35,C.z); box(C.w+0.25,0.55,C.d+0.25,GRN,C.x,C.h+0.5,C.z); box(C.w+0.3,0.1,C.d+0.3,WHT,C.x,C.h+0.82,C.z);
+  for(const dx of [-8,-3,3,8]) for(const dz of [-3.5,3.5]){ box(1.6,0.06,0.5,0xFFFDF2,C.x+dx,C.h-0.02,C.z+dz,0); View.lampPts.push([X(C.x+dx),C.h-0.3,Z(C.z+dz)]); }
+  for(const ix of K.isl){ box(1.2,0.25,5.4,0xE6E1D6,ix,0.13,K.islZ); for(const dz of [-2.75,2.75]) P.add(gCyl(0.12,0.9,8),0xF0B43C,X(ix),0.45,Z(K.islZ+dz));
+    for(const dz of [-1.3,1.3]){ box(0.75,1.75,0.6,WHT,ix,1.12,K.islZ+dz,0.06); box(0.6,0.45,0.04,0x1B2340,ix,1.6,K.islZ+dz-0.32,0); box(0.6,0.45,0.04,0x1B2340,ix,1.6,K.islZ+dz+0.32,0); box(0.8,0.16,0.64,GRN,ix,2.06,K.islZ+dz,0.03);
+      for(const sx of [-1,1]) box(0.08,0.4,0.12,0x2B2F3A,ix+sx*0.42,1.0,K.islZ+dz,0.02); } }
+  const Kk=K.kiosk; box(Kk.w,Kk.h,Kk.d,WHT,Kk.x,Kk.h/2+0.1,Kk.z,0.1); box(Kk.w+0.3,0.5,Kk.d+0.3,GRN,Kk.x,Kk.h+0.2,Kk.z); box(Kk.w*0.62,2.3,0.06,0x6F8FB8,Kk.x+2,1.45,Kk.z-Kk.d/2-0.02,0);
+  box(1.6,2.3,0.07,0x2B2F3A,Kk.x+3,1.3,Kk.z-Kk.d/2-0.04,0); for(let i=0;i<3;i++) box(1.0,2.0,0.07,i===2?0x2E5BFF:0x9AA3BA,Kk.x-11+i*1.4,1.15,Kk.z-Kk.d/2-0.04,0);
+  for(let i=0;i<4;i++) box(1.0,0.9,0.5,0xDCE3E6,Kk.x+9+i*0.05,0.55+i*0.0,Kk.z+Kk.d/2+0.5,0.05);
+  kSign(g,'Minimarket · Toilet · Musholla','',X(Kk.x),Kk.h-0.55,Z(Kk.z-Kk.d/2-0.08),Math.PI,10,0.7,'#169B62');
+  for(const [x,z,ry,w] of [[C.x,C.z+C.d/2+0.18,0,9],[C.x-C.w/2-0.18,C.z,-Math.PI/2,6]]) kSign(g,'SPBU','Bensin · Solar · 24 jam',X(x),C.h+0.5,Z(z),ry,w,0.55,'#169B62');
+  box(1.7,7.6,0.5,GRN,-40.3,3.8,-29.2,0.06); box(1.9,0.4,0.6,WHT,-40.3,7.8,-29.2); for(const ry of [0,Math.PI]) kSign(g,'SPBU','Bensin 90 · 92 · Solar',X(-40.3),5.6,Z(-29.2+(ry?-0.27:0.27)),ry,1.6,3.0,'#169B62');
+  box(0.5,1.3,0.5,0x2E5BFF,-7,0.75,-2.5,0.08); kSign(g,'Angin','',X(-7),1.62,Z(-2.24),0,0.55,0.25,'#2E5BFF');
+  /* tangki BBM sedang membongkar ke tangki pendam */
+  { const tx=-39.4, tz=-14.5; box(2.3,2.3,2.0,0xF4F6FB,tx,1.55,tz-3.4,0.25); box(2.2,0.6,1.95,0x1B2340,tx,2.15,tz-4.0,0.15); box(2.2,0.3,8.4,0x2B2F3A,tx,0.62,tz,0.05);
+    P.add(gCyl(1.15,6.0,18),0xE9EDF4,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0); P.add(gCyl(1.18,0.25,18),GRN,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0);
+    for(const lz of [-3.4,0.6,2.2,3.6]) for(const sx of [-1,1]) P.add(gWheelLo(),0x23262F,X(tx+sx*1.0),0.34,Z(tz+lz)); box(0.12,0.12,3.2,0x2B2F3A,tx+1.3,0.15,tz+3.2,0.04); P.add(gCyl(0.35,0.06,12),0x2B2F3A,X(tx+1.3),0.13,Z(tz+4.8)); }
+  /* kendaraan yang sedang mengisi */
+  addCar(P,0x9AA4C2,X(K.isl[1]-1.95),Z(K.islZ-0.3),0); addCar(P,0x1B2340,X(K.isl[2]+1.95),Z(K.islZ+0.4),0);
+  kMotor(P,X(K.isl[0]+1.5),Z(K.islZ-1.1),0,0xC0392B); kMotor(P,X(K.isl[0]-1.5),Z(K.islZ+0.6),0,0x1B2340); kMotor(P,X(K.isl[2]-1.45),Z(K.islZ-0.9),0,0x2E5BFF);
+  /* ---- masjid ---- */
+  const H=K.hall, hx0=H.x-H.w/2, hz1=H.z+H.d/2;
+  box(H.w,H.h,H.d,WHT,H.x,H.h/2+0.1,H.z,0.08); box(H.w+0.4,0.45,H.d+0.4,0x1F8A70,H.x,H.h+0.22,H.z,0.05);
+  for(let i=0;i<5;i++){ const z=H.z-H.d/2+2+i*3; box(0.06,2.6,1.2,0x1F8A70,hx0-0.02,2.6,z,0.02); box(0.07,2.0,0.9,0xBFD8E6,hx0-0.05,2.5,z,0.02); }
+  for(let i=0;i<5;i++){ const x=H.x-H.w/2+2.2+i*3.4; box(1.2,2.4,0.06,0x1F8A70,x,2.6,hz1+0.02,0.02); }
+  box(1.6,5.2,3.0,WHT,hx0-0.8,2.7,H.z,0.1); P.add(gHemi(1.5,12),0x1F8A70,X(hx0-0.8),5.3,Z(H.z),0,0.55,0.7,1); /* mihrab menonjol di dinding barat (arah kiblat) */
+  P.add(gCyl(5.6,1.4,24),WHT,X(H.x),H.h+1.1,Z(H.z)); P.add(gHemi(5.7,24),0x1F8A70,X(H.x),H.h+1.8,Z(H.z),0,1,0.95,1); P.add(gCyl(0.1,1.6,6),0xE9C46A,X(H.x),H.h+8.0,Z(H.z)); P.add(gSph(0.3,10),0xE9C46A,X(H.x),H.h+7.4,Z(H.z));
+  for(const dx of [-1,1]) for(const dz of [-1,1]){ P.add(gCyl(0.9,1.2,12),WHT,X(H.x+dx*(H.w/2-1)),H.h+0.9,Z(H.z+dz*(H.d/2-1))); P.add(gHemi(0.9,12),0x1F8A70,X(H.x+dx*(H.w/2-1)),H.h+1.5,Z(H.z+dz*(H.d/2-1))); }
+  /* serambi di sisi selatan: atap rendah bertiang */
+  box(H.w,0.35,K.serambi.z1-K.serambi.z0+0.6,0x1F8A70,H.x,3.9,(K.serambi.z0+K.serambi.z1)/2); box(H.w,0.12,K.serambi.z1-K.serambi.z0,0xEFE9DA,H.x,0.18,(K.serambi.z0+K.serambi.z1)/2);
+  for(let i=0;i<7;i++) box(0.3,3.7,0.3,WHT,H.x-H.w/2+0.4+i*(H.w-0.8)/6,1.95,K.serambi.z1);
+  for(const sp of KP_SAJADAH) box(0.75,0.02,1.15,(sp.x*7|0)%2?0x8B1E1E:0x1F6F4A,sp.x,0.25,sp.z,0);
+  box(2.4,0.7,0.35,0x8A5A3B,H.x+H.w/2-1.8,0.55,K.serambi.z1+0.5); /* rak sandal */
+  kSign(g,'Masjid Al-Hikmah','',X(H.x),3.55,Z(K.serambi.z1+0.16),0,8,0.6,'#1F8A70');
+  /* menara */
+  { const mx=37.5, mz=-25.5; box(2.4,3,2.4,WHT,mx,1.6,mz,0.1); P.add(gCyl(0.95,15,12),WHT,X(mx),10,Z(mz)); P.add(gCyl(1.4,0.35,14),0x1F8A70,X(mx),14.2,Z(mz)); P.add(gCyl(1.0,1.6,12),WHT,X(mx),15.3,Z(mz));
+    P.add(gHemi(1.05,12),0x1F8A70,X(mx),16.1,Z(mz),0,1,1.4,1); P.add(gCyl(0.06,1.2,6),0xE9C46A,X(mx),17.9,Z(mz)); for(const sx of [-1,1]) box(0.35,0.5,0.3,0x5A6178,mx+sx*0.9,14.9,mz,0.05); }
+  /* tempat wudhu */
+  { const wx=37.5, wz=-6.5; box(6.5,0.25,3.2,0x1F8A70,wx,2.9,wz); for(const sx of [-1,1]) for(const sz of [-1,1]) box(0.2,2.8,0.2,WHT,wx+sx*3,1.5,wz+sz*1.4); box(6.0,0.9,0.5,0xDCE3E6,wx,0.55,wz-1.2,0.05);
+    for(let i=0;i<7;i++) box(0.06,0.25,0.06,0x9AA3BA,wx-2.6+i*0.86,1.25,wz-1.4,0.01); }
+  /* pagar halaman masjid */
+  { const F=new Parts(); const fx0=11.6, fx1=41.6, fz0=-30.2, fz1=2.6; const seg=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az); F.add(gR(Math.abs(bx-ax)+0.12,0.9,Math.abs(bz-az)+0.12,0.03),0xF4F6FB,X((ax+bx)/2),0.55,Z((az+bz)/2)); for(let k=0;k<=Math.floor(L/2.5);k++){ const u=k/Math.max(1,Math.floor(L/2.5)); F.add(gR(0.3,1.1,0.3,0.04),0x1F8A70,X(ax+(bx-ax)*u),0.65,Z(az+(bz-az)*u)); } };
+    seg(fx0,fz0,20,fz0); seg(28,fz0,fx1,fz0); seg(fx1,fz0,fx1,fz1); seg(fx0,fz0,fx0,fz1); seg(fx0,fz1,11.8,fz1); seg(14.4,fz1,fx1,fz1);
+    for(const gx of [20,28]){ F.add(gR(0.5,3.4,0.5,0.05),0x1F8A70,X(gx),1.8,Z(fz0)); } F.add(gR(8.6,0.5,0.5,0.06),0x1F8A70,X(24),3.6,Z(fz0)); P.l.push(...F.l); }
+  for(let i=0;i<6;i++) kMotor(P,X(3+i*0.95),Z(6.5),Math.PI/2,[0x1B2340,0xC0392B,0x2E5BFF,0xF4F6FB,0x178A55,0x1B2340][i]);
+  View.lampPts.push([X(H.x),H.h+0.6,Z(hz1+1)],[X(37.5),14.6,Z(-25.5)]);
+  /* ---- deretan warung (menghadap jalan selatan) ---- */
+  const TARP=[0xD7262E,0x2E5BFF,0xF2B53A,0x178A55,0xE07B39,0x5A6178], SB=['#B91C1C','#1D4ED8','#B45309','#15803D','#C2410C','#374151'];
+  K.warung.forEach((wx,i)=>{ const z=K.wZ; box(8,2.6,5,i===5?0xD9D5CC:0xEFE9DA,wx,1.4,z,0.06); box(8.3,0.18,5.3,0x8A93A8,wx,2.8,z,0.03);
+    P.add(gR(8.4,0.08,3.4,0.02),TARP[i],X(wx),2.55,Z(z+4.1),0,1,1,1,-0.16,0); for(const sx of [-1,1]) box(0.08,2.3,0.08,0x9AA3BA,wx+sx*4.0,1.25,z+5.6,0.02);
+    box(7.4,1.0,0.6,0x8A5A3B,wx,0.6,z+2.75,0.04); box(7.6,0.06,0.8,0xEFE9DA,wx,1.12,z+2.75,0.02);
+    kSign(g,K.wNames[i],'',X(wx),2.25,Z(z+2.52),0,6,0.5,SB[i]);
+    if(i<3){ box(4.2,0.06,1.0,0xE9EDF4,wx,0.78,z+4.0,0.03); for(const sx of [-1.6,1.6]) box(0.08,0.74,0.9,0x9AA3BA,wx+sx,0.4,z+4.0,0.02);
+      for(const sx of [-1.1,1.1]){ box(1.1,0.08,0.45,0x2E5BFF,wx+sx,0.48,z+4.7,0.03); for(const ex of [-0.45,0.45]) box(0.06,0.42,0.06,0x9AA3BA,wx+sx+ex,0.25,z+4.7,0.01); }
+      for(let k=0;k<4;k++) box(0.18,0.22,0.18,[0xF4F6FB,0xE9C46A,0x8B5A2B,0xD7262E][k],wx-1.2+k*0.8,0.93,z+4.0,0.04); }
+    if(i===2){ box(1.6,1.2,0.8,0xD7262E,wx+5.4,0.75,z+4.2,0.06); P.add(gCyl(0.3,0.5,10),0x9AA3BA,X(wx+5.0),1.6,Z(z+4.2)); for(const sx of [-0.5,0.5]) P.add(gWheelLo(),0x23262F,X(wx+5.4+sx),0.32,Z(z+4.65),0,0.6,0.6,0.6); }   /* gerobak bakso */
+    if(i===3){ for(let k=0;k<5;k++) box(0.9,0.5,0.6,[0xE9C46A,0xF4F6FB,0xD9A57B,0x178A55,0xD7262E][k],wx-3+k*1.5,1.45,z+2.6,0.05); }
+    if(i===5){ kMotor(P,X(wx),Z(z+5.0),Math.PI/2,0x2B2F3A); for(let k=0;k<3;k++) P.add(gCyl(0.32,0.12,14),0x1B1E27,X(wx-2.4+k*0.5),0.1+k*0.13,Z(z+4.4)); box(0.4,0.8,0.4,0x2E5BFF,wx+2.6,0.5,z+4.6,0.06); } });
+  for(const wx of K.warung) View.lampPts.push([X(wx),2.3,Z(K.wZ+4.6)]);
+  /* rumah warga di antara masjid dan warung */
+  [[10,13,0xF0E4CC],[19,13,0xE6ECFB],[28,13,0xF7E1D7],[37,13,0xE2EFE3]].forEach(([x,z,c])=>{ box(7,3.2,6.5,c,x,1.7,z,0.06); P.add(new THREE.ConeGeometry(5.4,2.2,4),0xB5532E,X(x),4.4,Z(z),Math.PI/4,1,1,0.9); box(1.0,2.0,0.06,0x8A5A3B,x,1.1,z+3.27,0.02); for(const sx of [-2.2,2.2]) box(1.2,1.0,0.06,0x9DB4EE,x+sx,1.9,z+3.27,0.02); });
+  /* pangkalan ojek & parkir motor di belakang kios SPBU */
+  for(let i=0;i<5;i++) kMotor(P,X(-36+i*1.1),Z(11.5),-Math.PI/2,[0x178A55,0x178A55,0x1B2340,0x178A55,0xC0392B][i]); box(3.2,0.06,2.2,0x9AA3BA,-28,2.4,11.5); for(const sx of [-1,1]) box(0.08,2.3,0.08,0x5A6178,-28+sx*1.4,1.2,11.5);
+  kSign(g,'Pangkalan Ojek','',X(-28),2.75,Z(10.35),0,3,0.42,'#178A55');
+  for(const [x,z] of [[-12,9],[-2,14],[-41,18],[42,-33],[8,-28],[-6,-30],[42,4]]) kTree(x,z,0.8);
+  for(const [x,z] of [[-41,-2],[-41,-22],[41.5,-28],[0,30.5],[30,30.5]]) lamp(X(x),Z(z),0);
+}
 function makePin(){
   const g=new THREE.Group(), P=new Parts(); P.add(gSph(0.44,18),0x2E5BFF,0,0.78,0); P.add(gCone(0.31,0.66,18),0x2E5BFF,0,0.32,0,0,1,1,1,Math.PI,0);
   const m=P.build(.35); g.add(m);
@@ -4098,11 +4316,11 @@ function buildCityView(){
     for(const s of [-1,1]) L.box(xb-xa,0.01,0.12,0,W,(xa+xb)/2,0.045,z+s*e);
   }
   for(const x of vx) for(const z of hz) for(const s of [-1,1]) for(let k=-3.6;k<=3.6;k+=0.9){ L.box(0.5,0.01,2.4,0,W,x+k,0.046,z+s*(ROAD/2+1.6)); L.box(2.4,0.01,0.5,0,W,x+s*(ROAD/2+1.6),0.046,z+k); }
-  const plates=new Parts(), city=new Parts(), bldg=new Parts(), glass=new Parts(), trees=new Parts(), BB=new BlobBatch();
+  const plates=new Parts(); let city=new Parts(), bldg=new Parts(), glass=new Parts(), trees=new Parts(), BB=new BlobBatch(), MUTE=false;
   /* v47: jejak tangga samping Stasiun Cibinong (STATION_STAIRS + ruang bebas) dulu tertembus pohon & tiang lampu trotoar.
      Pohon di sana tidak digambar, tetapi R() tetap dipanggil sama banyak supaya tata letak kota lainnya tidak bergeser */
   const inStation=(x,z)=>(z>-45.9&&z<-42.3&&x>-84.8&&x<-57.2)||(z>-33.7&&z<-30.1&&x>57.2&&x<84.8);
-  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } CITY_TREES.push([x,z,s]);
+  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } if(!MUTE) CITY_TREES.push([x,z,s]);
     if(LOOK.real){ if(kind===0) R(); realTree(trees,x,z,s,kind); BB.add(s*2.4,s*2.4,x,z,0.1); return; }
     if(kind===0){ trees.add(gCyl(0.11,1.0,6),0xB58B63,x,0.58,z); trees.add(gSph(1,10),R()<.5?0x6BC48C:0x5AB47C,x,1.03+s*1.05,z,0,s,s*1.25,s); }
     else { trees.add(gCyl(0.1,0.8,6),0xA97E58,x,0.5,z); for(let k=0;k<3;k++) trees.add(gCone(s*(1.0-k*0.24),s*1.1,9),k%2?0x4FA872:0x5DB57E,x,0.9+s*(0.5+k*0.62),z); }
@@ -4121,20 +4339,23 @@ function buildCityView(){
     for(let t=-bw/2+6;t<=bw/2-6;t+=16){ lamp(cx+t,cz-bd/2+0.5,0); if(!S) lamp(cx+t,cz+bd/2-0.5,Math.PI); }
     for(let t=-bd/2+8;t<=bd/2-8;t+=16){ lamp(cx-bw/2+0.5,cz+t,Math.PI/2); lamp(cx+bw/2-0.5,cz+t,-Math.PI/2); }
     if(S){ for(const t of [-bw/2+6,bw/2-6]) lamp(cx+t,cz+bd/2-0.5,Math.PI); continue; }
+    /* v52: blok kampung (SPBU, masjid, warung) dibangun tersendiri. Isi blok aslinya tetap dibuat ke Parts buangan supaya
+       pemanggilan R() sama banyak dan tata letak blok lain tidak bergeser */
+    const KB=gx===KAMPUNG.gx&&gz===KAMPUNG.gz, keep=KB?[city,bldg,glass,trees,BB]:null; if(KB){ city=new Parts(); bldg=new Parts(); glass=new Parts(); trees=new Parts(); BB=new BlobBatch(); MUTE=true; }
     const ix=bw/2-SW, iz=bd/2-SW, kind=Math.floor(R()*4);
     for(let t=-ix+4;t<=ix-4;t+=11){ tree(cx+t,cz-bd/2+0.9,0.6+R()*0.25); tree(cx+t,cz+bd/2-0.9,0.6+R()*0.25); }
     for(let t=-iz+6;t<=iz-6;t+=11){ tree(cx-bw/2+0.9,cz+t,0.6+R()*0.25); tree(cx+bw/2-0.9,cz+t,0.6+R()*0.25); }
     if(kind===0){
       const n=2+Math.floor(R()*2);
       for(let i=0;i<n;i++){ const w=14+R()*8, d=12+R()*6, h=8+Math.floor(R()*4)*3.2, x=cx-ix+8+w/2+i*(w+8), z=cz-6+R()*6; if(x+w/2>cx+ix-2) break;
-        CITY_BLDG.push([x,z,w,d]); const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
+        if(!MUTE) CITY_BLDG.push([x,z,w,d]); const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
         city.box(w+0.3,0.3,d+0.3,0.08,LK(0xF2F4FA,0x8D9097),x,h+0.23,z); city.box(w*0.5,0.5,0.6,0.1,LK(0x3463F2,0x41546E),x,1.8,z+d/2+0.3); roofStuff(x,z,h+0.38,w,d);
         BB.add(w+5,d+5,x,z,0.1,true); }
       for(let i=0;i<8;i++) addCar(city,pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B],R),cx-ix+6+i*3.1,cz+iz-5,0);
       for(let i=0;i<=8;i++) city.box(0.08,0.01,4.8,0,0xFFFFFF,cx-ix+4.45+i*3.1,0.1,cz+iz-5);
     } else if(kind===1){
       for(let i=0;i<3;i++){ const w=10, d=26+R()*6, h=12+Math.floor(R()*4)*3.2, x=cx-ix+8+i*16, z=cz;
-        CITY_BLDG.push([x,z,w,d]); bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
+        if(!MUTE) CITY_BLDG.push([x,z,w,d]); bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
         city.box(w+0.4,0.35,d+0.4,0.1,LK(0x3463F2,0x7E8189),x,h+0.25,z); roofStuff(x,z,h+0.42,w,d); BB.add(w+6,d+6,x,z,0.1,true); }
       for(let i=0;i<6;i++) tree(cx+ix-8-R()*12,cz-iz+6+R()*(iz*2-12),0.8+R()*0.4);
     } else if(kind===2){
@@ -4149,6 +4370,7 @@ function buildCityView(){
       city.box(w,5,d,0.12,LK(0xEFF2F9,0xD6D2C9),x,2.58,z); city.box(w+0.6,0.4,d+0.6,0.1,LK(0x3463F2,0x8A8D93),x,5.2,z); BB.add(w+5,d+5,x,z,0.1,true);
       for(let i=0;i<5;i++) addCar(city,pick([0xF3F5FB,0x9AA4C2,0x3B4A7A],R),x-w/2+3+i*3,z+d/2+4,0);
     }
+    if(KB){ [city,bldg,glass,trees,BB]=keep; MUTE=false; buildKampung(g,city,trees,BB,lamp); }
   }
   /* signals at car intersections */
   const SP=new Parts();
@@ -4638,6 +4860,7 @@ function buildSiteView(s){
   if(s.rk) buildRackView(s,g,shell); else buildInterior(s,g,shell); g.add(PL.build(.85)); g.add(ST.build(.85)); g.add(noTheme(LN.build(.9,false))); g.add(TR.build(.8));
   const gm=GL.build(.2,false); gm.material=new THREE.MeshStandardMaterial({color:C(0xFFFFFF),roughness:.2,transparent:true,opacity:.42}); g.add(gm);
   BB.build(g); if(LOOK.real) groundDecals(g,s);
+  siteSafety(s,g,shell);   /* v52 */
 }
 
 /* ---------- binding: record → objek 3D ---------- */
@@ -4653,10 +4876,14 @@ function bindEntities(){
   View.mech=new Map(); for(const s of Store.all('sites')){ const look={vest:0x24305E,hat:0xE0393E,clip:false,civ:false,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(s.id)%3],pants:0x24305E,seed:strHash(s.id+'m')%997/97};
     const rig=makePerson(look); View.sites.get(s.id).g.add(rig.g); updatePerson(rig,false); View.mech.set(s.id,{rig,look,phase:look.seed,ww:0,poseT:0,lx:0,lz:0,lh:0,on:false,x:0,z:0,h:0,v:0,pose:null,route:null,truck:null}); }
   initStaffMotos(); /* v41 */ initBirds(); /* v42 */ initStation(); /* v47 */
-  for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId) tagRef(m.g,'people',p.id);
+  for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId||p.kp) tagRef(m.g,'people',p.id);
     View.people.set(p.id,{rig:m,phase:p.look.seed,ww:0,poseT:0,lx:p.pos.x,lz:p.pos.z,lh:p.heading}); }
-  const CP=carPools(Store.tables.cars.size); for(const c of Store.all('cars')){ const i=CP.body.alloc(); CP.detail.alloc(); CP.body.color(i,'#'+new THREE.Color(c.color).getHexString()); View.cars.set(c.id,i); }
-  View.motos=new Map(); for(const c of Store.all('cars')) if(strHash(c.id)%5===0&&View.motos.size<MOTO.max) View.motos.set(c.id,MOTO.alloc());
+  const CP=carPools(Store.tables.cars.size), CV=cityVehPools(Store.tables.cars.size); View.motos=new Map(); View.cveh=new Map();
+  for(const c of Store.all('cars')){ if(strHash(c.id)%5===0&&View.motos.size<MOTO.max){ View.motos.set(c.id,MOTO.alloc()); continue; }
+    const ty=vehType(c.id), hx='#'+new THREE.Color(c.color).getHexString();
+    if(ty==='sedan'){ const i=CP.body.alloc(); CP.detail.alloc(); CP.body.color(i,hx); View.cars.set(c.id,i); continue; }   /* v52: ragam kendaraan kota */
+    const P=CV[ty], i=P.body.alloc(); P.detail.alloc(); const h=strHash(c.id+'#warna');
+    P.body.color(i,ty==='angkot'?ANGKOT_COL[h%ANGKOT_COL.length]:ty==='motor'?MOTOR_COL[h%MOTOR_COL.length]:ty==='pickup'?['#E9EDF4','#1B2340','#8B1E1E','#4B5563'][h%4]:hx); View.cveh.set(c.id,{P,i,ty}); }
   for(const a of STATIC_PALLETS) updatePallet(a,true);
 }
 const cargoPos=k=>({x:(k%2)?0.44:-0.44,y:0.95,z:1.19-Math.floor(k/2)*1.1});
@@ -4794,10 +5021,10 @@ function syncView(dt,now){
   for(const b of View.barriers){ let want=0; for(const t of Store.tables.trucks.values()){ if(!t.solid) continue; const s=t.site; if(Math.hypot(t.pos.x+s.ox-b.x,t.pos.z+s.oz-b.z)<9&&(t.state==='toll_in'||t.state==='toll_out'||t.v>0.5)){ want=1; break; } }
     b.open+=(want-b.open)*Math.min(1,dt*3); b.piv.rotation.x=-b.dir*b.open*1.35; }
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
-  const CP=CARS; for(const c of Store.tables.cars.values()){ const i=View.cars.get(c.id); if(CLEAN||!c.active||c.presence<0.3){ CP.body.set(i,_hide); CP.detail.set(i,_hide); continue; }
-    _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); const mi=View.motos.get(c.id);
-    if(mi!=null){ CP.body.set(i,_hide); CP.detail.set(i,_hide); MOTO.set(mi,_pm); } else { CP.body.set(i,_pm); CP.detail.set(i,_pm); } }
-  if(View.motos.size) for(const c of Store.tables.cars.values()){ const mi=View.motos.get(c.id); if(mi!=null&&(CLEAN||!c.active||c.presence<0.3)) MOTO.set(mi,_hide); }
+  const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
+    if(!off){ _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); }
+    const M=off?_hide:_pm;
+    if(mi!=null) MOTO.set(mi,M); else if(cv){ cv.P.body.set(cv.i,M); cv.P.detail.set(cv.i,M); } else if(i!=null){ CP.body.set(i,M); CP.detail.set(i,M); } }
   for(const s of Store.tables.signals.values()){ const v=View.signals.get(s.id); if(!v) continue;
     const blink=Math.floor(now/550)%2;
     for(const [ax,st] of [['H',s.stateH],['V',s.stateV]]){ const k=st+ax+(st==='F'?blink:''); if(v.last[ax]===k) continue; v.last[ax]=k;
@@ -4819,7 +5046,7 @@ function syncView(dt,now){
   }
   for(const [id,v] of View.pallets){ if(!seen.has(id)){ freePallet(v.mesh); v.mesh.parent&&v.mesh.parent.remove(v.mesh); View.pallets.delete(id); } }
   if(View.reselect){ View.reselect=false; applySelVis(sel); }
-  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
+  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncChocks(); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
   flushPools();
 }
 /* ---------- posisi dunia & picking ---------- */
@@ -5267,7 +5494,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
       const on=k==='brake'?L.brake:k==='rev'?L.rev:L.blinkOn&&(L.hazard||(k==='turnL'?L.turn===1:L.turn===-1));
       halo=k==='brake'?0.75:k==='rev'?0.7:sp[5]>0.1?0:0.95; if(on) put(x,z,t.heading,GY,sp,k==='brake'?LAMP_COL.brake:k==='rev'?LAMP_COL.rev:LAMP_COL.turn); } }
   for(const c of Store.tables.cars.values()){
-    if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)){ LAMP_ST.delete(c); continue; }
+    if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)||(View.cveh.get(c.id)||{}).ty==='motor'){ LAMP_ST.delete(c); continue; }
     const L=lampState(c,c.v,dt,now,c.id); L.brake=L.bT>0||c.v<0.3;
     halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04,sp,LAMP_COL.brake); }
   HALO.update(nh); HALO.m.visible=nh>0; HALO.m.material.opacity=0.5;
@@ -6034,6 +6261,47 @@ function syncFactory(dt){ const V=View.factory; if(!V) return;
     v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
     const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } } }
 
+/* ---------- v52: perlengkapan K3 gudang (hanya tampilan) ----------
+   APAR di dinding dock, rambu wajib APD & batas kecepatan di gerbang, polisi tidur di lajur halaman, cermin cembung,
+   kotak P3K & titik kumpul di Pos Sopir, dan ganjal roda yang dipasang di roda belakang truk selama merapat di dock. */
+function k3Tex(kind){ return canvasTex(256,256,(c,W,H)=>{ c.clearRect(0,0,W,H);
+  if(kind==='speed'){ c.fillStyle='#fff'; c.beginPath(); c.arc(128,128,120,0,7); c.fill(); c.lineWidth=26; c.strokeStyle='#D7262E'; c.beginPath(); c.arc(128,128,106,0,7); c.stroke(); c.fillStyle='#111'; c.font='800 120px "Plus Jakarta Sans", system-ui, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('10',128,136); }
+  else if(kind==='apd'){ c.fillStyle='#1D4ED8'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 44px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('WAJIB APD'),128,52);
+    c.font='600 28px "Plus Jakarta Sans", system-ui, sans-serif'; [T('Helm'),T('Rompi'),T('Sepatu safety')].forEach((t,i)=>c.fillText(t,128,112+i*44)); }
+  else if(kind==='kumpul'){ c.fillStyle='#15803D'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('TITIK'),128,70); c.fillText(T('KUMPUL'),128,118);
+    for(let i=0;i<4;i++){ const a=i*Math.PI/2; c.beginPath(); c.moveTo(128+Math.cos(a)*30,186+Math.sin(a)*30); c.lineTo(128+Math.cos(a)*58,186+Math.sin(a)*58); c.lineWidth=10; c.strokeStyle='#fff'; c.stroke(); } c.beginPath(); c.arc(128,186,14,0,7); c.fill(); }
+  else if(kind==='p3k'){ c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.fillStyle='#15803D'; c.fillRect(98,40,60,176); c.fillRect(40,98,176,60); }
+  else if(kind==='apar'){ c.fillStyle='#D7262E'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 92px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('APAR'),128,132); } }); }
+const K3TEX={};
+const k3t=k=>K3TEX[k]||(K3TEX[k]=k3Tex(k));
+function siteSafety(s,g,shell){ const P=new Parts(), SP=new Parts(), G=siteGate(s), yZ=yardZ(s), fz=s.fz;
+  const plate=(k,w,h,x,y,z,ry,par=g)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:k3t(k),transparent:true,side:THREE.DoubleSide})); m.position.set(x,y,z); m.rotation.y=ry; par.add(m); return m; };
+  /* APAR di dinding muka dock, di antara pintu bay */
+  const xs=[]; for(let i=0;i<s.bays.length-1;i++) xs.push((s.bays[i].x+s.bays[i+1].x)/2); xs.push(s.bays[0].x-2.3,s.bays[s.bays.length-1].x+2.3);
+  for(const x of xs){ SP.add(gCyl(0.1,0.56,10),0xD7262E,x,PH+0.62,fz+0.14); SP.add(gCyl(0.05,0.1,8),0x2B2F3A,x,PH+0.95,fz+0.14); SP.add(gR(0.04,0.3,0.04,0),0x1B1E27,x+0.1,PH+0.72,fz+0.16);
+    plate('apar',0.3,0.3,x,PH+1.35,fz+0.13,0,shell); }
+  /* rambu di gerbang */
+  { const bx=G.booth.x+2.4, bz=G.booth.z+0.6; P.add(gCyl(0.05,2.6,6),0x9AA3BA,bx,1.3,bz); plate('apd',0.9,0.9,bx-0.06,2.15,bz,-Math.PI/2);
+    const sx=G.armX+1.2, sz=yZ-2.7; P.add(gCyl(0.05,2.3,6),0x9AA3BA,sx,1.15,sz); plate('speed',0.62,0.62,sx-0.06,2.1,sz,-Math.PI/2); }
+  /* polisi tidur setelah palang + kerucut di ujungnya */
+  { const bx=G.armX+3.2; for(let k=0;k<6;k++) P.add(gR(0.42,0.08,0.58,0.03),k%2?0x1B1E27:0xF0B43C,bx,0.13,yZ-1.45+k*0.58);
+    for(const dz of [-2.0,2.1]){ P.add(gCone(0.17,0.55,10),0xF26B1D,bx,0.38,yZ+dz); P.add(gCyl(0.12,0.06,10),0xF4F6FB,bx,0.42,yZ+dz); P.add(gR(0.38,0.04,0.38,0.02),0xF26B1D,bx,0.12,yZ+dz); } }
+  /* cermin cembung di ujung area tunggu */
+  { const mx=s.bays[0].x-4.6, mz=yZ+2.5; P.add(gCyl(0.05,2.6,6),0xF26B1D,mx,1.3,mz); P.add(gCyl(0.34,0.06,14),0xF26B1D,mx,2.65,mz-0.04,0,1,1,1,Math.PI/2,0); P.add(gCyl(0.29,0.03,14),0xCFE0FF,mx,2.65,mz-0.08,0,1,1,1,Math.PI/2,0); }
+  /* P3K & titik kumpul di Pos Sopir */
+  if(s.lounge){ const L=s.lounge; P.add(gR(0.5,0.5,0.18,0.04),0xF4F6FB,L.x+3.1,1.45,L.z-1.78); plate('p3k',0.34,0.34,L.x+3.1,1.45,L.z-1.68,0);
+    const tx=L.x-1.2, tz=L.z+4.0; P.add(gCyl(0.05,2.4,6),0x9AA3BA,tx,1.2,tz); plate('kumpul',0.8,0.8,tx,2.1,tz+0.06,0); }
+  /* tempat sampah terpilah di kantin (organik, anorganik, B3) */
+  { const C=canteen(s); [0x15803D,0xE9B526,0xD7262E].forEach((c,i)=>{ const x=C.x+2.0+i*0.62, z=C.z+3.75; P.add(gR(0.5,0.78,0.5,0.06),c,x,0.47,z); P.add(gR(0.54,0.08,0.54,0.03),0x2B2F3A,x,0.9,z); }); }
+  { const m=P.build(.55); g.add(m); } { const m=SP.build(.5); shell.add(m); } }
+let CHOCK=null;
+function syncChocks(){ if(!CHOCK){ const P=new Parts(); P.add(gR(0.26,0.2,0.32,0.04),0xF0B43C,0,0.1,0); P.add(gR(0.27,0.04,0.12,0.01),0x1B1E27,0,0.17,0.06);
+    CHOCK=new InstPool(P.geometry(),stdMat(.6,true),Store.tables.trucks.size*2+4); for(let i=0;i<CHOCK.max;i++) CHOCK.alloc(); }
+  let n=0; for(const t of Store.tables.trucks.values()){ if(!(t.state==='docked'||t.state==='store_docked')||(t.presence??1)<0.9) continue; const s=t.site; if(!s) continue;
+    const C=tClass(t), z=C.rear[0]+(C.tire||0.42)+0.17, h=t.heading, sh=Math.sin(h), ch=Math.cos(h), wx=t.pos.x+s.ox, wz=t.pos.z+s.oz;
+    for(const lx of [-1.12,1.12]){ if(n>=CHOCK.max) break; _pe.set(0,h,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(wx+sh*z+ch*lx,0.04,wz+ch*z-sh*lx),_pq,_ps.set(1,1,1)); CHOCK.set(n++,_pm); } }
+  for(let i=n;i<CHOCK.max;i++) CHOCK.set(i,_hide); }
+
 /* ==========================================================================
    LAPISAN 4 · UI — panel, tabel, inspeksi data. Hanya MEMBACA Store.
    ========================================================================== */
@@ -6235,6 +6503,12 @@ function renderDetail(){
       `<div class="chips">${chip(e.hold?['Tertahan QC','warn']:e.order?(e.ready?['Siap kirim','ok']:L.type==='slot'&&Store.get('slots',L.id)?.code?.startsWith('PK')?['Sedang di-picking','info']:['Pesanan','info']):L.type==='rack'?(Store.get('racks',L.id)?.level?['Di rak cadangan','ok']:['Lokasi picking','ok']):L.type==='slot'?(Store.get('slots',L.id)?.reserved?['Dijadwalkan muat','info']:['Disiapkan','ok']):L.type==='fork'?['Dipindahkan','info']:['Di truk','info'])}<span>${e.order?(e.packing==='white'?'Palet campuran · dibungkus stretch film':'Palet campuran · sedang disusun'):e.packing==='crate'?'Krat plastik':e.packing==='white'?'Kardus putih':'Kardus'}</span></div>
       ${e.order?`<div class="prog"><div class="h"><span>Baris pesanan ${esc(e.order)}</span><b>${e.lines}/${e.need}</b></div>${bar(e.lines/e.need*100,e.ready?'g':'')}</div>`:''}
       <dl class="kv">${e.order?`<dt>Pesanan</dt><dd>${esc(e.order)}</dd><dt>Isi</dt><dd>${esc(e.items.length?e.items.join(', '):'Belum ada karton')}</dd>`:''}<dt>Jumlah</dt><dd>${esc(e.qty)} unit</dd><dt>Berat kotor</dt><dd>${esc(e.kg)} kg</dd><dt>Lokasi</dt><dd>${esc(where)}</dd><dt>Lot</dt><dd>${esc(e.lot)}</dd><dt>Diterima</dt><dd>${esc(e.recv)}</dd><dt>Site</dt><dd>${esc(s.name)}</dd></dl>`;
+  } else if(e.kind==='person'&&e.kp){   /* v52: warga kampung (SPBU, masjid, warung) */
+    const S=sholatNow(), place=e.role==='Petugas SPBU'||e.role==='Kasir SPBU'?'SPBU':e.role==='Marbot masjid'?'Masjid Al-Hikmah':e.role==='Pedagang'?KAMPUNG.wNames[e.kpW]:e.role==='Montir tambal ban'?'Tambal Ban':'Deretan warung';
+    const job={'Petugas SPBU':'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir','Kasir SPBU':'Melayani pembeli di kios, mencatat penjualan','Pedagang':'Memasak, menyiapkan pesanan, melayani pembeli','Montir tambal ban':'Menambal dan memompa ban motor','Marbot masjid':'Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah','Pembeli':'Makan, ngopi, mengobrol di warung'}[e.role]||'';
+    h=header(IC.person,'',`Warga kampung · ${esc(place)}`,e.name,e.role)+dataBlock(e)+
+      `<div class="chips">${chip(/^Sholat/.test(e.doing)?['Sholat','ok']:e.v>0.1?['Berjalan','ok']:['Beraktivitas','info'])}<span>${esc(e.doing)}</span></div>
+      <dl class="kv"><dt>Peran</dt><dd>${esc(e.role)}</dd><dt>Tempat</dt><dd>${esc(place)}</dd><dt>Tugas</dt><dd>${esc(job)}</dd><dt>Ikut sholat berjamaah</dt><dd>${e.kpJamaah?'Ya':'Tidak tentu'}${S?` · sekarang waktu ${esc(S.n)}`:''}</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
   } else if(e.kind==='person'){
     h=header(IC.person,'',`Pekerja · ${s.id}`,e.name,e.role)+dataBlock(e)+
       `<div class="chips">${chip(e.lunch?(e.lunch.phase==='eat'?['Istirahat','ok']:['Ke/dari kantin','info']):e.zw?['Menunggu lorong','warn']:e.v>0.1?['Berjalan','ok']:['Bertugas','info'])}<span>${esc(e.doing)}</span></div>
@@ -6694,6 +6968,8 @@ function searchIndex(){
   for(const m of Store.tables.machines.values()) items.push({label:m.code+' · '+m.siteId,sub:`Mesin · ${m.name}${m.type==='sorter'?` · ${sortRate(Store.get('sites',m.siteId)).toLocaleString('id-ID')} paket/jam`:` · ${m.busy?'memutar':'siaga'}`}`,icon:IC.box,go:()=>select(m,true)});
   for(const s of Store.tables.shipments.values()) items.push({label:s.id,sub:`Pengiriman · ${s.origin} → ${s.destination}`,icon:IC.doc.replace(/14/g,'22'),go:()=>select(s,true)});
   for(const p of Store.tables.people.values()) if(p.siteId) items.push({label:p.name,sub:`Pekerja · ${p.role} · ${p.siteId}`,icon:IC.person,go:()=>select(p,true)});
+  for(const p of Store.tables.people.values()) if(p.kp) items.push({label:p.name,sub:`Warga kampung · ${p.role}`,icon:IC.person,go:()=>select(p,true)});
+  items.push({label:'SPBU',sub:'Kampung · bensin & solar 24 jam',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx-23,0,KAMPUNG.cz-12),1.3)},{label:'Masjid Al-Hikmah',sub:'Kampung · masjid',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx+24,0,KAMPUNG.cz-8),1.3)},{label:'Deretan warung',sub:'Kampung · warung makan, kopi, bakso, sembako',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx-10,0,KAMPUNG.cz+27),1.4)});
   return EN?items.map(it=>({...it,label:T(it.label),sub:T(it.sub)})):items;   /* v46: mode EN mencari & menyorot teks Inggris */
 }
 /* v32.1 · pencarian ramah ponsel: layar penuh di ≤820 px, saran cepat saat kolom kosong, teks yang cocok disorot */
@@ -6765,6 +7041,11 @@ function cineCandidates(){
     const sup=s.people.find(p=>p.role==='Pengawas dock'); if(sup&&sup.pose) c.push({key:sup.id,score:3,rec:sup,zoom:3.1,phi:0.42,title:`${sup.name}`,sub:`${sup.doing} · ${s.name}`});
     c.push({key:s.id,score:2,rec:s,zoom:0.95,phi:0.72,title:s.name,sub:`${s.type} · ${siteNumbers(s).docked} truk di dock`});
   }
+  /* v52: kampung: SPBU, warung, sholat berjamaah */
+  { const K=KAMPUNG, S=sholatNow(), kp=Store.all('people').filter(p=>p.kp);
+    if(S&&kp.some(p=>/^Sholat/.test(p.doing))) c.push({key:'masjid',score:6,pos:new THREE.Vector3(K.cx+24,0,K.cz+6),zoom:1.9,phi:0.55,title:`Sholat ${S.n} berjamaah`,sub:'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU'});
+    const sp=kp.find(p=>p.role==='Petugas SPBU'&&p.pose==='push'); if(sp) c.push({key:'spbu',score:3.5,rec:sp,zoom:2.4,phi:0.5,title:sp.doing,sub:`${sp.name} · petugas SPBU`});
+    const bu=kp.filter(p=>p.role==='Pembeli'&&p.pose==='sitchat'); if(bu.length>=2) c.push({key:'warung',score:3.5,pos:new THREE.Vector3(K.cx-24,0,K.cz+32),zoom:2.2,phi:0.5,title:'Warung siang ramai',sub:`${bu.length} pembeli · makan, ngopi, mengobrol`}); }
   /* v51: pabrik pemasok: truk dimuat di dock pabrik atau keluar ke lajur tol */
   { const F=factoryOf(); if(F){ const out=F.leaving&&Store.get('trucks',F.leaving), here=F.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(t=>t&&t.state==='factory');
     if(out&&out.state==='inbound') c.push({key:'pabrik-out',score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
@@ -7416,7 +7697,7 @@ async function runLangTest(){
     tableOpen=true; for(const k of Object.keys(TABLES)) await step(tag+' tabel '+k,()=>{ tableTab=k; renderTable(); }); tableOpen=false; $('#tvBody').innerHTML='';
     await step(tag+' menu site',()=>$('#siteBtn').click()); closeMenus();
     for(const nt of ['alerts','events']) await step(tag+' notif '+nt,()=>{ notifTab=nt; renderNotif(); });
-    for(const qq of ['','trk','gudang','forklift','palet','krm','pabrik']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
+    for(const qq of ['','trk','gudang','forklift','palet','krm','pabrik','spbu','warung']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
     q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
     for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
   await pass('awal'); await tour();

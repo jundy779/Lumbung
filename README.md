@@ -367,7 +367,9 @@ Sejak v45:
 - [x] Sorter paket di DC, mesin stretch wrapping, giliran masuk gerbang · v50
 - [x] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan · v51
 - [x] Pabrik pemasok di ujung tol sebagai asal truk bongkar · v51
-- [ ] Rantai pasok kota: bongkar manual oleh kuli, angkot, motor, SPBU, masjid, warung
+- [x] Kehidupan kota: angkot, MPV, pikap, motor warga, SPBU, masjid, deretan warung, warga dengan pekerjaannya · v52
+- [x] Perlengkapan K3 gudang (APAR, rambu APD, ganjal roda, P3K, titik kumpul) dan petugas kebersihan · v52
+- [ ] Bongkar manual oleh kuli untuk muatan curah/karung, kantor admin gudang, ruang loker
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

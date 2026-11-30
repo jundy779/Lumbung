@@ -200,6 +200,12 @@ function renderDetail(){
       `<div class="chips">${chip(e.hold?['Tertahan QC','warn']:e.order?(e.ready?['Siap kirim','ok']:L.type==='slot'&&Store.get('slots',L.id)?.code?.startsWith('PK')?['Sedang di-picking','info']:['Pesanan','info']):L.type==='rack'?(Store.get('racks',L.id)?.level?['Di rak cadangan','ok']:['Lokasi picking','ok']):L.type==='slot'?(Store.get('slots',L.id)?.reserved?['Dijadwalkan muat','info']:['Disiapkan','ok']):L.type==='fork'?['Dipindahkan','info']:['Di truk','info'])}<span>${e.order?(e.packing==='white'?'Palet campuran · dibungkus stretch film':'Palet campuran · sedang disusun'):e.packing==='crate'?'Krat plastik':e.packing==='white'?'Kardus putih':'Kardus'}</span></div>
       ${e.order?`<div class="prog"><div class="h"><span>Baris pesanan ${esc(e.order)}</span><b>${e.lines}/${e.need}</b></div>${bar(e.lines/e.need*100,e.ready?'g':'')}</div>`:''}
       <dl class="kv">${e.order?`<dt>Pesanan</dt><dd>${esc(e.order)}</dd><dt>Isi</dt><dd>${esc(e.items.length?e.items.join(', '):'Belum ada karton')}</dd>`:''}<dt>Jumlah</dt><dd>${esc(e.qty)} unit</dd><dt>Berat kotor</dt><dd>${esc(e.kg)} kg</dd><dt>Lokasi</dt><dd>${esc(where)}</dd><dt>Lot</dt><dd>${esc(e.lot)}</dd><dt>Diterima</dt><dd>${esc(e.recv)}</dd><dt>Site</dt><dd>${esc(s.name)}</dd></dl>`;
+  } else if(e.kind==='person'&&e.kp){   /* v52: warga kampung (SPBU, masjid, warung) */
+    const S=sholatNow(), place=e.role==='Petugas SPBU'||e.role==='Kasir SPBU'?'SPBU':e.role==='Marbot masjid'?'Masjid Al-Hikmah':e.role==='Pedagang'?KAMPUNG.wNames[e.kpW]:e.role==='Montir tambal ban'?'Tambal Ban':'Deretan warung';
+    const job={'Petugas SPBU':'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir','Kasir SPBU':'Melayani pembeli di kios, mencatat penjualan','Pedagang':'Memasak, menyiapkan pesanan, melayani pembeli','Montir tambal ban':'Menambal dan memompa ban motor','Marbot masjid':'Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah','Pembeli':'Makan, ngopi, mengobrol di warung'}[e.role]||'';
+    h=header(IC.person,'',`Warga kampung · ${esc(place)}`,e.name,e.role)+dataBlock(e)+
+      `<div class="chips">${chip(/^Sholat/.test(e.doing)?['Sholat','ok']:e.v>0.1?['Berjalan','ok']:['Beraktivitas','info'])}<span>${esc(e.doing)}</span></div>
+      <dl class="kv"><dt>Peran</dt><dd>${esc(e.role)}</dd><dt>Tempat</dt><dd>${esc(place)}</dd><dt>Tugas</dt><dd>${esc(job)}</dd><dt>Ikut sholat berjamaah</dt><dd>${e.kpJamaah?'Ya':'Tidak tentu'}${S?` · sekarang waktu ${esc(S.n)}`:''}</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
   } else if(e.kind==='person'){
     h=header(IC.person,'',`Pekerja · ${s.id}`,e.name,e.role)+dataBlock(e)+
       `<div class="chips">${chip(e.lunch?(e.lunch.phase==='eat'?['Istirahat','ok']:['Ke/dari kantin','info']):e.zw?['Menunggu lorong','warn']:e.v>0.1?['Berjalan','ok']:['Bertugas','info'])}<span>${esc(e.doing)}</span></div>
@@ -659,6 +665,8 @@ function searchIndex(){
   for(const m of Store.tables.machines.values()) items.push({label:m.code+' · '+m.siteId,sub:`Mesin · ${m.name}${m.type==='sorter'?` · ${sortRate(Store.get('sites',m.siteId)).toLocaleString('id-ID')} paket/jam`:` · ${m.busy?'memutar':'siaga'}`}`,icon:IC.box,go:()=>select(m,true)});
   for(const s of Store.tables.shipments.values()) items.push({label:s.id,sub:`Pengiriman · ${s.origin} → ${s.destination}`,icon:IC.doc.replace(/14/g,'22'),go:()=>select(s,true)});
   for(const p of Store.tables.people.values()) if(p.siteId) items.push({label:p.name,sub:`Pekerja · ${p.role} · ${p.siteId}`,icon:IC.person,go:()=>select(p,true)});
+  for(const p of Store.tables.people.values()) if(p.kp) items.push({label:p.name,sub:`Warga kampung · ${p.role}`,icon:IC.person,go:()=>select(p,true)});
+  items.push({label:'SPBU',sub:'Kampung · bensin & solar 24 jam',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx-23,0,KAMPUNG.cz-12),1.3)},{label:'Masjid Al-Hikmah',sub:'Kampung · masjid',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx+24,0,KAMPUNG.cz-8),1.3)},{label:'Deretan warung',sub:'Kampung · warung makan, kopi, bakso, sembako',icon:IC.depot,go:()=>flyTo(new THREE.Vector3(KAMPUNG.cx-10,0,KAMPUNG.cz+27),1.4)});
   return EN?items.map(it=>({...it,label:T(it.label),sub:T(it.sub)})):items;   /* v46: mode EN mencari & menyorot teks Inggris */
 }
 /* v32.1 · pencarian ramah ponsel: layar penuh di ≤820 px, saran cepat saat kolom kosong, teks yang cocok disorot */
@@ -730,6 +738,11 @@ function cineCandidates(){
     const sup=s.people.find(p=>p.role==='Pengawas dock'); if(sup&&sup.pose) c.push({key:sup.id,score:3,rec:sup,zoom:3.1,phi:0.42,title:`${sup.name}`,sub:`${sup.doing} · ${s.name}`});
     c.push({key:s.id,score:2,rec:s,zoom:0.95,phi:0.72,title:s.name,sub:`${s.type} · ${siteNumbers(s).docked} truk di dock`});
   }
+  /* v52: kampung: SPBU, warung, sholat berjamaah */
+  { const K=KAMPUNG, S=sholatNow(), kp=Store.all('people').filter(p=>p.kp);
+    if(S&&kp.some(p=>/^Sholat/.test(p.doing))) c.push({key:'masjid',score:6,pos:new THREE.Vector3(K.cx+24,0,K.cz+6),zoom:1.9,phi:0.55,title:`Sholat ${S.n} berjamaah`,sub:'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU'});
+    const sp=kp.find(p=>p.role==='Petugas SPBU'&&p.pose==='push'); if(sp) c.push({key:'spbu',score:3.5,rec:sp,zoom:2.4,phi:0.5,title:sp.doing,sub:`${sp.name} · petugas SPBU`});
+    const bu=kp.filter(p=>p.role==='Pembeli'&&p.pose==='sitchat'); if(bu.length>=2) c.push({key:'warung',score:3.5,pos:new THREE.Vector3(K.cx-24,0,K.cz+32),zoom:2.2,phi:0.5,title:'Warung siang ramai',sub:`${bu.length} pembeli · makan, ngopi, mengobrol`}); }
   /* v51: pabrik pemasok: truk dimuat di dock pabrik atau keluar ke lajur tol */
   { const F=factoryOf(); if(F){ const out=F.leaving&&Store.get('trucks',F.leaving), here=F.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(t=>t&&t.state==='factory');
     if(out&&out.state==='inbound') c.push({key:'pabrik-out',score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
@@ -1381,7 +1394,7 @@ async function runLangTest(){
     tableOpen=true; for(const k of Object.keys(TABLES)) await step(tag+' tabel '+k,()=>{ tableTab=k; renderTable(); }); tableOpen=false; $('#tvBody').innerHTML='';
     await step(tag+' menu site',()=>$('#siteBtn').click()); closeMenus();
     for(const nt of ['alerts','events']) await step(tag+' notif '+nt,()=>{ notifTab=nt; renderNotif(); });
-    for(const qq of ['','trk','gudang','forklift','palet','krm','pabrik']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
+    for(const qq of ['','trk','gudang','forklift','palet','krm','pabrik','spbu','warung']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
     q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
     for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
   await pass('awal'); await tour();

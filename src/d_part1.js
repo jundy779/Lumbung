@@ -466,6 +466,121 @@ function carPools(n){ if(CARS) return CARS; const B=new Parts(), Dt=new Parts();
     M.box(0.62,0.56,0.56,0.08,0x7C3AED,0,1.18,-0.66); M.box(0.64,0.08,0.58,0.02,0xF4F6FB,0,1.3,-0.66);
     MOTO=new InstPool(M.geometry(),gloss(stdMat(.45,true),0.3,0.7),Math.ceil(n/3)+4); }
   return CARS; }
+/* v52: ragam kendaraan kota (hanya tampilan). Tiap mobil di lalu lintas digambar sebagai satu jenis menurut hash ID-nya:
+   sedan (pool CARS), MPV keluarga, angkot (mikrolet berwarna per trayek), pikap bak terbuka berisi muatan, atau motor warga.
+   Simulasi tidak berubah: panjang & jarak ikut tetap milik record `cars`. */
+let CITYV=null;
+const ANGKOT_COL=['#4FB3E8','#2FA866','#C0392B','#E9B526','#1F6FD1','#E07B39'];
+const MOTOR_COL=['#1B2340','#C0392B','#2E5BFF','#178A55','#E5E7EB','#6B21A8','#F59E0B','#0F766E'];
+function vehType(id){ const h=strHash(id+'#jenis')%100; return h<16?'motor':h<30?'angkot':h<52?'mpv':h<62?'pickup':'sedan'; }
+function cityVehPools(n){ if(CITYV) return CITYV; const mk=(B,D,cnt)=>({body:new InstPool(B.geometry(),gloss(stdMat(.3),0.28,0.85),cnt,{color:true}),detail:new InstPool(D.geometry(),gloss(stdMat(.45,true),0.3,0.7),cnt)});
+  const wheels=(D,xs,zs,y=0.32)=>{ for(const sx of xs) for(const lz of zs) D.add(gWheelLo(),0x23262F,sx,y,lz); };
+  const lamps=(D,zf,zr,y,w)=>{ for(const sx of [-1,1]){ D.add(gR(0.3,0.12,0.05,0),0xF5F7FF,sx*w,y,zf); D.add(gR(0.28,0.12,0.05,0),0xE5484D,sx*w,y+0.04,zr); } };
+  /* MPV: badan tinggi, kaca panjang */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.74,0.7,4.25,0.26,3),0xFFFFFF,0,0.66,0); B.add(gR(1.62,0.08,2.95,0.05),0xFFFFFF,0,1.66,-0.28);
+    D.add(gR(1.66,0.62,3.0,0.2,3),0x1B2340,0,1.33,-0.28); D.add(gR(1.5,0.08,0.06,0),0x8A93A8,0,0.5,2.13); lamps(D,2.12,-2.12,0.78,0.6); wheels(D,[-0.8,0.8],[1.35,-1.3],0.34);
+    CITYV={mpv:mk(B,D,n)}; }
+  /* angkot (mikrolet): kotak tinggi, pintu samping terbuka, papan trayek di atap, garis putih */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.62,1.28,3.85,0.16,3),0xFFFFFF,0,1.02,0); B.add(gR(1.5,0.1,3.4,0.05),0xFFFFFF,0,1.7,-0.15);
+    D.add(gR(1.65,0.46,2.5,0.06),0x1B2340,0,1.38,-0.45); D.add(gR(1.4,0.55,0.06,0.03),0x1B2340,0,1.36,1.93); D.add(gR(1.4,0.46,0.06,0.03),0x1B2340,0,1.38,-1.93);
+    for(const sx of [-1,1]) D.add(gR(0.04,0.14,3.7,0),0xF4F6FB,sx*0.825,0.86,0); D.add(gR(0.04,0.95,0.86,0),0x0E1220,0.83,1.05,0.55);
+    D.add(gR(1.1,0.3,0.08,0.03),0xF4F6FB,0,1.92,1.45); D.add(gR(0.9,0.12,0.09,0.02),0x1B2340,0,1.92,1.46); D.add(gR(1.66,0.12,0.06,0),0x8A93A8,0,0.45,1.94);
+    lamps(D,1.95,-1.95,0.72,0.56); wheels(D,[-0.74,0.74],[1.25,-1.2],0.3); CITYV.angkot=mk(B,D,n); }
+  /* pikap: kabin + bak terbuka dengan karung & krat */
+  { const B=new Parts(), D=new Parts(); B.add(gR(1.7,0.9,1.85,0.2,3),0xFFFFFF,0,1.0,1.25); B.add(gR(1.7,0.45,0.9,0.12),0xFFFFFF,0,0.72,2.1);
+    B.add(gR(1.72,0.12,2.45,0.04),0xFFFFFF,0,0.64,-1.0); for(const sx of [-1,1]) B.add(gR(0.07,0.42,2.45,0.02),0xFFFFFF,sx*0.83,0.9,-1.0); B.add(gR(1.72,0.42,0.07,0.02),0xFFFFFF,0,0.9,-2.2);
+    D.add(gR(1.6,0.5,1.4,0.16),0x1B2340,0,1.3,1.3); D.add(gR(1.6,0.24,4.4,0.04),0x2B2F3A,0,0.42,0);
+    for(let i=0;i<4;i++) D.add(gR(0.62,0.42,0.75,0.2),0xD9C8A0,-0.38+(i%2)*0.76,1.0,-0.55-Math.floor(i/2)*0.85); D.add(gR(0.7,0.5,0.6,0.04),0x2F8F4E,0.3,1.32,-1.0);
+    lamps(D,2.56,-2.24,0.75,0.6); wheels(D,[-0.8,0.8],[1.6,-1.3],0.34); CITYV.pickup=mk(B,D,n); }
+  /* motor warga: motor + pengendara (jaket & helm berwarna per motor) */
+  { const D=new Parts(), B=new Parts(); D.box(0.3,0.34,1.3,0.12,0x23262F,0,0.6,0); D.box(0.28,0.12,0.6,0.04,0x3A3F4F,0,0.84,-0.15);
+    for(const lz of [0.62,-0.6]) D.add(gWheelLo(),0x1B1E27,0,0.3,lz,0,0.45,0.9,0.9); D.box(0.5,0.05,0.05,0.02,0x9AA3BA,0,1.05,0.5);
+    for(const sx of [-1,1]) D.box(0.12,0.42,0.14,0.04,0x2B2F3A,sx*0.14,0.8,0.05); D.add(gSph(0.12,8),0xC68B5E,0,1.56,0.04); D.box(0.12,0.06,0.04,0.02,0xF5F7FF,0,0.86,0.66);
+    B.add(gCap(0.17,0.34),0xFFFFFF,0,1.2,-0.05); B.add(gSph(0.155,10),0xFFFFFF,0,1.63,0.02); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,0.18,1.12,0.18); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,-0.18,1.12,0.18);
+    CITYV.motor=mk(B,D,Math.ceil(n*0.3)+4); }
+  return CITYV; }
+/* v52: blok kampung (2,1): SPBU, masjid, deretan warung, rumah warga. Tanpa R() (lihat buildCityView). */
+function kSign(g,text,sub,x,y,z,ry,w,h,bg,fg='#FFFFFF'){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:canvasTex(512,Math.round(512*h/w),(c,W,H)=>{ c.fillStyle=bg; c.fillRect(0,0,W,H); c.fillStyle=fg; c.textAlign='center'; c.textBaseline='middle';
+    const t=T(text); let fs=Math.round(H*(sub?0.42:0.56)); c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; while(c.measureText(t).width>W-24&&fs>10){ fs-=2; c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; }
+    c.fillText(t,W/2,sub?H*0.38:H/2+2); if(sub){ let f2=Math.round(H*0.24); c.font=`600 ${f2}px "Plus Jakarta Sans", system-ui, sans-serif`; c.fillText(T(sub),W/2,H*0.76); } }),side:THREE.DoubleSide}));
+  m.position.set(x,y,z); m.rotation.y=ry; g.add(m); return m; }
+function kMotor(P,x,z,ry,col){ const c=Math.cos(ry), s=Math.sin(ry), at=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
+  const put=(geo,cl,lx,y,lz,sx=1,sy=1,sz=1)=>{ const [wx,wz]=at(lx,lz); P.add(geo,cl,wx,y,wz,ry,sx,sy,sz); };
+  put(gR(0.3,0.34,1.3,0.12),col,0,0.6,0); put(gR(0.28,0.12,0.6,0.04),0x2B2F3A,0,0.84,-0.15); for(const lz of [0.62,-0.6]) put(gWheelLo(),0x1B1E27,0,0.3,lz,0.45,0.9,0.9); put(gR(0.5,0.05,0.05,0.02),0x9AA3BA,0,1.05,0.5); }
+function buildKampung(g,P,TR,BB,lamp){ const K=KAMPUNG, X=x=>K.cx+x, Z=z=>K.cz+z, GRN=0x169B62, WHT=0xF4F6FB;
+  const box=(w,h,d,col,x,y,z,r=0.04)=>P.box(w,h,d,r,col,X(x),y,Z(z));
+  const kTree=(x,z,sc=0.8)=>{ if(LOOK.real) realTree(TR,X(x),Z(z),sc,0); else { TR.add(gCyl(0.11,1.0,6),0xB58B63,X(x),0.58,Z(z)); TR.add(gSph(1,10),0x5FB880,X(x),1.03+sc*1.05,Z(z),0,sc,sc*1.25,sc); } BB.add(sc*2.4,sc*2.4,X(x),Z(z),0.1); };
+  /* ---- lantai ---- */
+  box(37.5,0.06,40,0xC9CED8,-23.75,0.1,-13.5,0); box(31,0.06,33,0xE8E2D4,26.2,0.1,-13.6,0); box(85,0.06,10.4,0xD8D2C6,0,0.1,25.4,0);
+  for(const z0 of [-30,-27]) box(8,0.012,0.18,0xFFFFFF,-23.5,0.14,z0,0);
+  /* ---- SPBU ---- */
+  const C=K.canopy; for(const dx of [-11,0,11]) for(const dz of [-5,5]) box(0.5,C.h,0.5,0xE9EDF4,C.x+dx,C.h/2,C.z+dz);
+  box(C.w,0.7,C.d,WHT,C.x,C.h+0.35,C.z); box(C.w+0.25,0.55,C.d+0.25,GRN,C.x,C.h+0.5,C.z); box(C.w+0.3,0.1,C.d+0.3,WHT,C.x,C.h+0.82,C.z);
+  for(const dx of [-8,-3,3,8]) for(const dz of [-3.5,3.5]){ box(1.6,0.06,0.5,0xFFFDF2,C.x+dx,C.h-0.02,C.z+dz,0); View.lampPts.push([X(C.x+dx),C.h-0.3,Z(C.z+dz)]); }
+  for(const ix of K.isl){ box(1.2,0.25,5.4,0xE6E1D6,ix,0.13,K.islZ); for(const dz of [-2.75,2.75]) P.add(gCyl(0.12,0.9,8),0xF0B43C,X(ix),0.45,Z(K.islZ+dz));
+    for(const dz of [-1.3,1.3]){ box(0.75,1.75,0.6,WHT,ix,1.12,K.islZ+dz,0.06); box(0.6,0.45,0.04,0x1B2340,ix,1.6,K.islZ+dz-0.32,0); box(0.6,0.45,0.04,0x1B2340,ix,1.6,K.islZ+dz+0.32,0); box(0.8,0.16,0.64,GRN,ix,2.06,K.islZ+dz,0.03);
+      for(const sx of [-1,1]) box(0.08,0.4,0.12,0x2B2F3A,ix+sx*0.42,1.0,K.islZ+dz,0.02); } }
+  const Kk=K.kiosk; box(Kk.w,Kk.h,Kk.d,WHT,Kk.x,Kk.h/2+0.1,Kk.z,0.1); box(Kk.w+0.3,0.5,Kk.d+0.3,GRN,Kk.x,Kk.h+0.2,Kk.z); box(Kk.w*0.62,2.3,0.06,0x6F8FB8,Kk.x+2,1.45,Kk.z-Kk.d/2-0.02,0);
+  box(1.6,2.3,0.07,0x2B2F3A,Kk.x+3,1.3,Kk.z-Kk.d/2-0.04,0); for(let i=0;i<3;i++) box(1.0,2.0,0.07,i===2?0x2E5BFF:0x9AA3BA,Kk.x-11+i*1.4,1.15,Kk.z-Kk.d/2-0.04,0);
+  for(let i=0;i<4;i++) box(1.0,0.9,0.5,0xDCE3E6,Kk.x+9+i*0.05,0.55+i*0.0,Kk.z+Kk.d/2+0.5,0.05);
+  kSign(g,'Minimarket · Toilet · Musholla','',X(Kk.x),Kk.h-0.55,Z(Kk.z-Kk.d/2-0.08),Math.PI,10,0.7,'#169B62');
+  for(const [x,z,ry,w] of [[C.x,C.z+C.d/2+0.18,0,9],[C.x-C.w/2-0.18,C.z,-Math.PI/2,6]]) kSign(g,'SPBU','Bensin · Solar · 24 jam',X(x),C.h+0.5,Z(z),ry,w,0.55,'#169B62');
+  box(1.7,7.6,0.5,GRN,-40.3,3.8,-29.2,0.06); box(1.9,0.4,0.6,WHT,-40.3,7.8,-29.2); for(const ry of [0,Math.PI]) kSign(g,'SPBU','Bensin 90 · 92 · Solar',X(-40.3),5.6,Z(-29.2+(ry?-0.27:0.27)),ry,1.6,3.0,'#169B62');
+  box(0.5,1.3,0.5,0x2E5BFF,-7,0.75,-2.5,0.08); kSign(g,'Angin','',X(-7),1.62,Z(-2.24),0,0.55,0.25,'#2E5BFF');
+  /* tangki BBM sedang membongkar ke tangki pendam */
+  { const tx=-39.4, tz=-14.5; box(2.3,2.3,2.0,0xF4F6FB,tx,1.55,tz-3.4,0.25); box(2.2,0.6,1.95,0x1B2340,tx,2.15,tz-4.0,0.15); box(2.2,0.3,8.4,0x2B2F3A,tx,0.62,tz,0.05);
+    P.add(gCyl(1.15,6.0,18),0xE9EDF4,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0); P.add(gCyl(1.18,0.25,18),GRN,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0);
+    for(const lz of [-3.4,0.6,2.2,3.6]) for(const sx of [-1,1]) P.add(gWheelLo(),0x23262F,X(tx+sx*1.0),0.34,Z(tz+lz)); box(0.12,0.12,3.2,0x2B2F3A,tx+1.3,0.15,tz+3.2,0.04); P.add(gCyl(0.35,0.06,12),0x2B2F3A,X(tx+1.3),0.13,Z(tz+4.8)); }
+  /* kendaraan yang sedang mengisi */
+  addCar(P,0x9AA4C2,X(K.isl[1]-1.95),Z(K.islZ-0.3),0); addCar(P,0x1B2340,X(K.isl[2]+1.95),Z(K.islZ+0.4),0);
+  kMotor(P,X(K.isl[0]+1.5),Z(K.islZ-1.1),0,0xC0392B); kMotor(P,X(K.isl[0]-1.5),Z(K.islZ+0.6),0,0x1B2340); kMotor(P,X(K.isl[2]-1.45),Z(K.islZ-0.9),0,0x2E5BFF);
+  /* ---- masjid ---- */
+  const H=K.hall, hx0=H.x-H.w/2, hz1=H.z+H.d/2;
+  box(H.w,H.h,H.d,WHT,H.x,H.h/2+0.1,H.z,0.08); box(H.w+0.4,0.45,H.d+0.4,0x1F8A70,H.x,H.h+0.22,H.z,0.05);
+  for(let i=0;i<5;i++){ const z=H.z-H.d/2+2+i*3; box(0.06,2.6,1.2,0x1F8A70,hx0-0.02,2.6,z,0.02); box(0.07,2.0,0.9,0xBFD8E6,hx0-0.05,2.5,z,0.02); }
+  for(let i=0;i<5;i++){ const x=H.x-H.w/2+2.2+i*3.4; box(1.2,2.4,0.06,0x1F8A70,x,2.6,hz1+0.02,0.02); }
+  box(1.6,5.2,3.0,WHT,hx0-0.8,2.7,H.z,0.1); P.add(gHemi(1.5,12),0x1F8A70,X(hx0-0.8),5.3,Z(H.z),0,0.55,0.7,1); /* mihrab menonjol di dinding barat (arah kiblat) */
+  P.add(gCyl(5.6,1.4,24),WHT,X(H.x),H.h+1.1,Z(H.z)); P.add(gHemi(5.7,24),0x1F8A70,X(H.x),H.h+1.8,Z(H.z),0,1,0.95,1); P.add(gCyl(0.1,1.6,6),0xE9C46A,X(H.x),H.h+8.0,Z(H.z)); P.add(gSph(0.3,10),0xE9C46A,X(H.x),H.h+7.4,Z(H.z));
+  for(const dx of [-1,1]) for(const dz of [-1,1]){ P.add(gCyl(0.9,1.2,12),WHT,X(H.x+dx*(H.w/2-1)),H.h+0.9,Z(H.z+dz*(H.d/2-1))); P.add(gHemi(0.9,12),0x1F8A70,X(H.x+dx*(H.w/2-1)),H.h+1.5,Z(H.z+dz*(H.d/2-1))); }
+  /* serambi di sisi selatan: atap rendah bertiang */
+  box(H.w,0.35,K.serambi.z1-K.serambi.z0+0.6,0x1F8A70,H.x,3.9,(K.serambi.z0+K.serambi.z1)/2); box(H.w,0.12,K.serambi.z1-K.serambi.z0,0xEFE9DA,H.x,0.18,(K.serambi.z0+K.serambi.z1)/2);
+  for(let i=0;i<7;i++) box(0.3,3.7,0.3,WHT,H.x-H.w/2+0.4+i*(H.w-0.8)/6,1.95,K.serambi.z1);
+  for(const sp of KP_SAJADAH) box(0.75,0.02,1.15,(sp.x*7|0)%2?0x8B1E1E:0x1F6F4A,sp.x,0.25,sp.z,0);
+  box(2.4,0.7,0.35,0x8A5A3B,H.x+H.w/2-1.8,0.55,K.serambi.z1+0.5); /* rak sandal */
+  kSign(g,'Masjid Al-Hikmah','',X(H.x),3.55,Z(K.serambi.z1+0.16),0,8,0.6,'#1F8A70');
+  /* menara */
+  { const mx=37.5, mz=-25.5; box(2.4,3,2.4,WHT,mx,1.6,mz,0.1); P.add(gCyl(0.95,15,12),WHT,X(mx),10,Z(mz)); P.add(gCyl(1.4,0.35,14),0x1F8A70,X(mx),14.2,Z(mz)); P.add(gCyl(1.0,1.6,12),WHT,X(mx),15.3,Z(mz));
+    P.add(gHemi(1.05,12),0x1F8A70,X(mx),16.1,Z(mz),0,1,1.4,1); P.add(gCyl(0.06,1.2,6),0xE9C46A,X(mx),17.9,Z(mz)); for(const sx of [-1,1]) box(0.35,0.5,0.3,0x5A6178,mx+sx*0.9,14.9,mz,0.05); }
+  /* tempat wudhu */
+  { const wx=37.5, wz=-6.5; box(6.5,0.25,3.2,0x1F8A70,wx,2.9,wz); for(const sx of [-1,1]) for(const sz of [-1,1]) box(0.2,2.8,0.2,WHT,wx+sx*3,1.5,wz+sz*1.4); box(6.0,0.9,0.5,0xDCE3E6,wx,0.55,wz-1.2,0.05);
+    for(let i=0;i<7;i++) box(0.06,0.25,0.06,0x9AA3BA,wx-2.6+i*0.86,1.25,wz-1.4,0.01); }
+  /* pagar halaman masjid */
+  { const F=new Parts(); const fx0=11.6, fx1=41.6, fz0=-30.2, fz1=2.6; const seg=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az); F.add(gR(Math.abs(bx-ax)+0.12,0.9,Math.abs(bz-az)+0.12,0.03),0xF4F6FB,X((ax+bx)/2),0.55,Z((az+bz)/2)); for(let k=0;k<=Math.floor(L/2.5);k++){ const u=k/Math.max(1,Math.floor(L/2.5)); F.add(gR(0.3,1.1,0.3,0.04),0x1F8A70,X(ax+(bx-ax)*u),0.65,Z(az+(bz-az)*u)); } };
+    seg(fx0,fz0,20,fz0); seg(28,fz0,fx1,fz0); seg(fx1,fz0,fx1,fz1); seg(fx0,fz0,fx0,fz1); seg(fx0,fz1,11.8,fz1); seg(14.4,fz1,fx1,fz1);
+    for(const gx of [20,28]){ F.add(gR(0.5,3.4,0.5,0.05),0x1F8A70,X(gx),1.8,Z(fz0)); } F.add(gR(8.6,0.5,0.5,0.06),0x1F8A70,X(24),3.6,Z(fz0)); P.l.push(...F.l); }
+  for(let i=0;i<6;i++) kMotor(P,X(3+i*0.95),Z(6.5),Math.PI/2,[0x1B2340,0xC0392B,0x2E5BFF,0xF4F6FB,0x178A55,0x1B2340][i]);
+  View.lampPts.push([X(H.x),H.h+0.6,Z(hz1+1)],[X(37.5),14.6,Z(-25.5)]);
+  /* ---- deretan warung (menghadap jalan selatan) ---- */
+  const TARP=[0xD7262E,0x2E5BFF,0xF2B53A,0x178A55,0xE07B39,0x5A6178], SB=['#B91C1C','#1D4ED8','#B45309','#15803D','#C2410C','#374151'];
+  K.warung.forEach((wx,i)=>{ const z=K.wZ; box(8,2.6,5,i===5?0xD9D5CC:0xEFE9DA,wx,1.4,z,0.06); box(8.3,0.18,5.3,0x8A93A8,wx,2.8,z,0.03);
+    P.add(gR(8.4,0.08,3.4,0.02),TARP[i],X(wx),2.55,Z(z+4.1),0,1,1,1,-0.16,0); for(const sx of [-1,1]) box(0.08,2.3,0.08,0x9AA3BA,wx+sx*4.0,1.25,z+5.6,0.02);
+    box(7.4,1.0,0.6,0x8A5A3B,wx,0.6,z+2.75,0.04); box(7.6,0.06,0.8,0xEFE9DA,wx,1.12,z+2.75,0.02);
+    kSign(g,K.wNames[i],'',X(wx),2.25,Z(z+2.52),0,6,0.5,SB[i]);
+    if(i<3){ box(4.2,0.06,1.0,0xE9EDF4,wx,0.78,z+4.0,0.03); for(const sx of [-1.6,1.6]) box(0.08,0.74,0.9,0x9AA3BA,wx+sx,0.4,z+4.0,0.02);
+      for(const sx of [-1.1,1.1]){ box(1.1,0.08,0.45,0x2E5BFF,wx+sx,0.48,z+4.7,0.03); for(const ex of [-0.45,0.45]) box(0.06,0.42,0.06,0x9AA3BA,wx+sx+ex,0.25,z+4.7,0.01); }
+      for(let k=0;k<4;k++) box(0.18,0.22,0.18,[0xF4F6FB,0xE9C46A,0x8B5A2B,0xD7262E][k],wx-1.2+k*0.8,0.93,z+4.0,0.04); }
+    if(i===2){ box(1.6,1.2,0.8,0xD7262E,wx+5.4,0.75,z+4.2,0.06); P.add(gCyl(0.3,0.5,10),0x9AA3BA,X(wx+5.0),1.6,Z(z+4.2)); for(const sx of [-0.5,0.5]) P.add(gWheelLo(),0x23262F,X(wx+5.4+sx),0.32,Z(z+4.65),0,0.6,0.6,0.6); }   /* gerobak bakso */
+    if(i===3){ for(let k=0;k<5;k++) box(0.9,0.5,0.6,[0xE9C46A,0xF4F6FB,0xD9A57B,0x178A55,0xD7262E][k],wx-3+k*1.5,1.45,z+2.6,0.05); }
+    if(i===5){ kMotor(P,X(wx),Z(z+5.0),Math.PI/2,0x2B2F3A); for(let k=0;k<3;k++) P.add(gCyl(0.32,0.12,14),0x1B1E27,X(wx-2.4+k*0.5),0.1+k*0.13,Z(z+4.4)); box(0.4,0.8,0.4,0x2E5BFF,wx+2.6,0.5,z+4.6,0.06); } });
+  for(const wx of K.warung) View.lampPts.push([X(wx),2.3,Z(K.wZ+4.6)]);
+  /* rumah warga di antara masjid dan warung */
+  [[10,13,0xF0E4CC],[19,13,0xE6ECFB],[28,13,0xF7E1D7],[37,13,0xE2EFE3]].forEach(([x,z,c])=>{ box(7,3.2,6.5,c,x,1.7,z,0.06); P.add(new THREE.ConeGeometry(5.4,2.2,4),0xB5532E,X(x),4.4,Z(z),Math.PI/4,1,1,0.9); box(1.0,2.0,0.06,0x8A5A3B,x,1.1,z+3.27,0.02); for(const sx of [-2.2,2.2]) box(1.2,1.0,0.06,0x9DB4EE,x+sx,1.9,z+3.27,0.02); });
+  /* pangkalan ojek & parkir motor di belakang kios SPBU */
+  for(let i=0;i<5;i++) kMotor(P,X(-36+i*1.1),Z(11.5),-Math.PI/2,[0x178A55,0x178A55,0x1B2340,0x178A55,0xC0392B][i]); box(3.2,0.06,2.2,0x9AA3BA,-28,2.4,11.5); for(const sx of [-1,1]) box(0.08,2.3,0.08,0x5A6178,-28+sx*1.4,1.2,11.5);
+  kSign(g,'Pangkalan Ojek','',X(-28),2.75,Z(10.35),0,3,0.42,'#178A55');
+  for(const [x,z] of [[-12,9],[-2,14],[-41,18],[42,-33],[8,-28],[-6,-30],[42,4]]) kTree(x,z,0.8);
+  for(const [x,z] of [[-41,-2],[-41,-22],[41.5,-28],[0,30.5],[30,30.5]]) lamp(X(x),Z(z),0);
+}
 function makePin(){
   const g=new THREE.Group(), P=new Parts(); P.add(gSph(0.44,18),0x2E5BFF,0,0.78,0); P.add(gCone(0.31,0.66,18),0x2E5BFF,0,0.32,0,0,1,1,1,Math.PI,0);
   const m=P.build(.35); g.add(m);
@@ -521,11 +636,11 @@ function buildCityView(){
     for(const s of [-1,1]) L.box(xb-xa,0.01,0.12,0,W,(xa+xb)/2,0.045,z+s*e);
   }
   for(const x of vx) for(const z of hz) for(const s of [-1,1]) for(let k=-3.6;k<=3.6;k+=0.9){ L.box(0.5,0.01,2.4,0,W,x+k,0.046,z+s*(ROAD/2+1.6)); L.box(2.4,0.01,0.5,0,W,x+s*(ROAD/2+1.6),0.046,z+k); }
-  const plates=new Parts(), city=new Parts(), bldg=new Parts(), glass=new Parts(), trees=new Parts(), BB=new BlobBatch();
+  const plates=new Parts(); let city=new Parts(), bldg=new Parts(), glass=new Parts(), trees=new Parts(), BB=new BlobBatch(), MUTE=false;
   /* v47: jejak tangga samping Stasiun Cibinong (STATION_STAIRS + ruang bebas) dulu tertembus pohon & tiang lampu trotoar.
      Pohon di sana tidak digambar, tetapi R() tetap dipanggil sama banyak supaya tata letak kota lainnya tidak bergeser */
   const inStation=(x,z)=>(z>-45.9&&z<-42.3&&x>-84.8&&x<-57.2)||(z>-33.7&&z<-30.1&&x>57.2&&x<84.8);
-  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } CITY_TREES.push([x,z,s]);
+  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } if(!MUTE) CITY_TREES.push([x,z,s]);
     if(LOOK.real){ if(kind===0) R(); realTree(trees,x,z,s,kind); BB.add(s*2.4,s*2.4,x,z,0.1); return; }
     if(kind===0){ trees.add(gCyl(0.11,1.0,6),0xB58B63,x,0.58,z); trees.add(gSph(1,10),R()<.5?0x6BC48C:0x5AB47C,x,1.03+s*1.05,z,0,s,s*1.25,s); }
     else { trees.add(gCyl(0.1,0.8,6),0xA97E58,x,0.5,z); for(let k=0;k<3;k++) trees.add(gCone(s*(1.0-k*0.24),s*1.1,9),k%2?0x4FA872:0x5DB57E,x,0.9+s*(0.5+k*0.62),z); }
@@ -544,20 +659,23 @@ function buildCityView(){
     for(let t=-bw/2+6;t<=bw/2-6;t+=16){ lamp(cx+t,cz-bd/2+0.5,0); if(!S) lamp(cx+t,cz+bd/2-0.5,Math.PI); }
     for(let t=-bd/2+8;t<=bd/2-8;t+=16){ lamp(cx-bw/2+0.5,cz+t,Math.PI/2); lamp(cx+bw/2-0.5,cz+t,-Math.PI/2); }
     if(S){ for(const t of [-bw/2+6,bw/2-6]) lamp(cx+t,cz+bd/2-0.5,Math.PI); continue; }
+    /* v52: blok kampung (SPBU, masjid, warung) dibangun tersendiri. Isi blok aslinya tetap dibuat ke Parts buangan supaya
+       pemanggilan R() sama banyak dan tata letak blok lain tidak bergeser */
+    const KB=gx===KAMPUNG.gx&&gz===KAMPUNG.gz, keep=KB?[city,bldg,glass,trees,BB]:null; if(KB){ city=new Parts(); bldg=new Parts(); glass=new Parts(); trees=new Parts(); BB=new BlobBatch(); MUTE=true; }
     const ix=bw/2-SW, iz=bd/2-SW, kind=Math.floor(R()*4);
     for(let t=-ix+4;t<=ix-4;t+=11){ tree(cx+t,cz-bd/2+0.9,0.6+R()*0.25); tree(cx+t,cz+bd/2-0.9,0.6+R()*0.25); }
     for(let t=-iz+6;t<=iz-6;t+=11){ tree(cx-bw/2+0.9,cz+t,0.6+R()*0.25); tree(cx+bw/2-0.9,cz+t,0.6+R()*0.25); }
     if(kind===0){
       const n=2+Math.floor(R()*2);
       for(let i=0;i<n;i++){ const w=14+R()*8, d=12+R()*6, h=8+Math.floor(R()*4)*3.2, x=cx-ix+8+w/2+i*(w+8), z=cz-6+R()*6; if(x+w/2>cx+ix-2) break;
-        CITY_BLDG.push([x,z,w,d]); const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
+        if(!MUTE) CITY_BLDG.push([x,z,w,d]); const P=R()<0.5?glass:bldg; P.add(gR(w,h,d,0.15),P===glass?LK(0xFFFFFF,0xDCE3E6):LK(R()<.5?0xFFFFFF:0xE6ECFB,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
         city.box(w+0.3,0.3,d+0.3,0.08,LK(0xF2F4FA,0x8D9097),x,h+0.23,z); city.box(w*0.5,0.5,0.6,0.1,LK(0x3463F2,0x41546E),x,1.8,z+d/2+0.3); roofStuff(x,z,h+0.38,w,d);
         BB.add(w+5,d+5,x,z,0.1,true); }
       for(let i=0;i<8;i++) addCar(city,pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B],R),cx-ix+6+i*3.1,cz+iz-5,0);
       for(let i=0;i<=8;i++) city.box(0.08,0.01,4.8,0,0xFFFFFF,cx-ix+4.45+i*3.1,0.1,cz+iz-5);
     } else if(kind===1){
       for(let i=0;i<3;i++){ const w=10, d=26+R()*6, h=12+Math.floor(R()*4)*3.2, x=cx-ix+8+i*16, z=cz;
-        CITY_BLDG.push([x,z,w,d]); bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
+        if(!MUTE) CITY_BLDG.push([x,z,w,d]); bldg.add(gR(w,h,d,0.2),LK(R()<.6?0xFFFFFF:0xDCE6FF,FACADE(x,z)),x,h/2+0.08,z,0,1,1,1,0,0,d/3.2,h/3.2);
         city.box(w+0.4,0.35,d+0.4,0.1,LK(0x3463F2,0x7E8189),x,h+0.25,z); roofStuff(x,z,h+0.42,w,d); BB.add(w+6,d+6,x,z,0.1,true); }
       for(let i=0;i<6;i++) tree(cx+ix-8-R()*12,cz-iz+6+R()*(iz*2-12),0.8+R()*0.4);
     } else if(kind===2){
@@ -572,6 +690,7 @@ function buildCityView(){
       city.box(w,5,d,0.12,LK(0xEFF2F9,0xD6D2C9),x,2.58,z); city.box(w+0.6,0.4,d+0.6,0.1,LK(0x3463F2,0x8A8D93),x,5.2,z); BB.add(w+5,d+5,x,z,0.1,true);
       for(let i=0;i<5;i++) addCar(city,pick([0xF3F5FB,0x9AA4C2,0x3B4A7A],R),x-w/2+3+i*3,z+d/2+4,0);
     }
+    if(KB){ [city,bldg,glass,trees,BB]=keep; MUTE=false; buildKampung(g,city,trees,BB,lamp); }
   }
   /* signals at car intersections */
   const SP=new Parts();

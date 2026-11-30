@@ -564,7 +564,7 @@ function truckStep(site,t,dt){
       break;
     case 'approach': {
       if(!t.gated){ const g=siteGate(site), d=gateS(site,t.path)-t.s;
-        if(d<-1.5) t.gated=true;   /* pengaman: jalur tanpa gerbang */
+        if(d<-1.5){ t.gated=true; if(t.gtkS) t.gtkS=null; }   /* pengaman: jalur tanpa gerbang */
         else { t.presence=1; moveStep(t,dt,Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),Math.max(0,d),gateTurn(site,t,d,dt)));
           if(d<0.6&&t.v<0.05&&!g.truck){ t.state='gate'; t.v=0; g.truck=t; t.gateT=0; t.gateChecked=false; if(t.gq==null) t.gq=++g.seq;
             logEvent(site,`${t.id} tiba di gerbang ${site.name} · check-in`,'#1E2A55',t); }
@@ -579,7 +579,7 @@ function truckStep(site,t,dt){
     case 'gate': { const g=siteGate(site); t.presence=1; t.v=0; t.gateT+=dt;
       if(!t.gateChecked&&t.gateT>45) t.gateChecked=true;   /* pengaman bila petugas gerbang berhalangan */
       if(t.gateChecked&&g.armFor!==t.id&&t.gateT>46&&!g.armFor&&laneRoom(site,t)){ g.armFor=t.id; g.want=1; }
-      if(g.armFor===t.id&&g.armT>0.97){ t.gated=true; g.truck=null; g.checked++; t.state=t.bay?'approach':'yard_wait';
+      if(g.armFor===t.id&&g.armT>0.97){ t.gated=true; if(t.gtkS) t.gtkS=null; g.truck=null; g.checked++; t.state=t.bay?'approach':'yard_wait';
         logEvent(site,t.bay?`${t.id} lolos check-in · menuju ${t.bay.label}`:`${t.id} lolos check-in · menunggu bay di area tunggu`,t.bay?'#178A55':'#B76E00',t); }
       break; }
     case 'yard_wait':
@@ -877,6 +877,11 @@ const PLANS={
     p.act.push({t:'do',fn:()=>{ p.doing='Menyeberang jalan'; }});
     walkTo(p,[P[1]],null,Math.max(p.vmax,1.45)); p.act.push({t:'do',fn:()=>{ p.xing=null; }}); walkTo(p,[P[2]]);   /* v49: menyeberang dengan langkah cepat (≥1,45 m/s) supaya selesai sebelum arah kendaraan hijau, juga untuk pejalan yang lambat */
     p.ri=(p.ri+1)%4; if(RAND()<0.25) idle(p,1.5+RAND()*3,RAND()<0.5?'phone':'look','Menunggu di trotoar'); },
+  kampung(ctx,p){ kampungPlan(ctx,p); },   /* v52 */
+  clean(ctx,p){ const C=canteen(ctx), r=RAND(), eat=ctx.people.some(q=>q.lunch&&q.lunch.phase==='eat');   /* v52: petugas kebersihan */
+    const pts=[[C.x-1.0,C.z-1.2],[C.x+2.55,C.z+1.2],[C.x+2.55,C.z-1.8],[C.x-1.0,C.z+2.2],[C.x+0.7,C.z+3.0]];
+    if(r<0.22){ walkTo(p,[{x:C.x+2.6,z:C.z+3.0}],'Ke tempat sampah'); faceTo(p,0); idle(p,4+RAND()*2,'push',RAND()<0.5?'Memilah sampah organik & anorganik':'Mengganti kantong sampah'); }
+    else { const q=pts[Math.floor(RAND()*pts.length)]; walkTo(p,[{x:q[0],z:q[1]}],eat?'Membersihkan meja kantin':'Menyapu area kantin'); idle(p,5+RAND()*5,r<0.85?'push':'look',eat?'Membersihkan meja kantin':r<0.85?'Menyapu area kantin':'Mengecek kebersihan kantin'); } },
   loop(ctx,p){
     const R=p.route, nx=(p.ri+1)%R.length, c=R[(nx+1)%R.length], tgt=laneTarget(R[p.ri],R[nx],c), h=Math.atan2(tgt.x-p.pos.x,tgt.z-p.pos.z);
     if(Math.abs(angDiff(p.heading,h))>0.6) faceTo(p,h);
@@ -1577,7 +1582,79 @@ function initCityWalkers(){
     for(let i=0;i<2;i++){ const ri=route.indexOf(corners[i*2]), a=route[ri], b=route[(ri+1)%route.length], t=0.2+R()*0.6, dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz);
       city.people.push(personRecord(null,R,'Warga',{plan:'loop',route,ri,y:0.08,start:{x:a.x+dx*t+dz/l*0.45,z:a.z+dz*t-dx/l*0.45,h:Math.atan2(dx,dz)},
         look:{vest:pick([0xFFFFFF,0x2E5BFF,0x9AA4C2,0xE0573B,0x17A090,0xF2B53A],R),hat:pick([0x2A2622,0x3B2A20,0x1B1B1B],R),civ:true}})); } }
+  initKampung();   /* v52 */
 }
+/* ---------- v52: kampung di blok (2,1): SPBU, masjid, deretan warung ----------
+   Koordinat lokal blok (x ke timur, z ke selatan) relatif pusat blok. Warga di sini tidak pernah keluar blok,
+   jadi tidak berpapasan dengan kendaraan. Waktu sholat perkiraan untuk Bogor (bisa bergeser beberapa menit sepanjang tahun). */
+const KAMPUNG={gx:2,gz:1,cx:2*PX,cz:1*PZ,
+  isl:[-31,-23.5,-16], islZ:-15, canopy:{x:-23.5,z:-15,w:25,d:13,h:5.4}, kiosk:{x:-23.5,z:0,w:26,d:6,h:4},
+  hall:{x:24,z:-13,w:18,d:16,h:6.5}, serambi:{z0:-5,z1:-0.6}, gate:{x:13,z:3.5},
+  warung:[-34,-24,-14,-4,6,16], wZ:24, wNames:['Warung Makan','Kopi dan Gorengan','Bakso','Sembako','Pulsa dan Token','Tambal Ban'],
+  gaps:[-29,-19,-9,1,11], sholat:[['Subuh',4.58],['Dzuhur',11.92],['Ashar',15.25],['Maghrib',17.92],['Isya',19.08]]};
+const kw=(x,z)=>({x:KAMPUNG.cx+x,z:KAMPUNG.cz+z});
+function sholatNow(h){ h=h??Store.clock.hour; for(const [n,t] of KAMPUNG.sholat) if(h>=t-0.03&&h<t+0.2) return {n,t,end:t+0.2}; return null; }
+/* rute di dalam blok dari mana saja ke titik tujuan: lewat lorong di antara warung dan sisi timur kios SPBU */
+const kpZone=(x,z)=>z>20?'W':z<4&&x<-5?'S':z<4&&x>11?'M':'C';
+function kpRoute(p,to){ const K=KAMPUNG, x=p.pos.x-K.cx, z=p.pos.z-K.cz, out=[];
+  const near=a=>a.reduce((b,v)=>Math.abs(v-x)<Math.abs(b-x)?v:b);
+  if(kpZone(x,z)===kpZone(to.x,to.z)){ if(kpZone(x,z)==='W'&&Math.abs(x-to.x)>1.5) out.push({x,z:29.6},{x:to.x,z:29.6}); }
+  else {
+  if(z>20){ const gx=near(K.gaps); out.push({x,z:29.6},{x:gx,z:29.6},{x:gx,z:20.5},{x:1,z:20.5}); }
+  else if(z<4&&x<-5){ out.push({x,z:-10.6},{x:-4,z:-10.6},{x:-4,z:5}); }
+  else if(z<4&&x>11){ out.push({x:13,z:Math.min(z,0)},{x:13,z:3.5}); }
+  if(to.z>20){ const gx=K.gaps.reduce((b,v)=>Math.abs(v-to.x)<Math.abs(b-to.x)?v:b); out.push({x:1,z:20.5},{x:gx,z:20.5},{x:gx,z:29.6},{x:to.x,z:29.6}); }
+  else if(to.z<4&&to.x<-5){ out.push({x:-4,z:5},{x:-4,z:-10.6},{x:to.x,z:-10.6}); }
+  else if(to.z<4&&to.x>11){ out.push({x:1,z:5},{x:13,z:3.5},{x:13,z:0}); } }
+  out.push({x:to.x,z:to.z});
+  /* jangan menembus ruang utama masjid: ruas yang memotongnya diputar lewat sudut halaman */
+  { const H=KAMPUNG.hall, x0=H.x-H.w/2-1.4, x1=H.x+H.w/2+1.4, z0=H.z-H.d/2-1.4, z1=-5, Cn=[{x:x0,z:z0},{x:x1,z:z0},{x:x1,z:z1},{x:x0,z:z1}];
+    const hit=(a,b)=>{ for(let k=1;k<12;k++){ const u=k/12, px=a.x+(b.x-a.x)*u, pz=a.z+(b.z-a.z)*u; if(px>x0+0.2&&px<x1-0.2&&pz>z0+0.2&&pz<z1-0.2) return true; } return false; };
+    const res=[]; let a={x,z}; for(const b of out){ if(hit(a,b)){ const ia=Cn.reduce((bi,c,i)=>Math.hypot(c.x-a.x,c.z-a.z)<Math.hypot(Cn[bi].x-a.x,Cn[bi].z-a.z)?i:bi,0), ib=Cn.reduce((bi,c,i)=>Math.hypot(c.x-b.x,c.z-b.z)<Math.hypot(Cn[bi].x-b.x,Cn[bi].z-b.z)?i:bi,0);
+        const cw=[], ccw=[]; for(let i=ia;;i=(i+1)%4){ cw.push(Cn[i]); if(i===ib) break; } for(let i=ia;;i=(i+3)%4){ ccw.push(Cn[i]); if(i===ib) break; }
+        const L=r=>{ let l=0, q=a; for(const c of r){ l+=Math.hypot(c.x-q.x,c.z-q.z); q=c; } return l+Math.hypot(b.x-q.x,b.z-q.z); }; res.push(...(L(cw)<=L(ccw)?cw:ccw)); }
+      res.push(b); a=b; } out.length=0; out.push(...res); }
+  const w=[]; for(const q of out){ const g=kw(q.x,q.z), l=w[w.length-1]||{x:p.pos.x,z:p.pos.z}; if(Math.hypot(g.x-l.x,g.z-l.z)>0.3) w.push(g); } return w; }
+function kpGo(p,to,label){ const pts=kpRoute(p,to); if(pts.length) walkTo(p,pts,label); }
+const KP_SEATS=[]; { for(let w=0;w<3;w++) for(const dx of [-1.1,1.1]) KP_SEATS.push({x:KAMPUNG.warung[w]+dx,z:28.7,h:Math.PI,w,who:null}); }
+const KP_SAJADAH=[]; { for(let r=0;r<2;r++) for(let i=0;i<9;i++) KP_SAJADAH.push({x:30.6-i*1.55,z:-3.9+r*1.6,who:null}); }
+const KP_SWEEP=[[16,-25],[30,-26],[38,-14],[36,-1],[16,-27],[14,-17],[14,-3],[37,-24]];
+function kpSholat(ctx,p,S){ const sp=KP_SAJADAH.find(q=>q.who===p.id)||KP_SAJADAH.find(q=>!q.who); if(!sp) return false; sp.who=p.id;
+  kpGo(p,{x:sp.x,z:sp.z},`Ke masjid · ${S.n}`); faceTo(p,-Math.PI/2);
+  p.act.push({t:'until',pose:'sit',label:`Sholat ${S.n} berjamaah`,fn:()=>{ const n=sholatNow(); if(n&&n.n===S.n) return false; sp.who=null; return true; }});
+  p.kpLast=S.n+Math.floor(S.t); return true; }
+function kampungPlan(ctx,p){ const K=KAMPUNG, r=RAND(), h=Store.clock.hour, S=sholatNow(h), home=p.kpHome;
+  if(S&&p.kpJamaah&&p.kpLast!==S.n+Math.floor(S.t)&&kpSholat(ctx,p,S)) return;
+  const back=(lbl)=>{ if(Math.hypot(p.pos.x-K.cx-home.x,p.pos.z-K.cz-home.z)>0.3){ kpGo(p,home,lbl); } faceTo(p,home.h); };
+  switch(p.role){
+    case 'Petugas SPBU': back('Kembali ke pulau pompa');
+      if(r<0.55) idle(p,7+RAND()*7,'push',RAND()<0.5?'Mengisi BBM motor':'Mengisi BBM mobil');
+      else if(r<0.8) idle(p,4+RAND()*4,'point','Mengarahkan kendaraan ke pompa');
+      else if(r<0.92) idle(p,4+RAND()*3,'look','Menunggu kendaraan');
+      else { kpGo(p,{x:-20.5,z:-3.6},'Setor uang ke kasir'); faceTo(p,Math.PI); idle(p,4,'chat','Setor uang ke kasir'); } break;
+    case 'Kasir SPBU': back('Kembali ke kios'); idle(p,5+RAND()*6,r<0.6?'look':'phone',r<0.6?'Melayani pembeli di kios':'Mencatat penjualan'); break;
+    case 'Pedagang': { back('Kembali ke warung'); const w=K.wNames[p.kpW];
+      const busy=KP_SEATS.some(q=>q.w===p.kpW&&q.who); if(busy&&r<0.6) idle(p,4+RAND()*4,r<0.3?'push':'chat',p.kpW===1?'Membuat kopi':p.kpW===2?'Menyiapkan bakso':'Melayani pembeli');
+      else idle(p,4+RAND()*5,r<0.5?'push':'look',p.kpW===0?'Menyiapkan lauk':p.kpW===3?'Menata dagangan':`Menunggu pembeli di ${w}`); break; }
+    case 'Montir tambal ban': back('Kembali ke motor'); idle(p,6+RAND()*6,r<0.7?'push':'look',r<0.7?'Menambal ban motor':'Memompa ban'); break;
+    case 'Marbot masjid': { const q=KP_SWEEP[Math.floor(RAND()*KP_SWEEP.length)]; kpGo(p,{x:q[0],z:q[1]},'Menyapu halaman masjid'); idle(p,5+RAND()*5,r<0.75?'push':'look',r<0.75?'Menyapu halaman masjid':'Merapikan sandal jamaah'); break; }
+    default: { /* pembeli: duduk di warung, sesekali pindah warung */
+      let seat=KP_SEATS.find(q=>q.who===p.id);
+      if(!seat||r<0.18){ const free=KP_SEATS.filter(q=>!q.who); const nx=free.length?free[Math.floor(RAND()*free.length)]:null;
+        if(nx){ if(seat) seat.who=null; nx.who=p.id; seat=nx; kpGo(p,{x:seat.x,z:seat.z},'Pindah ke '+K.wNames[seat.w]); faceTo(p,seat.h); } }
+      if(!seat){ idle(p,6,'phone','Menunggu tempat duduk'); break; }
+      const meal=(h>=11&&h<14)||(h>=18&&h<20.5);
+      idle(p,14+RAND()*20,'sitchat',seat.w===1?'Ngopi & mengobrol':meal?'Makan di '+K.wNames[seat.w]:'Mengobrol di '+K.wNames[seat.w]); } } }
+function initKampung(){ const R=rng(52521), K=KAMPUNG;
+  const mk=(role,x,z,h,o)=>{ const g=kw(x,z); const p=personRecord(null,R,role,{plan:'kampung',route:null,y:0.08,start:{x:g.x,z:g.z,h},look:{vest:o.vest,hat:o.hat??pick([0x2A2622,0x3B2A20,0x1B1B1B],R),civ:true,clip:false}});
+    hidden(p,'kpHome',{x,z,h}); hidden(p,'kpJamaah',!!o.jam); hidden(p,'kpLast',null); hidden(p,'kp',true); if(o.w!=null) hidden(p,'kpW',o.w); p.vmax=0.95+R()*0.25; city.people.push(p); return p; };
+  mk('Petugas SPBU',K.isl[0],-11.9,Math.PI,{vest:0xD7262E,hat:0x1F4FB5});
+  mk('Petugas SPBU',K.isl[2],-11.9,Math.PI,{vest:0xD7262E,hat:0x1F4FB5,jam:true});
+  mk('Kasir SPBU',-20.5,-2.6,Math.PI,{vest:0xD7262E,hat:0x2A2622});
+  [0,1,2,3].forEach(w=>mk('Pedagang',K.warung[w]+0.4,25.4,0,{vest:pick([0xF2B53A,0x17A090,0xE0573B,0xFFFFFF],R),w,jam:w===3}));
+  mk('Montir tambal ban',K.warung[5]+1.6,28.9,-Math.PI/2,{vest:0x3B4462});
+  mk('Marbot masjid',16,-25,0,{vest:0xF4F6FB,hat:0xF4F6FB,jam:true});
+  for(let i=0;i<4;i++){ const st=KP_SEATS[i*1+(i>1?1:0)]; const p=mk('Pembeli',st.x,st.z,st.h,{vest:pick([0x2E5BFF,0x9AA4C2,0xE0573B,0x17A090,0x7C3AED],R),jam:i%2===0}); st.who=p.id; } }
 function simCity(dt){
   alertsTick(dt); stepTraffic(dt); refreshCircles(city.people); for(const p of city.people) personStep(city,p,dt); }
 

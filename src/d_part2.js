@@ -294,6 +294,7 @@ function buildSiteView(s){
   if(s.rk) buildRackView(s,g,shell); else buildInterior(s,g,shell); g.add(PL.build(.85)); g.add(ST.build(.85)); g.add(noTheme(LN.build(.9,false))); g.add(TR.build(.8));
   const gm=GL.build(.2,false); gm.material=new THREE.MeshStandardMaterial({color:C(0xFFFFFF),roughness:.2,transparent:true,opacity:.42}); g.add(gm);
   BB.build(g); if(LOOK.real) groundDecals(g,s);
+  siteSafety(s,g,shell);   /* v52 */
 }
 
 /* ---------- binding: record → objek 3D ---------- */
@@ -309,10 +310,14 @@ function bindEntities(){
   View.mech=new Map(); for(const s of Store.all('sites')){ const look={vest:0x24305E,hat:0xE0393E,clip:false,civ:false,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(s.id)%3],pants:0x24305E,seed:strHash(s.id+'m')%997/97};
     const rig=makePerson(look); View.sites.get(s.id).g.add(rig.g); updatePerson(rig,false); View.mech.set(s.id,{rig,look,phase:look.seed,ww:0,poseT:0,lx:0,lz:0,lh:0,on:false,x:0,z:0,h:0,v:0,pose:null,route:null,truck:null}); }
   initStaffMotos(); /* v41 */ initBirds(); /* v42 */ initStation(); /* v47 */
-  for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId) tagRef(m.g,'people',p.id);
+  for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId||p.kp) tagRef(m.g,'people',p.id);
     View.people.set(p.id,{rig:m,phase:p.look.seed,ww:0,poseT:0,lx:p.pos.x,lz:p.pos.z,lh:p.heading}); }
-  const CP=carPools(Store.tables.cars.size); for(const c of Store.all('cars')){ const i=CP.body.alloc(); CP.detail.alloc(); CP.body.color(i,'#'+new THREE.Color(c.color).getHexString()); View.cars.set(c.id,i); }
-  View.motos=new Map(); for(const c of Store.all('cars')) if(strHash(c.id)%5===0&&View.motos.size<MOTO.max) View.motos.set(c.id,MOTO.alloc());
+  const CP=carPools(Store.tables.cars.size), CV=cityVehPools(Store.tables.cars.size); View.motos=new Map(); View.cveh=new Map();
+  for(const c of Store.all('cars')){ if(strHash(c.id)%5===0&&View.motos.size<MOTO.max){ View.motos.set(c.id,MOTO.alloc()); continue; }
+    const ty=vehType(c.id), hx='#'+new THREE.Color(c.color).getHexString();
+    if(ty==='sedan'){ const i=CP.body.alloc(); CP.detail.alloc(); CP.body.color(i,hx); View.cars.set(c.id,i); continue; }   /* v52: ragam kendaraan kota */
+    const P=CV[ty], i=P.body.alloc(); P.detail.alloc(); const h=strHash(c.id+'#warna');
+    P.body.color(i,ty==='angkot'?ANGKOT_COL[h%ANGKOT_COL.length]:ty==='motor'?MOTOR_COL[h%MOTOR_COL.length]:ty==='pickup'?['#E9EDF4','#1B2340','#8B1E1E','#4B5563'][h%4]:hx); View.cveh.set(c.id,{P,i,ty}); }
   for(const a of STATIC_PALLETS) updatePallet(a,true);
 }
 const cargoPos=k=>({x:(k%2)?0.44:-0.44,y:0.95,z:1.19-Math.floor(k/2)*1.1});
@@ -450,10 +455,10 @@ function syncView(dt,now){
   for(const b of View.barriers){ let want=0; for(const t of Store.tables.trucks.values()){ if(!t.solid) continue; const s=t.site; if(Math.hypot(t.pos.x+s.ox-b.x,t.pos.z+s.oz-b.z)<9&&(t.state==='toll_in'||t.state==='toll_out'||t.v>0.5)){ want=1; break; } }
     b.open+=(want-b.open)*Math.min(1,dt*3); b.piv.rotation.x=-b.dir*b.open*1.35; }
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
-  const CP=CARS; for(const c of Store.tables.cars.values()){ const i=View.cars.get(c.id); if(CLEAN||!c.active||c.presence<0.3){ CP.body.set(i,_hide); CP.detail.set(i,_hide); continue; }
-    _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); const mi=View.motos.get(c.id);
-    if(mi!=null){ CP.body.set(i,_hide); CP.detail.set(i,_hide); MOTO.set(mi,_pm); } else { CP.body.set(i,_pm); CP.detail.set(i,_pm); } }
-  if(View.motos.size) for(const c of Store.tables.cars.values()){ const mi=View.motos.get(c.id); if(mi!=null&&(CLEAN||!c.active||c.presence<0.3)) MOTO.set(mi,_hide); }
+  const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
+    if(!off){ _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); }
+    const M=off?_hide:_pm;
+    if(mi!=null) MOTO.set(mi,M); else if(cv){ cv.P.body.set(cv.i,M); cv.P.detail.set(cv.i,M); } else if(i!=null){ CP.body.set(i,M); CP.detail.set(i,M); } }
   for(const s of Store.tables.signals.values()){ const v=View.signals.get(s.id); if(!v) continue;
     const blink=Math.floor(now/550)%2;
     for(const [ax,st] of [['H',s.stateH],['V',s.stateV]]){ const k=st+ax+(st==='F'?blink:''); if(v.last[ax]===k) continue; v.last[ax]=k;
@@ -475,7 +480,7 @@ function syncView(dt,now){
   }
   for(const [id,v] of View.pallets){ if(!seen.has(id)){ freePallet(v.mesh); v.mesh.parent&&v.mesh.parent.remove(v.mesh); View.pallets.delete(id); } }
   if(View.reselect){ View.reselect=false; applySelVis(sel); }
-  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
+  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncChocks(); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
   flushPools();
 }
 /* ---------- posisi dunia & picking ---------- */
@@ -923,7 +928,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
       const on=k==='brake'?L.brake:k==='rev'?L.rev:L.blinkOn&&(L.hazard||(k==='turnL'?L.turn===1:L.turn===-1));
       halo=k==='brake'?0.75:k==='rev'?0.7:sp[5]>0.1?0:0.95; if(on) put(x,z,t.heading,GY,sp,k==='brake'?LAMP_COL.brake:k==='rev'?LAMP_COL.rev:LAMP_COL.turn); } }
   for(const c of Store.tables.cars.values()){
-    if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)){ LAMP_ST.delete(c); continue; }
+    if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)||(View.cveh.get(c.id)||{}).ty==='motor'){ LAMP_ST.delete(c); continue; }
     const L=lampState(c,c.v,dt,now,c.id); L.brake=L.bT>0||c.v<0.3;
     halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04,sp,LAMP_COL.brake); }
   HALO.update(nh); HALO.m.visible=nh>0; HALO.m.material.opacity=0.5;
@@ -1689,3 +1694,44 @@ function syncFactory(dt){ const V=View.factory; if(!V) return;
   for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
     v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
     const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } } }
+
+/* ---------- v52: perlengkapan K3 gudang (hanya tampilan) ----------
+   APAR di dinding dock, rambu wajib APD & batas kecepatan di gerbang, polisi tidur di lajur halaman, cermin cembung,
+   kotak P3K & titik kumpul di Pos Sopir, dan ganjal roda yang dipasang di roda belakang truk selama merapat di dock. */
+function k3Tex(kind){ return canvasTex(256,256,(c,W,H)=>{ c.clearRect(0,0,W,H);
+  if(kind==='speed'){ c.fillStyle='#fff'; c.beginPath(); c.arc(128,128,120,0,7); c.fill(); c.lineWidth=26; c.strokeStyle='#D7262E'; c.beginPath(); c.arc(128,128,106,0,7); c.stroke(); c.fillStyle='#111'; c.font='800 120px "Plus Jakarta Sans", system-ui, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('10',128,136); }
+  else if(kind==='apd'){ c.fillStyle='#1D4ED8'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 44px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('WAJIB APD'),128,52);
+    c.font='600 28px "Plus Jakarta Sans", system-ui, sans-serif'; [T('Helm'),T('Rompi'),T('Sepatu safety')].forEach((t,i)=>c.fillText(t,128,112+i*44)); }
+  else if(kind==='kumpul'){ c.fillStyle='#15803D'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 40px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('TITIK'),128,70); c.fillText(T('KUMPUL'),128,118);
+    for(let i=0;i<4;i++){ const a=i*Math.PI/2; c.beginPath(); c.moveTo(128+Math.cos(a)*30,186+Math.sin(a)*30); c.lineTo(128+Math.cos(a)*58,186+Math.sin(a)*58); c.lineWidth=10; c.strokeStyle='#fff'; c.stroke(); } c.beginPath(); c.arc(128,186,14,0,7); c.fill(); }
+  else if(kind==='p3k'){ c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.fillStyle='#15803D'; c.fillRect(98,40,60,176); c.fillRect(40,98,176,60); }
+  else if(kind==='apar'){ c.fillStyle='#D7262E'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 92px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T('APAR'),128,132); } }); }
+const K3TEX={};
+const k3t=k=>K3TEX[k]||(K3TEX[k]=k3Tex(k));
+function siteSafety(s,g,shell){ const P=new Parts(), SP=new Parts(), G=siteGate(s), yZ=yardZ(s), fz=s.fz;
+  const plate=(k,w,h,x,y,z,ry,par=g)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:k3t(k),transparent:true,side:THREE.DoubleSide})); m.position.set(x,y,z); m.rotation.y=ry; par.add(m); return m; };
+  /* APAR di dinding muka dock, di antara pintu bay */
+  const xs=[]; for(let i=0;i<s.bays.length-1;i++) xs.push((s.bays[i].x+s.bays[i+1].x)/2); xs.push(s.bays[0].x-2.3,s.bays[s.bays.length-1].x+2.3);
+  for(const x of xs){ SP.add(gCyl(0.1,0.56,10),0xD7262E,x,PH+0.62,fz+0.14); SP.add(gCyl(0.05,0.1,8),0x2B2F3A,x,PH+0.95,fz+0.14); SP.add(gR(0.04,0.3,0.04,0),0x1B1E27,x+0.1,PH+0.72,fz+0.16);
+    plate('apar',0.3,0.3,x,PH+1.35,fz+0.13,0,shell); }
+  /* rambu di gerbang */
+  { const bx=G.booth.x+2.4, bz=G.booth.z+0.6; P.add(gCyl(0.05,2.6,6),0x9AA3BA,bx,1.3,bz); plate('apd',0.9,0.9,bx-0.06,2.15,bz,-Math.PI/2);
+    const sx=G.armX+1.2, sz=yZ-2.7; P.add(gCyl(0.05,2.3,6),0x9AA3BA,sx,1.15,sz); plate('speed',0.62,0.62,sx-0.06,2.1,sz,-Math.PI/2); }
+  /* polisi tidur setelah palang + kerucut di ujungnya */
+  { const bx=G.armX+3.2; for(let k=0;k<6;k++) P.add(gR(0.42,0.08,0.58,0.03),k%2?0x1B1E27:0xF0B43C,bx,0.13,yZ-1.45+k*0.58);
+    for(const dz of [-2.0,2.1]){ P.add(gCone(0.17,0.55,10),0xF26B1D,bx,0.38,yZ+dz); P.add(gCyl(0.12,0.06,10),0xF4F6FB,bx,0.42,yZ+dz); P.add(gR(0.38,0.04,0.38,0.02),0xF26B1D,bx,0.12,yZ+dz); } }
+  /* cermin cembung di ujung area tunggu */
+  { const mx=s.bays[0].x-4.6, mz=yZ+2.5; P.add(gCyl(0.05,2.6,6),0xF26B1D,mx,1.3,mz); P.add(gCyl(0.34,0.06,14),0xF26B1D,mx,2.65,mz-0.04,0,1,1,1,Math.PI/2,0); P.add(gCyl(0.29,0.03,14),0xCFE0FF,mx,2.65,mz-0.08,0,1,1,1,Math.PI/2,0); }
+  /* P3K & titik kumpul di Pos Sopir */
+  if(s.lounge){ const L=s.lounge; P.add(gR(0.5,0.5,0.18,0.04),0xF4F6FB,L.x+3.1,1.45,L.z-1.78); plate('p3k',0.34,0.34,L.x+3.1,1.45,L.z-1.68,0);
+    const tx=L.x-1.2, tz=L.z+4.0; P.add(gCyl(0.05,2.4,6),0x9AA3BA,tx,1.2,tz); plate('kumpul',0.8,0.8,tx,2.1,tz+0.06,0); }
+  /* tempat sampah terpilah di kantin (organik, anorganik, B3) */
+  { const C=canteen(s); [0x15803D,0xE9B526,0xD7262E].forEach((c,i)=>{ const x=C.x+2.0+i*0.62, z=C.z+3.75; P.add(gR(0.5,0.78,0.5,0.06),c,x,0.47,z); P.add(gR(0.54,0.08,0.54,0.03),0x2B2F3A,x,0.9,z); }); }
+  { const m=P.build(.55); g.add(m); } { const m=SP.build(.5); shell.add(m); } }
+let CHOCK=null;
+function syncChocks(){ if(!CHOCK){ const P=new Parts(); P.add(gR(0.26,0.2,0.32,0.04),0xF0B43C,0,0.1,0); P.add(gR(0.27,0.04,0.12,0.01),0x1B1E27,0,0.17,0.06);
+    CHOCK=new InstPool(P.geometry(),stdMat(.6,true),Store.tables.trucks.size*2+4); for(let i=0;i<CHOCK.max;i++) CHOCK.alloc(); }
+  let n=0; for(const t of Store.tables.trucks.values()){ if(!(t.state==='docked'||t.state==='store_docked')||(t.presence??1)<0.9) continue; const s=t.site; if(!s) continue;
+    const C=tClass(t), z=C.rear[0]+(C.tire||0.42)+0.17, h=t.heading, sh=Math.sin(h), ch=Math.cos(h), wx=t.pos.x+s.ox, wz=t.pos.z+s.oz;
+    for(const lx of [-1.12,1.12]){ if(n>=CHOCK.max) break; _pe.set(0,h,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(wx+sh*z+ch*lx,0.04,wz+ch*z-sh*lx),_pq,_ps.set(1,1,1)); CHOCK.set(n++,_pm); } }
+  for(let i=n;i<CHOCK.max;i++) CHOCK.set(i,_hide); }
