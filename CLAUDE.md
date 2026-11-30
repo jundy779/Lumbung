@@ -2,9 +2,17 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 52.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 53.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v53 (30 Nov 2026), gerak tubuh realistis (hanya tampilan, sidik jari 22 skenario regresi sama dengan v52)**:
+- `animPerson` (d_part2) punya kanal opsional di objek masukan: `stair` (+1/−1) + `stride` (panjang dua langkah), `climb` (0..1 posisi di tangga kabin), `pick` (kedalaman membungkuk 0..1), `carry` (kardus di dada). Masing-masing dicampur pegas (`v.stT/clT/pkT/caT`) dan **berlaku juga saat berjalan** (berbeda dengan `pose` yang hanya saat diam). `v.hY`/`v.hZ` = posisi tangan untuk kardus.
+- Stasiun: `stRun` ruas `walk` dengan beda tinggi > 0,3 m dan bukan `stand` (eskalator) memakai tinggi bertingkat per anak tangga (0,17 m) dan mengisi `p.stair/p.stride`; `stDraw(…,gait)`.
+- Sopir: di `syncView` saat `crew.ex/en==='climb'` animPerson menerima `climb`; turun memakai heading `t.heading+π/2` (menghadap kabin).
+- Picker: `PLANS.orderpick` memakai aksi idle `pose:'pick'` dengan `rk` (rak) atau `pal` (palet pesanan), dan hidden `p.box` (diisi di aksi `do` yang sudah ada, jadi urutan aksi & WRAND sama). `syncView` menghitung kedalaman dari `layers` palet. `syncCartons()` (InstPool `CARTON`, 12) menggambar kardus di tangan.
+- Operator forklift: `initForkBreak()` (1 rig per gudang non-robotic, dipanggil di `bindEntities`, pool rig +42), `syncForkBreak(dt)` (setelah `syncBreakdowns`), `forkSeatEmpty(f)` menggantikan `f.lunch` untuk mesh `empty`. Status `idle → down → go → food → go → eat → back → walkin → up → seated`, atau `near` bila sisa slot < 2×waktu jalan + 40 dtk. Sisa slot `fbRemain` dari laju jam yang diukur (`View.fbRate`). Rute `fbRoute`: jalur pejalan kaki platform `z=zc−1,16` (= fz+0,34) → tangga platform `xs1+0,6` (4 anak tangga, puncak `zE−0,25`) → sisi timur gedung `x=W/2+0,55` → `z=fz−7,3` → lajur & pintu kantin → meja saji → kursi 7. Memberi jalan pada forklift dock yang bergerak di sisi dinding yang sama; pada orang maksimal 3 dtk per ruas. Putar ulang: operator tetap di kursi.
+- `?debug` → `__L` menambah `syncForkBreak`, `animPerson`, `updatePerson` (uji visual pose).
 
 **Perubahan v52 (30 Nov 2026), kehidupan kota + K3 gudang (simulasi berubah karena warga & petugas baru, `tests/sidik-jari.json` dicatat ulang)**:
 - Ragam kendaraan kota (hanya tampilan): d_part1 `vehType(id)` (hash `id+'#jenis'`: motor 16%, angkot 14%, MPV 22%, pikap 10%, sisanya sedan), `cityVehPools(n)` → `CITYV.{mpv,angkot,pickup,motor}` masing-masing `{body (instanceColor), detail (warna vertex)}`, `ANGKOT_COL`, `MOTOR_COL`. d_part2 `bindEntities`: mobil kurir lama (`strHash%5===0`, `View.motos`) tetap; sisanya `View.cveh` (`{P,i,ty}`) atau sedan (`View.cars`). Sinkron mobil satu loop untuk ketiganya; lampu rem melewati motor warga.

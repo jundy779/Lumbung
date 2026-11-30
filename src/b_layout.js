@@ -133,7 +133,7 @@ function rackCrew(s){ if(!s.rk) return; const RR=rng(s.idx*977+97), P=rackPlan(s
   relate(f,'site','sites','siteId'); hidden(f,'spot',h); hidden(f,'drivers',{pagi:pick(WORKERS,RR),malam:pick(WORKERS,RR)}); hidden(f,'paceMul',{cold:0.85}[s.profile]||1); hidden(f,'shiftNow','pagi');
   s.forks.push(Store.add('forklifts',f)); s.rk.rt=f;
   P.pack.forEach((k,i)=>{ const p=personRecord(s,RR,'Picker',{plan:'orderpick',ri:0,y:PH,start:{x:k.stand.x,z:k.stand.z,h:k.stand.h},look:{vest:0xF26B1D,hat:0xF6C40A,clip:true}});
-    hidden(p,'pack',i); hidden(p,'zw',false); }); s.rk.pick=s.people.filter(q=>q.plan==='orderpick'); }
+    hidden(p,'pack',i); hidden(p,'zw',false); hidden(p,'box',null); }); s.rk.pick=s.people.filter(q=>q.plan==='orderpick'); }
 
 /* ---------- v50: mesin di dalam gudang (tabel Store `machines`) ----------
    Stretch wrapper: meja putar di bawah tiap meja packing gudang ber-rak. Sorter paket: hanya DC (lihat sortPlan). */

@@ -989,7 +989,7 @@ await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'M
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has('debug')) window.__L={renderer,scene,camera,View,Store,cam,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has('debug')) window.__L={renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 { let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();

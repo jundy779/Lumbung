@@ -1050,6 +1050,7 @@ function rkTake(s,r){ const P=r.data; if(!P||r.reserved) return null; const n=Ma
 function rkPut(s,o,got){ if(!got||!Store.get('pallets',o.id)) return; o.qty+=got.n; o.lines++; o.layers=Math.min(3,1+Math.floor(o.lines/3)); o.kg+=Math.round(got.n*(2+WRAND()*4)); if(!o.items.includes(got.item)) o.items.push(got.item); }
 function rkWalkBack(s,p,st,fromX){ const P=s.rp; walkTo(p,[...(fromX!=null?[{x:st.x,z:P.lane}]:[]),{x:st.x,z:P.front},{x:st.x,z:st.z}],'Kembali ke meja packing'); faceTo(p,st.h); zoneOut(s,p); }
 PLANS.orderpick=function(ctx,p){ const s=ctx, k=s.rk, P=s.rp, sl=k.pk[p.pack], st=P.pack[p.pack].stand, F=P.front;
+  if(p.box) p.box=null;   /* rangkaian terpotong (mis. serah terima shift): kardus dianggap sudah ditaruh */
   const want=shiftAt(Store.clock.hour);
   if(p.shiftNow!==want){ idle(p,3.2,'chat','Serah terima shift'); p.act.push({t:'do',fn:()=>swapShift(p,want)}); idle(p,1.2,null,`Mulai ${SHIFTS[want].label.toLowerCase()}`); return; }
   const ln=lunchNow(); if(ln&&ln.key===p.shiftNow&&ln.wave===p.pack%2){ idle(p,5,'drink',`${ln.L.label} · istirahat di meja packing`); return; }
@@ -1067,8 +1068,9 @@ PLANS.orderpick=function(ctx,p){ const s=ctx, k=s.rk, P=s.rp, sl=k.pk[p.pack], s
     if(!fs.length){ idle(p,3,'look','Menunggu isi ulang lokasi picking'); return; }
     const r=fs[Math.floor(WRAND()*fs.length)]; let got=null;
     zoneIn(s,p); walkTo(p,[{x:st.x,z:F},{x:st.x,z:P.lane},{x:r.x,z:P.lane}],`Picking ${o.order} · ke ${r.code}`); faceTo(p,Math.PI);
-    idle(p,3+WRAND()*3,'push',`Ambil karton di ${r.code} · ${o.order}`); p.act.push({t:'do',fn:()=>{ got=rkTake(s,r); }});
-    rkWalkBack(s,p,st,r.x); idle(p,2.2,'push',`Susun karton ke ${o.order}`); p.act.push({t:'do',fn:()=>rkPut(s,o,got)}); return; }
+    /* v53: pose 'pick' + rk/pal hanya dibaca tampilan (membungkuk sesuai tinggi palet), p.box = kardus yang dibawa ke meja packing */
+    p.act.push({t:'idle',d:3+WRAND()*3,pose:'pick',label:`Ambil karton di ${r.code} · ${o.order}`,rk:r.id}); p.act.push({t:'do',fn:()=>{ got=rkTake(s,r); p.box=got?got.item:null; }});
+    rkWalkBack(s,p,st,r.x); p.act.push({t:'idle',d:2.2,pose:'pick',label:`Susun karton ke ${o.order}`,pal:o.id}); p.act.push({t:'do',fn:()=>{ rkPut(s,o,got); p.box=null; }}); return; }
   { const w=sl.wrap; idle(p,1.4,'push',`Pasang ujung film ke ${o.order}`);
     p.act.push({t:'do',fn:()=>{ w.busy=o.id; w.t0=s.t||0; }});
     p.act.push({t:'until',pose:'look',label:`Mesin wrapping memutar ${o.order}`,fn:()=>(s.t||0)-w.t0>=WRAP_T});

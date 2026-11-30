@@ -1,5 +1,26 @@
 # Changelog
 
+## v53 · 30 Nov 2026
+Fokus rilis ini: gerak tubuh orang yang lebih mirip dunia nyata. Semuanya di lapis tampilan, jadi sidik jari simulasi 22 skenario regresi tidak berubah.
+
+**Naik dan turun tangga**
+- Penumpang KRL yang lewat tangga stasiun sekarang menapak per anak tangga. Badan naik atau turun bertahap mengikuti langkah, lutut kaki yang diayun terangkat lebih tinggi saat naik, dan saat turun lutut kaki tumpu menekuk menurunkan badan.
+- Langkahnya sedikit lebih pelan di tangga. Penumpang di eskalator tetap berdiri diam.
+
+**Sopir naik dan turun kabin truk**
+- Pose tiga titik tumpu: satu kaki di anak tangga kabin, kedua tangan meraih pegangan, badan condong ke kabin.
+- Saat turun, sopir menghadap kabin dan turun mundur, sesuai aturan K3 sopir truk.
+
+**Picker di gudang ber-rak**
+- Saat mengambil karton, picker membungkuk dan menekuk lutut sesuai tinggi palet di lokasi picking. Palet satu lapis berarti jongkok dalam, palet tiga lapis cukup sedikit membungkuk. Gerakannya berulang: menjangkau, memegang, lalu mengangkat ke dada.
+- Kardus terlihat di tangan sejak diambil dari rak sampai ditaruh di palet pesanan di meja packing.
+
+**Operator forklift istirahat makan**
+- Saat giliran istirahat, operator turun dari kursi forklift sambil berpegangan, lalu berjalan ke kantin. Rutenya lewat jalur pejalan kaki di platform dock, tangga di ujung timur platform, dan sisi timur gedung.
+- Di kantin ia mengambil makanan, duduk, dan makan, lalu kembali dan naik ke forklift sebelum gilirannya selesai.
+- Di jalan ia berhenti memberi jalan bila ada forklift yang bergerak di depannya.
+- Di mode Siklus cepat gilirannya hanya beberapa detik, jadi operator cukup turun dan minum di samping forklift.
+
 ## v52 · 30 Nov 2026
 Fokus rilis ini: kehidupan kota yang lebih mirip Bogor sehari-hari, dan perlengkapan K3 di gudang.
 

@@ -299,7 +299,7 @@ function buildSiteView(s){
 
 /* ---------- binding: record → objek 3D ---------- */
 function bindEntities(){
-  peoplePools(Store.tables.people.size+Store.tables.trucks.size+36+ST_RIGS()); /* +5 mekanik (v37) +25 motor staf & ojol (v41) + cadangan + warga stasiun (v47) */
+  peoplePools(Store.tables.people.size+Store.tables.trucks.size+42+ST_RIGS()); /* +5 mekanik (v37) +25 motor staf & ojol (v41) +5 operator forklift istirahat (v53) + cadangan + warga stasiun (v47) */
   for(const t of Store.all('trucks')){ const m=makeTruck(t.carrier,{cls:t.cls}); View.sites.get(t.siteId).g.add(m.g); m.g.visible=false; tagRef(m.g,'trucks',t.id);
     const seed=strHash(t.id)%997/97, look={vest:new THREE.Color(t.carrier.cs).getHex(),hat:0x1F2A44,clip:false,civ:true,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(t.id)%3],pants:0x2E3550,seed};
     const rig=makePerson(look); View.sites.get(t.siteId).g.add(rig.g);
@@ -309,6 +309,7 @@ function bindEntities(){
   /* v37: satu mekanik per gudang (hanya tampilan), muncul saat aksi "Kirim mekanik" */
   View.mech=new Map(); for(const s of Store.all('sites')){ const look={vest:0x24305E,hat:0xE0393E,clip:false,civ:false,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(s.id)%3],pants:0x24305E,seed:strHash(s.id+'m')%997/97};
     const rig=makePerson(look); View.sites.get(s.id).g.add(rig.g); updatePerson(rig,false); View.mech.set(s.id,{rig,look,phase:look.seed,ww:0,poseT:0,lx:0,lz:0,lh:0,on:false,x:0,z:0,h:0,v:0,pose:null,route:null,truck:null}); }
+  initForkBreak(); /* v53 */
   initStaffMotos(); /* v41 */ initBirds(); /* v42 */ initStation(); /* v47 */
   for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId||p.kp) tagRef(m.g,'people',p.id);
     View.people.set(p.id,{rig:m,phase:p.look.seed,ww:0,poseT:0,lx:p.pos.x,lz:p.pos.z,lh:p.heading}); }
@@ -347,7 +348,15 @@ function animPerson(p,v,dt){
   const dH=angDiff(v.rh,p.heading), maxT=((p.v||0)>0.25?6.5:4.2)*dt; v.rh+=clamp(dH*(1-Math.exp(-dt*10)),-maxT,maxT);
   const dx=v.rx-v.lx, dz=v.rz-v.lz, ds=Math.hypot(dx,dz), turnV=angDiff(v.lh,v.rh)/Math.max(dt,1e-4);
   v.lx=v.rx; v.lz=v.rz; v.lh=v.rh;
-  v.phase+=ds/1.3*Math.PI*2+Math.min(Math.abs(turnV),3)*dt*1.4;
+  v.phase+=ds/(p.stride||1.3)*Math.PI*2+Math.min(Math.abs(turnV),3)*dt*1.4;
+  /* v53: kanal gerak khusus (hanya tampilan), masing-masing dicampur pegas supaya masuk & keluarnya halus:
+     stair = naik (+1) / turun (−1) anak tangga, climb = naik/turun tangga kabin (0..1 = posisi dari bawah ke atas),
+     pick = membungkuk mengambil/menaruh karton (kedalaman 0..1), carry = membawa kardus di depan dada */
+  const kb=1-Math.exp(-dt*7);
+  v.stT=lerp(v.stT||0,p.stair?1:0,kb); if(p.stair) v.stD=p.stair;
+  v.clT=lerp(v.clT||0,p.climb!=null?1:0,1-Math.exp(-dt*11)); if(p.climb!=null) v.clK=p.climb;
+  v.pkT=lerp(v.pkT||0,p.pick!=null?1:0,1-Math.exp(-dt*4)); if(p.pick!=null) v.pkD=p.pick;
+  v.caT=lerp(v.caT||0,p.carry?1:0,kb);
   const moving=clamp((p.v||0)/0.85,0,1), stepTurn=clamp(Math.abs(turnV)/2.2,0,1)*0.45;
   v.ww=lerp(v.ww,Math.max(moving,stepTurn),1-Math.exp(-dt*6));
   const w=v.ww, ph=v.phase, sd=p.look.seed||0, t=performance.now()/1000+sd*7, amp=clamp((p.v||0)/1.15,0.55,1.2)*w;
@@ -357,13 +366,18 @@ function animPerson(p,v,dt){
   const sitQ=(P==='sit'||P==='sitchat')?q:0, idle=(1-w)*(1-sitQ), free=idle*(1-q);
   const ws=nz(t*0.35,sd)*idle, gl=nz(t*0.42,sd+3), breath=Math.sin(t*1.9);
   const Wt=lerp(7,14,w), Wa=lerp(7.5,17,w), Wl=lerp(9,26,w), Wh=6;
+  const st=v.stT*w, sUp=(v.stD||1)>0, cl=v.clT, ck=sstep(clamp(v.clK||0,0,1)), pk=v.pkT, pD=v.pkD||0.6, ca=v.caT*(1-pk*0.5);
+  /* siklus membungkuk: turun menjangkau (0–0,35) → memegang (–0,5) → mengangkat ke dada (–0,8) → jeda */
+  let dn=0; if(pk>0.01){ const e=((t*0.42+sd)%1+1)%1; dn=e<0.35?sstep(e/0.35):e<0.5?1:e<0.8?1-sstep((e-0.5)/0.3):0; dn*=pk; }
+  v.hY=lerp(1.0,0.97-0.45*pD,dn); v.hZ=lerp(0.36,0.5,dn);   /* posisi tangan untuk kardus yang dibawa (syncCartons) */
   /* pinggul & badan */
-  m.hips.position.y=lerp(0.95+(-0.03+0.04*Math.abs(Math.sin(ph)))*w-0.012*Math.abs(ws),0.5,sitQ); m.hips.position.x=ws*0.035;
+  m.hips.position.y=lerp(0.95+(-0.03+0.04*Math.abs(Math.sin(ph)))*w-0.012*Math.abs(ws),0.5,sitQ)-0.24*pD*dn-0.05*cl*(1-ck); m.hips.position.x=ws*0.035;
   let hipY=0.1*Math.sin(ph)*amp, hipZ=0.05*Math.sin(ph)*w+ws*0.06;
   let toY=-0.16*Math.sin(ph)*amp, toX=0.04*w+0.05*amp+0.012*breath*(1-w), toZ=-hipZ*0.6;
   if(P==='clipboard') toX+=0.07*q; if(P==='push') toX+=0.2*q; if(P==='point') toY+=0.16*q;
   if(P==='look'){ const sc=Math.sin(t*0.55+sd)*q; toY+=0.2*sc; }
   if(P==='chat') toY+=0.1*Math.sin(t*0.5+sd)*q; if(eat) toX+=0.12*q;
+  toX+=st*(sUp?0.13:0.04)+cl*0.22+(0.12+0.62*pD*dn)*pk-0.04*ca; toY*=1-0.6*cl; hipY*=1-0.7*cl;
   spr(m.hips,'y',hipY,Wt,dt); spr(m.hips,'z',hipZ,Wt,dt); spr(m.torso,'y',toY,Wt,dt); spr(m.torso,'x',toX,Wt,dt); spr(m.torso,'z',toZ,Wt,dt);
   m.torso.scale.y=1+0.013*breath*(1-w);
   /* kepala: menahan pandangan ke depan saat berjalan, menoleh santai saat diam */
@@ -378,13 +392,22 @@ function animPerson(p,v,dt){
   if(P==='push') hx+=0.32*q;
   let bite=0; if(eat){ const e=((t*0.38+sd)%1+1)%1; bite=e<0.32?sstep(e/0.32):e<0.5?1:e<0.8?1-sstep((e-0.5)/0.3):0; hx+=(0.24-0.12*bite)*q+0.04*Math.sin(t*13)*bite*q; hy*=1-0.6*q; }
   if(P==='sit') hx+=0.1*q;
+  hx+=st*(sUp?-0.06:0.16)-0.18*cl+0.28*dn-0.1*pk*(1-dn)+0.1*ca; hy*=1-0.5*cl-0.5*pk;   /* naik melihat ke atas, turun & membungkuk melihat ke bawah */
   spr(m.head,'y',hy,Wh,dt); spr(m.head,'x',hx,Wh,dt); spr(m.head,'z',hz,Wh,dt);
   /* kaki & lengan */
   for(let i=0;i<2;i++){
     const pi=ph+i*Math.PI, side=i?1:-1, rest=Math.max(0,ws*(i?1:-1))*idle;
-    const thigh=-0.5*Math.sin(pi)*amp-0.08*rest, knee=(0.06+0.85*Math.max(0,Math.cos(pi))*Math.max(0,Math.sin(pi+1.2)))*amp+0.03+0.22*rest;
+    let thigh=-0.5*Math.sin(pi)*amp-0.08*rest, knee=(0.06+0.85*Math.max(0,Math.cos(pi))*Math.max(0,Math.sin(pi+1.2)))*amp+0.03+0.22*rest;
+    /* anak tangga: kaki yang diayun diangkat tinggi; saat turun, lutut kaki tumpu menekuk menurunkan badan */
+    if(st>0.01){ const lift=Math.pow(Math.max(0,Math.cos(pi)),1.4);
+      if(sUp){ thigh+=(-0.62*lift-0.12*Math.max(0,Math.sin(pi)))*st; knee+=(1.0*lift+0.3*Math.max(0,Math.sin(pi)))*st; }
+      else { thigh+=-0.28*lift*st; knee+=(0.55*lift+0.42*Math.max(0,-Math.sin(pi)))*st; } }
+    /* tangga kabin: satu kaki di anak tangga (lurus saat badan naik), kaki lain menyusul */
+    if(cl>0.01){ const a=i?[lerp(0.15,-1.05,ck),lerp(0.1,1.45,ck)]:[lerp(-1.2,-0.12,ck),lerp(1.65,0.2,ck)]; thigh=lerp(thigh,a[0],cl); knee=lerp(knee,a[1],cl); }
+    /* jongkok-membungkuk mengambil karton: lutut menekuk sesuai kedalaman */
+    if(pk>0.01){ thigh+=-0.72*pD*dn; knee+=1.25*pD*dn; }
     spr(m.th[i],'x',lerp(thigh,-1.48,sitQ),Wl,dt); spr(m.kn[i],'x',lerp(knee,1.5,sitQ),Wl,dt); spr(m.an[i],'x',lerp(-(thigh+knee)*0.8,0,sitQ),Wl,dt);
-    let shx=0.42*Math.sin(pi)*amp+0.05*free, elx=-(0.15+0.4*Math.max(0,-Math.sin(pi)))*amp-0.2*(1-w), shz=side*(0.06+0.03*free);
+    let shx=0.42*Math.sin(pi)*amp*(1-0.45*st)+0.05*free, elx=-(0.15+0.4*Math.max(0,-Math.sin(pi)))*amp-0.2*(1-w), shz=side*(0.06+0.03*free);
     const L=(x,e,z)=>{ shx=lerp(shx,x,q); elx=lerp(elx,e,q); shz=lerp(shz,side*z,q); };
     if(P==='clipboard'){ if(i===0) L(-0.55,-1.3,-0.12); else L(-0.7,-1.45+0.09*Math.sin(t*9)*wr,-0.2); }
     if(P==='point'){ if(i===1) L(-1.4+0.07*Math.sin(t*2.4),-0.12,0.15); else L(0.08,-0.3,0.06); }
@@ -396,6 +419,11 @@ function animPerson(p,v,dt){
     if(P==='phone'){ if(i===1) L(-0.45,-2.55,-0.35); else L(0.12,-1.45,0.36); /* tangan di pinggang */ }
     if(P==='drink'&&i===1){ const g=Math.max(0,Math.sin(t*0.9)); L(-0.55-0.6*g,-1.5-0.85*g,-0.3); }
     if(P==='push'){ const c=i?0.22*Math.sin(t*7.5):0.05*Math.sin(t*3.1); L(-0.95+c*0.3,-0.85+c,-0.08); } /* bekerja dengan tangan: memotong, mengaduk, mendorong */
+    /* kanal v53 menimpa ayunan lengan tanpa syarat diam (berlaku juga saat berjalan) */
+    const O=(k,x,e,z)=>{ if(k<=0.01) return; shx=lerp(shx,x,k); elx=lerp(elx,e,k); shz=lerp(shz,side*z,k); };
+    O(ca,-0.62,-1.25,-0.13);   /* kedua tangan menyangga kardus di depan dada */
+    O(pk,lerp(-0.45,-1.1,dn),lerp(-1.35,-0.22,dn),-0.1);   /* menjangkau ke bawah lalu mengangkat ke dada */
+    O(cl,i?lerp(-1.75,-1.35,ck):lerp(-2.25,-1.6,ck),i?-0.8:-0.45,-0.08);   /* tiga titik tumpu: kedua tangan memegang pegangan */
     spr(m.sh[i],'x',shx,Wa,dt); spr(m.sh[i],'z',shz,Wa,dt); spr(m.el[i],'x',elx,Wa*1.1,dt);
   }
 }
@@ -422,7 +450,10 @@ function syncView(dt,now){
     m.g.visible=o>0.01;
     m.cabPiv.rotation.y=ease(t.cabDoor||0)*1.2;
     const dv=t.crew, D=v.drv, on=!!(dv&&dv.on); { const w=(ENV.rain||0)>0.35; if(D.wet!==w){ D.wet=w; recolorPerson(D.rig,w?coatLook(D.look,t.id):D.look); } }
-    if(on){ if(!D.wasOn){ D.lx=dv.x; D.lz=dv.z; D.lh=dv.h; D.rx=null; } animPerson({pos:{x:dv.x,z:dv.z},y:0.05+(dv.y||0),heading:dv.h,v:dv.v,pose:dv.pose,look:D.look},D,dt); }
+    if(on){ if(!D.wasOn){ D.lx=dv.x; D.lz=dv.z; D.lh=dv.h; D.rx=null; }
+      /* v53: tangga kabin dengan tiga titik tumpu. Turun juga menghadap kabin (mundur), seperti aturan K3 sopir */
+      const ex=dv.ex==='climb', en=dv.en==='climb', ck=(ex||en)?clamp(1-(dv.timer||0)/0.55,0,1):null;
+      animPerson({pos:{x:dv.x,z:dv.z},y:0.05+(dv.y||0),heading:ex?t.heading+Math.PI/2:dv.h,v:dv.v,pose:dv.pose,look:D.look,climb:ck==null?null:ex?1-ck:ck},D,dt); }
     if(on||D.wasOn) updatePerson(D.rig,on); D.wasOn=on;
   }
   if(!View.agvDots){ const dg=new THREE.CircleGeometry(0.13,14); dg.rotateX(-Math.PI/2); View.agvDots=new InstPool(dg,new THREE.MeshBasicMaterial({color:C(0x4D8BFF),transparent:true,opacity:0.85,depthWrite:false}),160,{cast:false,receive:false,order:2}); for(let i=0;i<156;i++) View.agvDots.alloc(); }
@@ -435,14 +466,20 @@ function syncView(dt,now){
     m.g.position.set(f.pos.x,PH,f.pos.z); m.g.rotation.y=f.heading; m.car.position.y=f.lift; if(m.stage) m.stage.position.y=Math.max(0,f.lift-1.55); m.car.rotation.x=-0.06*clamp(f.lift/0.2,0,1);
     v.spin+=(f.path?f.v*(f.rev?-1:1):0)*dt/0.22; for(const a of m.axles) a.userData.spin.rotation.x=v.spin;
     const want=f.path?clamp(-Math.atan(1.0*f.curv),-0.7,0.7):v.steerA*0.98; v.steerA=lerp(v.steerA,want,Math.min(1,dt*6)); m.rsteer.rotation.y=v.steerA;
-    const ni=f.shiftNow==='malam', em=!!(f.lunch&&m.empty); if(m.night.visible!==(ni&&!em)||m.day.visible!==(!ni&&!em)){ m.night.visible=ni&&!em; m.day.visible=!ni&&!em; if(m.empty) m.empty.visible=em; }
+    const ni=f.shiftNow==='malam', em=!!(m.empty&&forkSeatEmpty(f)); if(m.night.visible!==(ni&&!em)||m.day.visible!==(!ni&&!em)){ m.night.visible=ni&&!em; m.day.visible=!ni&&!em; if(m.empty) m.empty.visible=em; }
     m.beacon.material.emissiveIntensity=forkWorking(f)?0.35+0.65*Math.max(0,Math.sin(now/180+f.restIdx)):0.15;
   }
   const wet=(ENV.rain||0)>0.35, onScreen=sitesOnScreen();
   for(const p of Store.tables.people.values()){ const v=View.people.get(p.id), key=p.look.ver+'|'+wet; if(v.ver!==key){ v.ver=key; recolorPerson(v.rig,wet?coatLook(p.look,p.id):p.look); }
     if(p.siteId&&!onScreen.has(p.siteId)&&v.seen){ v.off=true; continue; } /* performa: staf gudang yang jauh di luar layar tidak dianimasikan; saat terlihat lagi, posisi langsung disamakan */
     if(v.off){ v.off=false; v.rx=null; } v.seen=true;
-    animPerson(p,v,dt); updatePerson(v.rig,p.siteId?true:(!CLEAN&&(p.look.seed%1)<WX.density+0.15)); }
+    if(p.plan==='orderpick'){ const a=p.act&&p.act[0], pal=a&&a.t==='idle'&&a.pose==='pick'?(a.rk?(Store.get('racks',a.rk)||{}).data:Store.get('pallets',a.pal)):undefined;
+      /* v53: tinggi palet menentukan seberapa dalam picker membungkuk (1 lapis = jongkok dalam, 3 lapis = hampir tegak) */
+      const pk=pal===undefined?null:[1,1,0.55,0.22][Math.min(3,(pal&&pal.layers)||1)];
+      animPerson({pos:p.pos,y:p.y,heading:p.heading,v:p.v,pose:p.pose,look:p.look,lunch:p.lunch,pick:pk,carry:!!p.box&&pk==null},v,dt); }
+    else animPerson(p,v,dt);
+    updatePerson(v.rig,p.siteId?true:(!CLEAN&&(p.look.seed%1)<WX.density+0.15)); }
+  syncCartons();
   for(const d of Store.tables.docks.values()){ const v=View.docks.get(d.id); const busy=d.doorState==='open', store=!!Store.get('stores',d.siteId), want=busy||(!store&&!WX.night)?1:0; v.open+=(want-v.open)*Math.min(1,dt*2.2);
     const k=1-0.92*v.open; v.door.scale.y=k; v.door.position.y=PH+2.7-1.35*k; v.lamp.material=LAMP[busy?1:0]; }
   for(const sl of Store.tables.slots.values()) View.slots.get(sl.id).visible=!!sl.palletId;
@@ -480,7 +517,7 @@ function syncView(dt,now){
   }
   for(const [id,v] of View.pallets){ if(!seen.has(id)){ freePallet(v.mesh); v.mesh.parent&&v.mesh.parent.remove(v.mesh); View.pallets.delete(id); } }
   if(View.reselect){ View.reselect=false; applySelVis(sel); }
-  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncChocks(); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
+  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncChocks(); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncForkBreak(dt); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
   flushPools();
 }
 /* ---------- posisi dunia & picking ---------- */
@@ -1523,22 +1560,28 @@ function stRun(p,dt){
     if(a.t==='fn'){ p.q.shift(); a.fn(p); continue; }
     if(a.t==='at'){ p.q.shift(); p.x=a.x; p.y=a.y; p.z=a.z; if(a.h!=null) p.h=a.h; p.R.rx=null; continue; }
     break; }
-  const a=p.q[0]; if(!a) return false; p.v=0; p.pose=a.pose||null;
+  const a=p.q[0]; if(!a) return false; p.v=0; p.pose=a.pose||null; p.stair=0; p.stride=null;
   if(a.t==='walk'){ p.vis=true; const gq=a.pts[0]; if(!gq){ p.q.shift(); return true; }
     const dx=gq.x-p.x, dz=gq.z-p.z, d=Math.hypot(dx,dz), sp=(a.sp||1.25)*dt;
+    /* v53: ruas tangga (beda tinggi > 0,3 m, bukan eskalator) dijalani per anak tangga: tinggi badan naik bertahap
+       mengikuti langkah, dan panjang langkah = lebar anak tangga, sehingga kaki menapak di tiap anak tangga */
+    if(a.seg!==gq){ a.seg=gq; a.sy=p.y; a.L=Math.max(d,0.01); }
+    const rise=gq.y-a.sy, n=Math.abs(rise)>0.3&&!a.stand?Math.max(2,Math.round(Math.abs(rise)/0.17)):0;
     if(d<=sp){ p.x=gq.x; p.z=gq.z; p.y=gq.y; a.pts.shift(); if(!a.pts.length) p.q.shift(); }
-    else { const k=sp/d; p.x+=dx*k; p.z+=dz*k; p.y+=(gq.y-p.y)*k; p.h=Math.atan2(dx,dz); }
-    p.v=a.stand?0:(a.sp||1.25); return true; }
+    else { const k=sp/d; p.x+=dx*k; p.z+=dz*k; p.h=Math.atan2(dx,dz);
+      if(n){ const u=clamp(1-(d-sp)/a.L,0,1), f=u*n, ys=(Math.floor(f)+sstep(f-Math.floor(f)))/n; p.y=a.sy+rise*(0.6*ys+0.4*u); p.stair=Math.sign(rise); p.stride=2*a.L/n; }
+      else p.y+=(gq.y-p.y)*k; }
+    p.v=a.stand?0:(a.sp||1.25)*(n?0.75:1); return true; }
   if(a.t==='hide'){ p.vis=false; a.d-=dt; if(a.d<=0) p.q.shift(); return true; }
   if(a.t==='idle'||a.t==='sit'){ p.vis=true; if(a.h!=null) p.h=a.h; a.d-=dt; if(a.d<=0) p.q.shift(); return true; }
   if(a.t==='wait'){ p.vis=true; if(a.fn(p,dt)) p.q.shift(); return true; }
   p.q.shift(); return true; }
 /* performa: figur di luar layar tidak dihitung; saat kamera jauh (figur kecil) animasi diperbarui selang-seling, dt-nya dikumpulkan */
 const _stPs=new THREE.Sphere(new THREE.Vector3(),1.3);
-function stDraw(R,x,y,z,h,v,pose,dt,show){ if(show){ _stPs.center.set(x,y+0.9,z); show=_frus.intersectsSphere(_stPs); }
+function stDraw(R,x,y,z,h,v,pose,dt,show,gait){ if(show){ _stPs.center.set(x,y+0.9,z); show=_frus.intersectsSphere(_stPs); }
   if(!show){ if(R.rig.shown!==false) updatePerson(R.rig,false); R.rx=null; R.acc=0; return; }
   R.acc=(R.acc||0)+dt; if(STN.half&&R.rig.shown&&((STN.fr+(R.k||0))&1)) return;
-  animPerson({pos:{x,z},y,heading:h,v,pose,look:R.look},R,R.acc); R.acc=0; updatePerson(R.rig,true); }
+  animPerson({pos:{x,z},y,heading:h,v,pose,look:R.look,stair:gait&&gait.stair,stride:gait&&gait.stride},R,R.acc); R.acc=0; updatePerson(R.rig,true); }
 /* ojek: tunggu di pangkalan → antar penumpang (keluar plaza ke utara) → kembali, kadang membawa penumpang yang mau naik KRL */
 const ST_OJ_OUT=x=>[{x,z:-52.6},{x:39.5,z:-52.6},{x:39.5,z:-100}], ST_OJ_BACK=x=>[{x:41.5,z:-100},{x:41.5,z:-47.1},{x,z:-47.1},{x,z:-49.4}];
 function stOjek(o,dt,show){ o.t-=dt; const Y=ST_PY;
@@ -1570,7 +1613,7 @@ function syncStation(dt){ if(!STN.on) return; dt=Math.min(dt,0.1); STN.t+=dt; ST
   for(const s of [-1,1]){ const S=STN.side[s]; S.next-=dt; if(S.next>0) continue; S.next=D.rate*stRand(0.6,1.5);
     const want=Math.round(D.wait*(D.w[s]||1)), have=STN.peds.filter(p=>p.role==='wait'&&p.side===s).length; if(have<want) stArrive(s,D); }
   for(let i=STN.peds.length-1;i>=0;i--){ const p=STN.peds[i]; if(!stRun(p,dt)){ p.R.busy=false; stDraw(p.R,0,0,0,0,0,null,dt,false); STN.peds.splice(i,1); continue; }
-    stDraw(p.R,p.x,p.y,p.z,p.h,p.v,p.pose,dt,show&&p.vis); }
+    stDraw(p.R,p.x,p.y,p.z,p.h,p.v,p.pose,dt,show&&p.vis,p); }
   /* petugas peron: berjaga, mondar-mandir pelan, memberi isyarat saat kereta akan berangkat */
   for(const F of STN.fixed){ F.t-=dt;
     if(F.k==='pkd'){ const tr=RAIL.trains.find(t=>(t.dir>0?-1:1)===F.s), st=tr&&tr.st, go=st&&st.ph==='berhenti'&&st.left<7;
@@ -1735,3 +1778,91 @@ function syncChocks(){ if(!CHOCK){ const P=new Parts(); P.add(gR(0.26,0.2,0.32,0
     const C=tClass(t), z=C.rear[0]+(C.tire||0.42)+0.17, h=t.heading, sh=Math.sin(h), ch=Math.cos(h), wx=t.pos.x+s.ox, wz=t.pos.z+s.oz;
     for(const lx of [-1.12,1.12]){ if(n>=CHOCK.max) break; _pe.set(0,h,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(wx+sh*z+ch*lx,0.04,wz+ch*z-sh*lx),_pq,_ps.set(1,1,1)); CHOCK.set(n++,_pm); } }
   for(let i=n;i<CHOCK.max;i++) CHOCK.set(i,_hide); }
+/* ---------- v53: kardus yang dibawa picker (hanya tampilan) ----------
+   Muncul di tangan sejak karton diambil dari lokasi picking sampai ditaruh di palet pesanan (p.box di c_sim).
+   Posisi tangan diambil dari animPerson (v.hY tinggi, v.hZ jarak ke depan), jadi ikut turun saat picker membungkuk menaruh. */
+let CARTON=null;
+function syncCartons(){ if(!CARTON){ const P=new Parts(); P.add(gR(0.42,0.3,0.34,0.02),0xD49E61,0,0,0); P.add(gR(0.43,0.012,0.08,0),0xC9A06A,0,0.152,0); P.add(gR(0.1,0.07,0.005,0),0xF5F7FC,0.1,0.02,0.172);
+    CARTON=new InstPool(P.geometry(),stdMat(.8,true),12); for(let i=0;i<CARTON.max;i++) CARTON.alloc(); }
+  let n=0;
+  for(const s of Store.all('sites')){ const pk=s.rk&&s.rk.pick; if(!pk) continue;
+    for(const p of pk){ const v=View.people.get(p.id); if(!p.box||!v||v.off||v.rx==null||!v.rig.shown||n>=CARTON.max) continue;
+      const h=v.rh, hz=v.hZ||0.36; _pe.set(0,h,0); _pq.setFromEuler(_pe);
+      _pm.compose(_pv.set(s.ox+v.rx+Math.sin(h)*hz,(p.y||0)+(v.hY||1.0),s.oz+v.rz+Math.cos(h)*hz),_pq,_ps.set(1,1,1)); CARTON.set(n++,_pm); } }
+  for(let i=n;i<CARTON.max;i++) CARTON.set(i,_hide); }
+/* ---------- v53: operator forklift turun, istirahat makan di kantin, lalu kembali (hanya tampilan) ----------
+   Simulasi tetap seperti v39: forklift diparkir di stasiunnya selama slot istirahat (f.lunch). Lapis tampilan menghidupkan
+   operatornya: turun dari kursi dengan tiga titik tumpu → jalur pejalan kaki di platform (z = fz+0,34, sama dengan pengawas dock)
+   → tangga platform di ujung timur → lajur kantin → ambil makanan → makan → kembali sebelum slot berakhir.
+   Sisa waktu slot dihitung dari jam (laju jam diukur per detik nyata), jadi di mode Siklus cepat (slot hanya beberapa detik)
+   operator cukup turun dan minum di samping forklift. Operator berhenti memberi jalan bila forklift yang bergerak ada di depannya. */
+const FB_SEAT={lz:-0.15,y:0.35}, FB_SPEED=1.35;
+function initForkBreak(){ View.fbreak=new Map(); View.fbRate={h:null,r:0};
+  for(const s of Store.all('sites')){ if(s.profile==='robotic') continue; const look={vest:0xF26B1D,hat:0xF6C40A,clip:false,civ:false,skin:0xF0C29C,pants:0x2E3550,seed:strHash(s.id+'fb')%997/97};
+    const rig=makePerson(look); View.sites.get(s.id).g.add(rig.g); updatePerson(rig,false);
+    View.fbreak.set(s.id,{rig,look,phase:look.seed,ww:0,poseT:0,lx:0,lz:0,lh:0,rx:null,st:'idle',f:null,route:null,x:0,z:0,y:0,h:0,v:0,pose:null,timer:0,plan:null}); } }
+/* kursi forklift kosong hanya selama operatornya sedang digambar sebagai figur terpisah */
+function forkSeatEmpty(f){ const B=View.fbreak&&View.fbreak.get(f.siteId); return !!(B&&B.f===f&&B.st!=='idle'&&B.st!=='seated'); }
+/* detik berjalan dari posisi sekarang kembali ke forklift (menyusuri rute ke belakang) */
+function fbBackT(B){ const R=B.route; let d=0, px=B.x, pz=B.z; for(let i=Math.min(B.ri,R.length)-1;i>=0;i--){ d+=Math.hypot(R[i].x-px,R[i].z-pz); px=R[i].x; pz=R[i].z; } return d/FB_SPEED+3; }
+const fbLocal=(f,lx,lz)=>{ const c=Math.cos(f.heading), sn=Math.sin(f.heading); return {x:f.pos.x+lx*c+lz*sn, z:f.pos.z-lx*sn+lz*c}; };
+/* jalur dari samping forklift ke kursi kantin (koordinat lokal site, dengan tinggi lantai) */
+function fbRoute(s,f,side){ const C=canteen(s), S=C.seats[7], fz=s.fz, a=fbLocal(f,side*0.95,-0.1), W=s.zc-1.16, sx=s.xs1+0.6;
+  /* tangga platform (buildSiteView): 4 anak tangga di x = xs1+0,6, puncak di z = zE−0,25, turun ke arah utara sampai zE−1,72 */
+  return [{x:a.x,z:W,y:PH},{x:s.xs1-0.45,z:W,y:PH},{x:s.xs1-0.45,z:s.zE-0.3,y:PH},{x:sx,z:s.zE-0.3,y:PH},{x:sx,z:s.zE-1.85,y:0.05,steps:4},
+    /* menyusuri dinding timur (di antara dinding dan barisan forklift parkir), lalu lajur z = fz−7,3 (jauh dari hand pallet) ke kantin */
+    {x:s.W/2+0.55,z:s.zE-2.3,y:0.05},{x:s.W/2+0.55,z:fz-7.3,y:0.05},{x:C.lane,z:fz-7.3,y:0.05},{x:C.lane,z:C.entry.z+0.9,y:0.05},{x:C.entry.x,z:C.entry.z,y:0.05},{x:C.counter.x,z:C.counter.z,y:0.05,food:true},
+    {x:S.aisle,z:C.counter.z,y:0.05},{x:S.aisle,z:S.z,y:0.05},{x:S.x,z:S.z,y:0.05,seat:S.h}]; }
+function fbSide(s,f){ let best=1, bd=-1; for(const sd of [1,-1]){ const a=fbLocal(f,sd*0.95,-0.1); let m=Infinity;
+    for(const o of s.forks) if(o!==f) m=Math.min(m,Math.hypot(o.pos.x-a.x,o.pos.z-a.z)); if(m>bd){ bd=m; best=sd; } } return best; }
+/* detik nyata tersisa sampai slot istirahat forklift ini berakhir */
+function fbRemain(s,f){ const ln=lunchNow(); if(!ln) return 0; const n=s.forks.filter(o=>!o.role||o.role==='dock').length, k=Math.min(n-1,f.restIdx);
+  const R=View.fbRate.r; return R>0?((k+1)/n-ln.d)/R:Infinity; }
+function syncForkBreak(dt){ if(!View.fbreak) return;
+  /* putar ulang tidak merekam status istirahat: operator tetap di kursi */
+  if(typeof RP!=='undefined'&&RP.on){ for(const B of View.fbreak.values()) if(B.st!=='idle'){ B.st='idle'; B.f=null; updatePerson(B.rig,false); } return; }
+  { const h=Store.clock.hour, F=View.fbRate; if(F.h!=null&&dt>0){ let d=h-F.h; if(d<-12) d+=24; if(d>=0&&d<0.2){ F.r=lerp(F.n?F.r:d/dt,d/dt,Math.min(1,dt*3)); F.n=(F.n||0)+1; } } F.h=h; }
+  for(const s of Store.all('sites')){ const B=View.fbreak.get(s.id); if(!B) continue;
+    const f=s.forks.find(o=>o.lunch&&(!o.role||o.role==='dock'));
+    /* pengaman: slot berakhir (mis. jam dilompati) saat operator belum kembali → langsung duduk lagi */
+    if(B.st!=='idle'&&(B.f!==f)){ B.st='idle'; B.f=null; updatePerson(B.rig,false); }
+    if(B.st==='idle'){ if(!f||f.path||Math.abs(f.v||0)>0.05||B.done===f||(View.fbRate.n||0)<20) { if(!f) B.done=null; continue; }
+      const L=(FORK_LOOK[s.profile]||FORK_LOOK.general)[f.shiftNow==='malam'?1:0], look={...B.look,vest:L.vest,hat:L.hat,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(f.id+f.shiftNow)%3]};
+      recolorPerson(B.rig,look); B.look=look; B.f=f; B.side=fbSide(s,f); B.route=fbRoute(s,f,B.side);
+      let walk=0; for(let i=1;i<B.route.length;i++) walk+=Math.hypot(B.route[i].x-B.route[i-1].x,B.route[i].z-B.route[i-1].z);
+      B.walkT=walk/FB_SPEED+8; B.plan=fbRemain(s,f)>B.walkT*2+40?'cant':'near';
+      const sp=fbLocal(f,0,FB_SEAT.lz); Object.assign(B,{st:'down',timer:0,x:sp.x,z:sp.z,y:PH+FB_SEAT.y,h:f.heading,v:0,pose:'sit',rx:null,ri:0,eat:false}); }
+    if(B.st==='idle') continue;
+    B.timer+=dt; let climb=null, pose=null, gait=null; B.v=0;
+    const rem=fbRemain(s,f), seat=fbLocal(f,0,FB_SEAT.lz), side=fbLocal(f,B.side*0.95,-0.1);
+    if(B.st==='down'){ /* berdiri dari kursi lalu turun ke samping sambil berpegangan */
+      if(B.timer<0.6){ pose='sit'; B.x=seat.x; B.z=seat.z; B.y=PH+FB_SEAT.y; B.h=f.heading; }
+      else { const k=clamp((B.timer-0.6)/0.9,0,1); B.x=lerp(seat.x,side.x,sstep(k)); B.z=lerp(seat.z,side.z,sstep(k)); B.y=PH+FB_SEAT.y*(1-k)*(1-k)*0.6+0.02; B.h=f.heading+B.side*Math.PI/2*0; climb=1-k;
+        if(k>=1){ B.st=B.plan==='cant'?'go':'near'; B.timer=0; B.ri=0; B.y=PH; } } }
+    else if(B.st==='near'){ B.x=side.x+Math.sin(f.heading+B.side*Math.PI/2)*0.35; B.z=side.z+Math.cos(f.heading+B.side*Math.PI/2)*0.35; B.y=PH; B.h=f.heading+Math.PI;
+      pose=B.timer>1.2?'drink':null; if(rem<4) { B.st='up'; B.timer=0; } }
+    else if((B.st==='go'||B.st==='food')&&rem<fbBackT(B)+8){ B.st='back'; B.ri=Math.max(-1,B.ri-1); B.timer=0; }   /* waktu tidak cukup (mis. jam dipercepat): berbalik sekarang */
+    else if(B.st==='go'||B.st==='back'){ const R=B.route, tg=B.st==='go'?R[B.ri]:R[B.ri];
+      if(!tg){ if(B.st==='go'){ B.st='eat'; B.timer=0; } else { B.st='up'; B.timer=0; } }
+      else { const dx=tg.x-B.x, dz=tg.z-B.z, d=Math.hypot(dx,dz), sp=FB_SPEED*dt;
+        /* memberi jalan: berhenti bila forklift yang bergerak dekat dengan titik 1,2 m di depan */
+        const hx=d>0.01?dx/d:0, hz=d>0.01?dz/d:0, ax=B.x+hx*1.2, az=B.z+hz*1.2;
+        /* yang di dalam gedung (reach truck, picker) terhalang dinding: hanya yang di sisi dinding yang sama dihitung */
+        const inB=(x,z)=>Math.abs(x)<s.W/2&&Math.abs(z)<s.fz, me=inB(B.x,B.z);
+        const wait=s.forks.some(o=>o!==f&&inB(o.pos.x,o.pos.z)===me&&Math.abs(o.v||0)>0.08&&Math.hypot(o.pos.x-ax,o.pos.z-az)<2.4)||(B.pw||0)<3&&s.people.some(p=>inB(p.pos.x,p.pos.z)===me&&(p.y>0.5)===(B.y>0.5)&&Math.hypot(p.pos.x-ax,p.pos.z-az)<0.7&&(p.v||0)>0.1);
+        if(wait){ pose='look'; B.wait=(B.wait||0)+dt; B.pw=(B.pw||0)+dt; }
+        else { B.wait=0; if(d<=sp) B.pw=0; const prev=R[B.st==='go'?B.ri-1:B.ri+1]||{x:B.x,z:B.z,y:B.y};
+          if(d<=sp){ B.x=tg.x; B.z=tg.z; B.y=tg.y; if(B.st==='go'){ B.ri++; if(tg.food){ B.st='food'; B.timer=0; } } else B.ri--; }
+          else { B.x+=hx*sp; B.z+=hz*sp; B.h=Math.atan2(dx,dz); B.v=FB_SPEED;
+            const sg=B.st==='go'?tg:prev, rise=tg.y-prev.y; if(Math.abs(rise)>0.3){ const L=Math.hypot(tg.x-prev.x,tg.z-prev.z)||1, u=clamp(1-(d-sp)/L,0,1), n=(sg&&sg.steps)||Math.max(2,Math.round(Math.abs(rise)/0.17)), fq=u*n;
+              B.y=prev.y+rise*(0.6*(Math.floor(fq)+sstep(fq-Math.floor(fq)))/n+0.4*u); gait={stair:Math.sign(rise),stride:2*L/n}; B.v=FB_SPEED*0.75; }
+            else B.y=tg.y; } } }
+      if(B.st==='back'&&B.ri<0){ B.st='walkin'; B.timer=0; } }
+    else if(B.st==='food'){ pose='point'; B.h=-Math.PI/2; if(B.timer>2.2){ B.st='go'; B.timer=0; } }
+    else if(B.st==='eat'){ const S=B.route[B.route.length-1]; B.x=S.x; B.z=S.z; B.y=0.05; B.h=S.seat; pose='sitchat'; B.eat=B.timer>0.8;
+      if(rem<B.walkT+10){ B.st='back'; B.ri=B.route.length-2; B.eat=false; B.timer=0; } }
+    else if(B.st==='walkin'){ const dx=side.x-B.x, dz=side.z-B.z, d=Math.hypot(dx,dz), sp=FB_SPEED*dt; if(d<=sp){ B.x=side.x; B.z=side.z; B.st='up'; B.timer=0; } else { B.x+=dx/d*sp; B.z+=dz/d*sp; B.h=Math.atan2(dx,dz); B.v=FB_SPEED; } B.y=PH; }
+    else if(B.st==='up'){ const k=clamp(B.timer/0.9,0,1); B.x=lerp(side.x,seat.x,sstep(k)); B.z=lerp(side.z,seat.z,sstep(k)); B.y=PH+FB_SEAT.y*Math.sqrt(k)*0.6+0.02; B.h=f.heading; climb=k;
+      if(B.timer>0.9){ pose='sit'; B.x=seat.x; B.z=seat.z; B.y=PH+FB_SEAT.y; } if(B.timer>1.5){ B.st='seated'; } }
+    if(B.st==='seated'){ B.done=f; B.st='idle'; B.f=null; updatePerson(B.rig,false); continue; }
+    B.pose=pose; animPerson({pos:{x:B.x,z:B.z},y:B.y,heading:B.h,v:B.v,pose,look:B.look,climb,lunch:B.eat?{phase:'eat'}:null,stair:gait&&gait.stair,stride:gait&&gait.stride},B,dt); updatePerson(B.rig,true); } }
