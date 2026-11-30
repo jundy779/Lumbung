@@ -265,6 +265,15 @@ function truckBodyGeo(car,cls='tronton'){ return memo('truckbody'+car.name+'|'+c
   b(0.98,0.44,0.06,0.05,0x22262F,0,1.08,3.41+dz); for(const y of [0.94,1.04,1.14,1.24]) b(0.88,0.035,0.03,0,0x5A6178,0,y,3.45+dz);
   b(0.5,0.08,0.04,0.02,0xF5F7FF,0,1.42,3.42+dz);
   b(2.08,0.34,0.3,0.12,0xDCE1EE,0,0.68,3.42+dz); b(1.2,0.08,0.04,0,0x9AA3BA,0,0.62,3.58+dz); b(1.96,0.14,0.16,0.05,0x3A3F4E,0,0.7,-3.18); b(1.98,0.18,BL+0.05,0.05,0xCBD2E5,0,0.86,bc);
+  if(C.bak){   /* v60: bak kayu terbuka khas truk karung (dinding papan hijau, lis kuning, lantai papan, terpal tergulung di dinding depan) */
+    const PT=0x2F7D57, PD=0x23593E, TR=0xF2C230, WD=0x9B6B3D, BH=0.78, yb=0.95;
+    b(1.96,0.04,BL,0,WD,0,yb+0.02,bc); for(let x=-0.75;x<0.8;x+=0.5) b(0.02,0.012,BL,0,0x7A5230,x,yb+0.045,bc);
+    for(const sx of [-1,1]){ b(0.07,BH,BL,0.02,PT,sx*0.955,yb+BH/2,bc); for(let k=1;k<4;k++) b(0.076,0.025,BL,0,PD,sx*0.956,yb+k*BH/4,bc);
+      b(0.09,0.06,BL+0.02,0.02,TR,sx*0.955,yb+BH+0.03,bc); for(const zz of [bc-BL/2+0.05,bc,bc+BL/2-0.05]) b(0.1,BH+0.07,0.08,0.02,PD,sx*0.965,yb+(BH+0.07)/2,zz); }
+    b(1.98,BH+0.55,0.08,0.02,PT,0,yb+(BH+0.55)/2,bf); b(2.0,0.07,0.1,0.02,TR,0,yb+BH+0.6,bf); for(let k=1;k<5;k++) b(1.99,0.025,0.085,0,PD,0,yb+k*(BH+0.55)/5,bf);
+    P.add(gCyl(0.17,1.86,12),0x2D5BA8,0,yb+BH+0.8,bf-0.16,0,1,1,1,0,Math.PI/2);
+    for(const sx of [-1,1]) b(0.1,0.14,0.36,0.03,0x1E2A55,sx*0.8,yb+BH+0.8,bf-0.16);
+    return P.geometry(); }
   /* bak berongga: dinding putih + panel grafis di sisi luar */
   b(0.06,2.45,BL+0.05,0,0xF7F8FC,0.96,2.175,bc); b(0.06,2.45,BL+0.05,0,0xF7F8FC,-0.96,2.175,bc);
   b(0.05,2.43,BL,0,0xD3D9E9,0.92,2.175,bc); b(0.05,2.43,BL,0,0xD3D9E9,-0.92,2.175,bc);
@@ -281,7 +290,11 @@ function makeTruck(car,opts={}){
   const body=new THREE.Mesh(truckBodyGeo(car,C.key),bodyMat); body.castShadow=true; body.receiveShadow=true; g.add(body);
   const doorMatT=gloss(new THREE.MeshStandardMaterial({map:trailerDoorTex}),0.36,0.7);
   const doors=[];
-  for(const s of [1,-1]){ const piv=new THREE.Group(); piv.position.set(s*1.0,2.175,-3.2); g.add(piv);
+  if(C.bak){ /* v60: papan belakang (engsel di bawah) menggantikan pintu ayun: dibuka = jatuh menggantung */
+    const piv=new THREE.Group(); piv.position.set(0,0.95,-3.2); g.add(piv); const TP=new Parts(); TP.box(1.96,0.78,0.06,0.02,0x2F7D57,0,0.39,-0.03);
+    for(let k=1;k<4;k++) TP.box(1.97,0.025,0.065,0,0x23593E,0,k*0.195,-0.03); TP.box(1.98,0.06,0.08,0.02,0xF2C230,0,0.79,-0.03);
+    const d=TP.build(.5); gloss(d.material,0.3,0.6); d.castShadow=true; piv.add(d); piv.userData.s=0; piv.userData.tail=true; doors.push(piv); }
+  else for(const s of [1,-1]){ const piv=new THREE.Group(); piv.position.set(s*1.0,2.175,-3.2); g.add(piv);
     const d=new THREE.Mesh(gR(0.97,2.45,0.05,0),doorMatT); d.position.set(-s*0.485,0,-0.03); d.castShadow=true; piv.add(d); piv.userData.s=s; doors.push(piv); }
   const cabPiv=new THREE.Group(); cabPiv.position.set(-1.045,0,3.2+dz); g.add(cabPiv);
   { const DP=new Parts(); DP.box(0.05,0.82,0.98,0.03,car.cab,0,1.12,-0.5); DP.box(0.055,0.62,0.86,0.04,0x1B2340,0,1.86,-0.46); DP.box(0.06,0.06,0.2,0.02,0x2A2E3A,-0.02,1.32,-0.82);
@@ -365,13 +378,20 @@ function palletPools(){ if(PAL) return PAL; const base=new Parts();
     box:new InstPool(gR(0.54,0.5,0.54,LOWP?0:0.05),stdMat(.85),5800,{color:true,cast:!LOWP}), /* ponsel: kardus tanpa sudut membulat (12 vs 108 segitiga) */
     tape:new InstPool(new THREE.BoxGeometry(0.11,0.012,0.548),stdMat(.9),5000,{color:true,cast:false}),
     blob:new InstPool(planeG,blobMat(0.85,false),1250,{cast:false,receive:false,order:1}),
+    sack:new InstPool(SACK_G(),stdMat(.92),1600,{color:true,cast:!LOWP}),   /* v60: karung (semen/beras) */
     film:new InstPool(gR(1.15,1,1.15,LOWP?0:0.05),new THREE.MeshStandardMaterial({color:0xEEF4FF,transparent:true,opacity:0.42,roughness:0.12,metalness:0.05,depthWrite:false}),600,{cast:false,order:3}) };
   return PAL; }
 const _pm=new THREE.Matrix4(), _pq=new THREE.Quaternion(), _pe=new THREE.Euler(), _pv=new THREE.Vector3(), _ps=new THREE.Vector3();
 const pmat=(x,y,z,ry=0,sx=1,sy=1,sz=1)=>{ _pe.set(0,ry,0); _pq.setFromEuler(_pe); return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_pq.clone(),new THREE.Vector3(sx,sy,sz)); };
-function makePallet(kind,r,forceL,noBlob){
+/* v60: karung 50 kg (ruang lokal palet, sebelum skala 0,74): 5 lapis × 2 karung, arah lapis bergantian; sackL = karung lepas di bak tanpa palet */
+const SACK_G=()=>memo('sackG',()=>gR(0.52,0.2,1.0,LOWP?0.03:0.07));
+const SACK_LAY=i=>{ const l=Math.floor(i/2), d=(i%2-0.5)*0.54, a=l%2, jt=((i*37)%7-3)*0.012; return {x:a?jt:d,y:0.1+l*0.19,z:a?d:jt,ry:(a?Math.PI/2:0)+((i*53)%5-2)*0.025}; };
+function makePallet(kind,r,forceL,noBlob,col){
   const P=palletPools(), anchor=new THREE.Object3D(), parts=[];
   const add=(pool,m,col)=>{ const i=pool.alloc(); if(i<0) return; parts.push({pool,i,m}); if(col!=null) pool.color(i,col); };
+  if(kind==='sack'||kind==='sackL'||kind==='pad'){ if(kind!=='sackL') add(P.base,pmat(0,0,0)); const yb=kind==='sackL'?0:0.16;
+    if(kind!=='pad') for(let i=0;i<KULI_N;i++){ const q=SACK_LAY(i); add(P.sack,pmat(q.x,yb+q.y,q.z,q.ry),col||'#E9E3D2'); }
+    if(!noBlob) add(P.blob,pmat(0,0.02,0,0,1.7,1,1.7)); anchor.userData.pallet={parts,dirty:true}; return anchor; }
   add(P.base,pmat(0,0,0));
   const L=forceL||1+Math.floor(r()*3);
   if(kind==='crate'){ const n=Math.min(L,2);

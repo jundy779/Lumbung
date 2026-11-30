@@ -3,7 +3,7 @@
    DATA · tata letak site (angka saja) + pembuatan record awal di Store
    ========================================================================== */
 function newPallet(site,R,packing,layers,location,extra){
-  const core=site.inv.filter(i=>!i.extra), it=core[Math.floor(R()*core.length)]; /* palet baru hanya berisi barang inti gudang itu */
+  const core=site.inv.filter(i=>!i.extra&&!i.sack), it=core[Math.floor(R()*core.length)]; /* palet baru hanya berisi barang inti gudang itu */
   const d=nowWIB(); d.setHours(d.getHours()-Math.floor(R()*30));
   const p={kind:'pallet',id:Store.nextId('PLT'),siteId:site.id,createdT:0,item:it.name,col:it.col,qty:20+Math.floor(R()*60),kg:40+Math.floor(R()*420),
     lot:'L'+(1200+Math.floor(R()*700))+'-'+String.fromCharCode(65+Math.floor(R()*6)),recv:d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+', '+hm(d),
@@ -32,7 +32,8 @@ const TRUCK_CLASS={
   cdd:{key:'cdd',label:'CDD box',short:'CDD',cap:4,dz:-1.1,rear:[-1.95]},
   cde:{key:'cde',label:'CDE box',short:'CDE',cap:2,dz:-2.2,rear:[-1.95],tire:0.36},
   reefer:{key:'reefer',label:'Tronton reefer',short:'Reefer',cap:6,dz:0,reefer:true,rear:[-1.5,-2.42]},
-  cddr:{key:'cddr',label:'CDD reefer',short:'CDD reefer',cap:4,dz:-1.1,reefer:true,rear:[-1.95]}};
+  cddr:{key:'cddr',label:'CDD reefer',short:'CDD reefer',cap:4,dz:-1.1,reefer:true,rear:[-1.95]},
+  bak:{key:'bak',label:'Truk bak kayu (karung)',short:'Bak kayu',cap:4,dz:-1.1,bak:true,rear:[-1.95]}};   /* v60: bak terbuka, dibongkar kuli, tidak lewat FLEET_MIX (dipasang di kuliCrew) */
 const FLEET_MIX={general:[['tronton',.45],['cdd',.4],['cde',.15]],crossdock:[['tronton',.7],['cdd',.3]],dc:[['tronton',.3],['cdd',.45],['cde',.25]],
   cold:[['reefer',.65],['cddr',.35]],robotic:[['tronton',.4],['cdd',.45],['cde',.15]]};
 function truckClassFor(site,id){ const mix=FLEET_MIX[site.profile]||FLEET_MIX.general; let r=(strHash(id+'#armada')%1000)/1000;
@@ -63,7 +64,7 @@ function createSite(C,idx){
     zE:fz+3.4,zDock:fz+6.6,Zr:fz+19.6,zc:fz+1.5,xL:(cx-PX/2)-ox,xR:(cx+PX/2)-ox,xs0:-W/2-20.6,xs1:W/2+0.6,
     bounds:{xi0:cx-PX/2+ROAD/2+SW-ox,xi1:cx+PX/2-ROAD/2-SW-ox,zi0:cz-PZ/2+ROAD/2+SW-oz,zi1:cz+PZ/2-ROAD/2-SW-oz},
     stockDelta:12+Math.floor(R()*10),outToday:18+Math.floor(R()*9),putToday:11+Math.floor(R()*8),arrivals:1+Math.floor(R()*3),
-    inv:C.inventory.map(a=>({name:a[0],qty:a[1],col:a[2]}))};
+    inv:C.inventory.map(a=>({name:a[0],qty:a[1],col:a[2],...(a[3]==='sack'?{sack:true}:{})}))};   /* v60: barang karung (sack) hanya datang lewat truk bak + kuli */
   for(const k of ['trucks','forks','people','bays','slots','holds','res','spans','rest']) hidden(s,k,[]);
   hidden(s,'R',R);
   Store.add('sites',s);
@@ -163,6 +164,20 @@ function buildSorter(s){ const P=sortPlan(s);
 /* v52: petugas kebersihan per gudang (area kantin & tempat sampah terpilah). RNG sendiri supaya nama pekerja lain tetap */
 function cleanCrew(s){ if(s.kind!=='site') return; const RR=rng(s.idx*977+313), C=canteen(s);
   personRecord(s,RR,'Petugas kebersihan',{plan:'clean',y:GY,start:{x:C.x+2.6,z:C.z+3.0,h:0},look:{vest:0x0F766E,hat:0x0F766E}}); }
+/* ---------- v60: kuli angkut (bongkar karung manual) ----------
+   Truk bak kayu terbuka (kelas `bak`) membawa karung (semen/beras), bukan palet. Dua kuli naik ke bak lewat tangga platform timur,
+   memindah karung satu per satu ke palet kosong di ujung belakang bak (10 karung = 1 palet), lalu forklift dock mengambil palet itu dari bak
+   seperti palet biasa dan menaruhnya di staging.
+   Koordinat lokal site. Pos kuli = bangku di tanah sebelah timur platform, dekat tangga (xs1+0,6). */
+const KULI_SITE={general:1,dc:1}, KULI_N=10;
+function kuliGeo(s){ if(s.kg) return s.kg; const zE=s.zE;
+  hidden(s,'kg',{sx:s.xs1+0.6,zBot:zE-1.9,zTop:zE-0.3,zBand:zE-0.45,zIn:zE+0.6,padZ:zE+0.5,zDrop:zE+1.21,zWait:zE+1.35,zSafe:zE+1.3,xe:s.xs1-0.45,
+    seats:[{x:s.W/2+2.7,z:s.fz+0.95,h:0},{x:s.W/2+3.5,z:s.fz+0.95,h:0}]}); return s.kg; }
+function kuliCrew(s){ if(s.kind!=='site'||!KULI_SITE[s.profile]) return; const RR=rng(s.idx*977+421), G=kuliGeo(s);
+  const t=s.trucks[s.bayCount+3]; if(t){ t.cls='bak'; t.circ=truckCirc(t); }   /* satu truk bak per gudang: truk aktif terakhir (tidak ikut seedDocks) */
+  hidden(s,'kl',{crew:[],t:null,k:-1,left:0,hand:0,n:0,pad:null,span:null,hold:new Set(),sacks:0,pallets:0,trucks:0});
+  G.seats.forEach((st,i)=>{ const p=personRecord(s,RR,'Kuli angkut',{plan:'kuli',y:GY,start:{x:st.x,z:st.z,h:st.h},look:{vest:0x9C4A2F,hat:0x1B1B1B,civ:true,clip:false}});
+    hidden(p,'kl',{i,at:'home',carry:false,claim:false,st:0,tid:null}); s.kl.crew.push(p); }); }
 function sortCrew(s){ const O=s.so; if(!O) return; const RR=rng(s.idx*977+146), P=s.sp;
   P.ind.forEach((d,i)=>{ const p=personRecord(s,RR,'Operator induksi',{plan:'sortind',y:PH,start:{x:d.x,z:P.indZ,h:0},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:false}}); hidden(p,'ind',i); });
   [0,1].forEach(i=>{ const c=P.cage[i].stand, p=personRecord(s,RR,'Petugas karung',{plan:'sortsack',y:PH,start:{x:c.x,z:c.z,h:c.h},look:{vest:0x7C3AED,hat:0xFFFFFF,clip:true}}); hidden(p,'sk',i); hidden(p,'carry',null); });
@@ -242,7 +257,7 @@ function populateSite(s){
   /* v39: jadwal makan (kursi kantin & gelombang) + petugas kantin */
   for(const [p,seat,wave] of [[pk1,0,0],[qc,5,0],[pk2,2,1]]){ hidden(p,'lunchSeat',seat); hidden(p,'lunchWave',wave); }
   { const C=canteen(s); personRecord(s,R,'Petugas kantin',{plan:'canteen',y:GY,start:{x:C.staff[0].x,z:C.staff[0].z,h:Math.PI/2},look:{vest:0xF4F6FB,hat:0xE5484D}}); }
-  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s); cleanCrew(s);
+  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s); cleanCrew(s); kuliCrew(s);
 }
 const SHIFT_UNIFORM={
   'Petugas keamanan':{pagi:{vest:0x2E5BFF,hat:0xFFFFFF},malam:{vest:0x1E2A55,hat:0x2E5BFF}},
@@ -250,6 +265,7 @@ const SHIFT_UNIFORM={
   'Pengawas dock':{pagi:{vest:0xF26B1D,hat:0xFFFFFF},malam:{vest:0x8BD12A,hat:0xFFFFFF}},
   'Petugas QC':{pagi:{vest:0xF6C40A,hat:0xF6C40A},malam:{vest:0x8BD12A,hat:0xF6C40A}},
   'Petugas kebersihan':{pagi:{vest:0x0F766E,hat:0x0F766E},malam:{vest:0x115E59,hat:0x115E59}},
+  'Kuli angkut':{pagi:{vest:0x9C4A2F,hat:0x1B1B1B},malam:{vest:0x3F5A4A,hat:0x1B1B1B}},
   'Petugas kantin':{pagi:{vest:0xF4F6FB,hat:0xE5484D},malam:{vest:0xF4F6FB,hat:0x7C3AED}},
   default:{pagi:{vest:0xF26B1D,hat:0xF6C40A},malam:{vest:0x8BD12A,hat:0xFFFFFF}}};
 const PROFILE_UNIFORM={
@@ -263,7 +279,7 @@ function personRecord(site,R,role,o){
     acc:1.4,dec:2.6,vmax:1.0+R()*0.3,path:null,s:0,circ:PERSON_CIRC,solid:true,act:[],plan:o.plan,route:o.route,ri:o.ri||0,rd:1,lastBay:-1};
   hidden(p,'look',{...o.look,seed:R()*10,skin:pick([0xF0C29C,0xD9A57B,0xB9825A,0xE7B48D],R),pants:pick([0x2E3550,0x3B4462,0x2A2F3D],R)});
   if(site){ hidden(p,'names',{pagi:p.name,malam:pick(WORKERS.filter(n=>n!==p.name),R)}); hidden(p,'shiftNow','pagi');
-    const U=(role!=='Petugas keamanan'&&role!=='Petugas gerbang'&&role!=='Petugas kantin'&&role!=='Petugas kebersihan'&&PROFILE_UNIFORM[site.profile])||SHIFT_UNIFORM[role]||SHIFT_UNIFORM.default; hidden(p,'uniform',{pagi:{...U.pagi,clip:o.look.clip},malam:{...U.malam,clip:o.look.clip}});
+    const U=(role!=='Petugas keamanan'&&role!=='Petugas gerbang'&&role!=='Petugas kantin'&&role!=='Petugas kebersihan'&&role!=='Kuli angkut'&&PROFILE_UNIFORM[site.profile])||SHIFT_UNIFORM[role]||SHIFT_UNIFORM.default; hidden(p,'uniform',{pagi:{...U.pagi,clip:o.look.clip},malam:{...U.malam,clip:o.look.clip}});
     hidden(p,'skins',{pagi:p.look.skin,malam:pick([0xF0C29C,0xD9A57B,0xB9825A,0xE7B48D],R)}); Object.assign(p.look,p.uniform.pagi); }
   if(site){ relate(p,'site','sites','siteId'); site.people.push(p); }
   return Store.add('people',p);

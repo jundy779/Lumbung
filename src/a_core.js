@@ -51,11 +51,11 @@ const P2 = (x,z) => ({x,z,set(a,b,c){this.x=a;this.z=c;return this;}});
 const PX=100, PZ=76, ROAD=9, SW=3, PH=1.01, RT=7, GY=0.06;
 const SITE_CONFIG = [
   {id:'BGR-01', name:'Hub Cibinong', type:'Hub', address:'Jl. Mayor Oking No. 12, Cibinong, Bogor', gx:0, gz:0, W:16, D:9, H:4.6, bays:3, forks:2, roof:'gable', annex:true, capacity:2000, stock:1286, ontimePct:97.1, ontimeDelta:0.3,
-   inventory:[['Kardus Lipat (M)',2140,'#D9A66B'],['Kontainer Plastik',268,'#2F5BEA'],['Helm Proyek',455,'#F2B53A'],['Lakban Cokelat',3870,'#9C6B3E']]},
+   inventory:[['Kardus Lipat (M)',2140,'#D9A66B'],['Kontainer Plastik',268,'#2F5BEA'],['Helm Proyek',455,'#F2B53A'],['Lakban Cokelat',3870,'#9C6B3E'],['Semen 50 kg',760,'#B9B2A3','sack']]},
   {id:'BGR-02', name:'Cross-Dock Sentul', type:'Cross-dock', address:'Jl. MH Thamrin Kav. 8, Sentul City, Bogor', gx:1, gz:0, W:26, D:10, H:4.5, bays:5, forks:3, roof:'saw', capacity:1350, stock:742, ontimePct:95.4, ontimeDelta:-0.5,
    inventory:[['Air Mineral 24-pak',935,'#5AB0E8'],['Kardus Lipat (L)',182,'#D9A66B'],['Palet Kayu',410,'#B9874F'],['Stretch Film',1385,'#B8C4E6']]},
   {id:'BKS-01', name:'DC Cikarang', type:'Pusat distribusi', address:'Kawasan Jababeka II Blok C3, Cikarang', gx:-1, gz:0, W:24, D:12, H:5.4, bays:4, forks:3, roof:'gable', annex:true, capacity:3800, stock:2955, ontimePct:97.8, ontimeDelta:0.6,
-   inventory:[['Panel LED 60×60',1520,'#E8EDFB'],['Kursi Kantor',236,'#3B4A7A'],['Kardus Lipat (M)',1045,'#D9A66B'],['Botol Air 600ml',6120,'#5AB0E8']]},
+   inventory:[['Panel LED 60×60',1520,'#E8EDFB'],['Kursi Kantor',236,'#3B4A7A'],['Kardus Lipat (M)',1045,'#D9A66B'],['Botol Air 600ml',6120,'#5AB0E8'],['Beras 50 kg',1240,'#EFE8D6','sack']]},
   {id:'BGR-03', name:'Gudang Dingin Cileungsi', type:'Gudang dingin', address:'Jl. Raya Narogong Km 18, Cileungsi', gx:0, gz:1, W:20, D:12, H:5.0, bays:3, forks:2, roof:'flat', capacity:1500, stock:1118, ontimePct:98.4, ontimeDelta:0.2,
    inventory:[['Kacang Polong Beku 10 kg',412,'#A7D8B8'],['Air Mineral 24-pak',520,'#5AB0E8'],['Sarung Tangan Nitril',640,'#2F5BEA'],['Kontainer Plastik',245,'#2F5BEA']]},
   {id:'DPK-01', name:'Hub Robotik Depok', type:'Hub robotik', address:'Jl. Margonda Raya No. 300, Depok', gx:1, gz:1, W:28, D:12, H:5.6, bays:5, forks:4, roof:'saw', capacity:2400, stock:1604, ontimePct:96.5, ontimeDelta:0.7,
@@ -104,7 +104,7 @@ function hidden(obj,key,val){ Object.defineProperty(obj,key,{value:val,writable:
 const r2=v=>Math.round(v*100)/100;
 const SCHEMA={
   stores:    r=>({id:r.id,name:r.name,type:r.type,address:r.address,dockId:r.bays[0].id,dockTruckId:r.bays[0].truckId,receivingSlots:r.slots.map(s=>({code:s.code,palletId:s.palletId})),receivedToday:r.receivedToday,returnsToday:r.returnsToday}),
-  sites:     r=>({id:r.id,name:r.name,type:r.type,address:r.address,capacity:r.capacity,stockOnHand:siteStock(r),stockDelta:r.stockDelta,outboundToday:r.outToday,putawayToday:r.putToday,arrivalsToday:r.arrivals,ontimePct:r.ontimePct,kpi:kpiSummary(r),dockStats:dockSummary(r),gate:r.tgate?{checkins:r.tgate.checked,waiting:r.trucks.filter(t=>t.state==='gate'||t.state==='yard_wait').length,capacity:r.tgate.cap}:null,inventory:r.inv.map(i=>({item:i.name,qty:i.qty})),warehouse:rackSummary(r)||xdSummary(r)||(typeof gtpSummary==='function'?gtpSummary(r):null)}),
+  sites:     r=>({id:r.id,name:r.name,type:r.type,address:r.address,capacity:r.capacity,stockOnHand:siteStock(r),stockDelta:r.stockDelta,outboundToday:r.outToday,putawayToday:r.putToday,arrivalsToday:r.arrivals,ontimePct:r.ontimePct,kpi:kpiSummary(r),dockStats:dockSummary(r),gate:r.tgate?{checkins:r.tgate.checked,waiting:r.trucks.filter(t=>t.state==='gate'||t.state==='yard_wait').length,capacity:r.tgate.cap}:null,inventory:r.inv.map(i=>({item:i.name,qty:i.qty})),kuli:r.kl?{crew:r.kl.crew.length,truckId:r.kl.t?r.kl.t.id:null,sacksToday:r.kl.sacks,palletsToday:r.kl.pallets}:null,warehouse:rackSummary(r)||xdSummary(r)||(typeof gtpSummary==='function'?gtpSummary(r):null)}),
   docks:     r=>({id:r.id,siteId:r.siteId,label:r.label,truckId:r.truckId,doorState:r.doorState,trucksToday:r.today}),
   slots:     r=>({id:r.id,siteId:r.siteId,code:r.code,palletId:r.palletId,reserved:r.reserved}),
   racks:     r=>({id:r.id,siteId:r.siteId,code:r.code,level:r.level,role:r.role==='pick'?'pick-face':'reserve',palletId:r.palletId,reserved:r.reserved}),

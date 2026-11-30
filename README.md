@@ -377,7 +377,8 @@ Sejak v45:
 - [x] Motor dilarang masuk tol · v57
 - [x] Mode Ringan untuk HP RAM 2–4 GB (otomatis, bisa diatur di menu Waktu & Cuaca) · v58
 - [x] Kantor admin gudang: sopir menyerahkan surat jalan sebelum istirahat · v59
-- [ ] Bongkar manual oleh kuli untuk muatan curah/karung, kantor admin gudang, ruang loker
+- [x] Kuli angkut: truk bak kayu membawa karung semen/beras, dua kuli memanggul karung ke palet di ujung bak, forklift memindah palet jadi ke staging · v60
+- [ ] Ruang loker gudang, kendaraan yang benar-benar mampir ke SPBU
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

@@ -303,6 +303,7 @@ function buildSiteView(s){
   const gm=GL.build(.2,false); gm.material=new THREE.MeshStandardMaterial({color:C(0xFFFFFF),roughness:.2,transparent:true,opacity:.42}); g.add(gm);
   BB.build(g); if(LOOK.real) groundDecals(g,s);
   siteSafety(s,g,shell);   /* v52 */
+  if(s.kl) kuliPost(s,g);   /* v60 */
 }
 
 /* ---------- binding: record → objek 3D ---------- */
@@ -337,6 +338,7 @@ function palletTarget(p){
   if(L.type==='hold') return {parent:View.sites.get(p.siteId).g,x:p.holdPos.x,y:GY,z:p.holdPos.z,s:1,key:'hold:'+p.id};
   if(L.type==='rack'){ const r=Store.get('racks',L.id); return {parent:View.sites.get(r.siteId).g,x:r.x,y:PH+r.y+(r.level?0.06:0),z:r.z,s:0.74,key:'rack:'+L.id}; }
   if(L.type==='fork'){ const v=View.forks.get(L.id); return {parent:v.car,x:0,y:0,z:1.18,s:0.74,key:'fork:'+L.id}; }
+  if(L.type==='pad'){ const d=Store.get('docks',L.id), st=d&&Store.get('sites',d.siteId); if(!st) return null; return {parent:View.sites.get(st.id).g,x:d.x,y:PH,z:st.kg.padZ,s:0.74,key:'pad:'+L.id}; }   /* v60: palet karung di ujung bak */
   if(L.type==='truck'){ const v=View.trucks.get(L.id), tr=Store.get('trucks',L.id), c=cargoPos(L.index+(tr?cargoOff(tr):0)); return {parent:v.g,x:c.x,y:c.y,z:c.z,s:0.74,key:'truck:'+L.id+':'+L.index}; }
   return null;
 }
@@ -364,7 +366,7 @@ function animPerson(p,v,dt){
   v.stT=lerp(v.stT||0,p.stair?1:0,kb); if(p.stair) v.stD=p.stair;
   v.clT=lerp(v.clT||0,p.climb!=null?1:0,1-Math.exp(-dt*11)); if(p.climb!=null) v.clK=p.climb;
   v.pkT=lerp(v.pkT||0,p.pick!=null?1:0,1-Math.exp(-dt*4)); if(p.pick!=null) v.pkD=p.pick;
-  v.caT=lerp(v.caT||0,p.carry?1:0,kb);
+  v.caT=lerp(v.caT||0,p.carry?1:0,kb); v.shT=lerp(v.shT||0,p.shoulder?1:0,kb);   /* v60: memanggul karung di bahu kiri (lengan i=1) */
   const moving=clamp((p.v||0)/0.85,0,1), stepTurn=clamp(Math.abs(turnV)/2.2,0,1)*0.45;
   v.ww=lerp(v.ww,Math.max(moving,stepTurn),1-Math.exp(-dt*6));
   const w=v.ww, ph=v.phase, sd=p.look.seed||0, t=performance.now()/1000+sd*7, amp=clamp((p.v||0)/1.15,0.55,1.2)*w;
@@ -374,7 +376,7 @@ function animPerson(p,v,dt){
   const sitQ=(P==='sit'||P==='sitchat')?q:0, idle=(1-w)*(1-sitQ), free=idle*(1-q);
   const ws=nz(t*0.35,sd)*idle, gl=nz(t*0.42,sd+3), breath=Math.sin(t*1.9);
   const Wt=lerp(7,14,w), Wa=lerp(7.5,17,w), Wl=lerp(9,26,w), Wh=6;
-  const st=v.stT*w, sUp=(v.stD||1)>0, cl=v.clT, ck=sstep(clamp(v.clK||0,0,1)), pk=v.pkT, pD=v.pkD||0.6, ca=v.caT*(1-pk*0.5);
+  const st=v.stT*w, sUp=(v.stD||1)>0, cl=v.clT, ck=sstep(clamp(v.clK||0,0,1)), pk=v.pkT, pD=v.pkD||0.6, ca=v.caT*(1-pk*0.5), sh=v.shT*(1-pk*0.6);
   /* siklus membungkuk: turun menjangkau (0–0,35) → memegang (–0,5) → mengangkat ke dada (–0,8) → jeda */
   let dn=0; if(pk>0.01){ const e=((t*0.42+sd)%1+1)%1; dn=e<0.35?sstep(e/0.35):e<0.5?1:e<0.8?1-sstep((e-0.5)/0.3):0; dn*=pk; }
   v.hY=lerp(1.0,0.97-0.45*pD,dn); v.hZ=lerp(0.36,0.5,dn);   /* posisi tangan untuk kardus yang dibawa (syncCartons) */
@@ -385,7 +387,7 @@ function animPerson(p,v,dt){
   if(P==='clipboard') toX+=0.07*q; if(P==='push') toX+=0.2*q; if(P==='point') toY+=0.16*q;
   if(P==='look'){ const sc=Math.sin(t*0.55+sd)*q; toY+=0.2*sc; }
   if(P==='chat') toY+=0.1*Math.sin(t*0.5+sd)*q; if(eat) toX+=0.12*q;
-  toX+=st*(sUp?0.13:0.04)+cl*0.22+(0.12+0.62*pD*dn)*pk-0.04*ca; toY*=1-0.6*cl; hipY*=1-0.7*cl;
+  toX+=st*(sUp?0.13:0.04)+cl*0.22+(0.12+0.62*pD*dn)*pk-0.04*ca+0.12*sh; toZ+=0.08*sh; toY*=1-0.6*cl; hipY*=1-0.7*cl;
   spr(m.hips,'y',hipY,Wt,dt); spr(m.hips,'z',hipZ,Wt,dt); spr(m.torso,'y',toY,Wt,dt); spr(m.torso,'x',toX,Wt,dt); spr(m.torso,'z',toZ,Wt,dt);
   m.torso.scale.y=1+0.013*breath*(1-w);
   /* kepala: menahan pandangan ke depan saat berjalan, menoleh santai saat diam */
@@ -400,7 +402,7 @@ function animPerson(p,v,dt){
   if(P==='push') hx+=0.32*q;
   let bite=0; if(eat){ const e=((t*0.38+sd)%1+1)%1; bite=e<0.32?sstep(e/0.32):e<0.5?1:e<0.8?1-sstep((e-0.5)/0.3):0; hx+=(0.24-0.12*bite)*q+0.04*Math.sin(t*13)*bite*q; hy*=1-0.6*q; }
   if(P==='sit') hx+=0.1*q;
-  hx+=st*(sUp?-0.06:0.16)-0.18*cl+0.28*dn-0.1*pk*(1-dn)+0.1*ca; hy*=1-0.5*cl-0.5*pk;   /* naik melihat ke atas, turun & membungkuk melihat ke bawah */
+  hx+=st*(sUp?-0.06:0.16)-0.18*cl+0.28*dn-0.1*pk*(1-dn)+0.1*ca+0.06*sh; hz+=0.2*sh; hy*=1-0.5*cl-0.5*pk;   /* naik melihat ke atas, turun & membungkuk melihat ke bawah */
   spr(m.head,'y',hy,Wh,dt); spr(m.head,'x',hx,Wh,dt); spr(m.head,'z',hz,Wh,dt);
   /* kaki & lengan */
   for(let i=0;i<2;i++){
@@ -430,6 +432,7 @@ function animPerson(p,v,dt){
     /* kanal v53 menimpa ayunan lengan tanpa syarat diam (berlaku juga saat berjalan) */
     const O=(k,x,e,z)=>{ if(k<=0.01) return; shx=lerp(shx,x,k); elx=lerp(elx,e,k); shz=lerp(shz,side*z,k); };
     O(ca,-0.62,-1.25,-0.13);   /* kedua tangan menyangga kardus di depan dada */
+    if(i===1) O(sh,-2.35,-1.75,0.32); else O(sh*0.45,0.1,-0.35,0.08);   /* v60: tangan kiri memegang karung di atas bahu, tangan kanan berayun pendek */
     O(pk,lerp(-0.45,-1.1,dn),lerp(-1.35,-0.22,dn),-0.1);   /* menjangkau ke bawah lalu mengangkat ke dada */
     O(cl,i?lerp(-1.75,-1.35,ck):lerp(-2.25,-1.6,ck),i?-0.8:-0.45,-0.08);   /* tiga titik tumpu: kedua tangan memegang pegangan */
     spr(m.sh[i],'x',shx,Wa,dt); spr(m.sh[i],'z',shz,Wa,dt); spr(m.el[i],'x',elx,Wa*1.1,dt);
@@ -449,7 +452,7 @@ function syncView(dt,now){
     const vis=t.state!=='away'; if(!vis){ m.g.visible=false; if(v.drv.wasOn){ updatePerson(v.drv.rig,false); v.drv.wasOn=false; } continue; }
     { const hg=View.sites.get(t.siteId).g; if(m.g.parent!==hg){ hg.add(m.g); hg.add(v.drv.rig.g); } }   /* v33: truk antar-gudang pindah ke grup gudang barunya */
     m.g.position.set(t.pos.x,GY,t.pos.z); m.g.rotation.y=t.heading;
-    const a=ease(t.doorsT)*Math.PI*1.47; for(const d of m.doors) d.rotation.y=-d.userData.s*a;
+    const a=ease(t.doorsT)*Math.PI*1.47; for(const d of m.doors){ if(d.userData.tail) d.rotation.x=-ease(t.doorsT)*Math.PI*0.97; else d.rotation.y=-d.userData.s*a; }   /* v60: papan belakang bak jatuh menggantung */
     v.spin+=t.v*(t.rev?-1:1)*dt/0.42; for(const ax of m.axles) ax.userData.spin.rotation.x=v.spin;
     const want=clamp(Math.atan(4.6*(t.path?t.curv:0)),-0.55,0.55); v.steerA=lerp(v.steerA,want,Math.min(1,dt*5)); m.steer.rotation.y=v.steerA;
     /* v50: saat kamera di dalam gudang, truk di dock gudang itu dibuat tembus pandang supaya sorter & area depan tidak tertutup trailer */
@@ -485,9 +488,11 @@ function syncView(dt,now){
       /* v53: tinggi palet menentukan seberapa dalam picker membungkuk (1 lapis = jongkok dalam, 3 lapis = hampir tegak) */
       const pk=pal===undefined?null:[1,1,0.55,0.22][Math.min(3,(pal&&pal.layers)||1)];
       animPerson({pos:p.pos,y:p.y,heading:p.heading,v:p.v,pose:p.pose,look:p.look,lunch:p.lunch,pick:pk,carry:!!p.box&&pk==null},v,dt); }
+    else if(p.plan==='kuli'){ const a=p.act&&p.act[0], pk=a&&a.t==='idle'&&a.pose==='pick'?0.55:null;   /* v60 */
+      animPerson({pos:p.pos,y:p.y,heading:p.heading,v:p.v,pose:pk!=null?null:p.pose,look:p.look,pick:pk,shoulder:p.kl.carry,stair:p.kl.st,stride:0.84},v,dt); }
     else animPerson(p,v,dt);
     updatePerson(v.rig,p.siteId?true:(!CLEAN&&(p.look.seed%1)<WX.density+0.15)); }
-  syncCartons();
+  syncCartons(); syncKuli();
   for(const d of Store.tables.docks.values()){ const v=View.docks.get(d.id); const busy=d.doorState==='open', store=!!Store.get('stores',d.siteId), want=busy||(!store&&!WX.night)?1:0; v.open+=(want-v.open)*Math.min(1,dt*2.2);
     const k=1-0.92*v.open; v.door.scale.y=k; v.door.position.y=PH+2.7-1.35*k; v.lamp.material=LAMP[busy?1:0]; }
   for(const sl of Store.tables.slots.values()) View.slots.get(sl.id).visible=!!sl.palletId;
@@ -516,7 +521,7 @@ function syncView(dt,now){
   for(const p of Store.tables.pallets.values()){ seen.add(p.id);
     let v=View.pallets.get(p.id); const T=palletTarget(p); if(!T) continue; const shp=p.packing+'|'+p.layers;
     if(v&&v.shape!==shp){ freePallet(v.mesh); v.mesh.parent&&v.mesh.parent.remove(v.mesh); View.pallets.delete(p.id); v=null; if(sel===p) View.reselect=true; }   /* v48: palet pesanan bertambah, lokasi picking berkurang */
-    if(!v){ const mesh=makePallet(p.packing,rng(strHash(p.id)),p.layers); T.parent.add(mesh); mesh.position.set(T.x,T.y,T.z); mesh.scale.setScalar(T.s);
+    if(!v){ const mesh=makePallet(p.packing,rng(strHash(p.id)),p.layers,false,p.col); T.parent.add(mesh); mesh.position.set(T.x,T.y,T.z); mesh.scale.setScalar(T.s);
       v={mesh,key:T.key,shape:shp}; View.pallets.set(p.id,v); updatePallet(mesh,true); }
     else if(v.key!==T.key){ T.parent.attach(v.mesh); v.mesh.position.set(T.x,T.y,T.z); v.mesh.scale.setScalar(T.s); v.key=T.key; v.mesh.userData.pallet.dirty=true; }
     let vis=!RP.hide.has(p.id); if(vis&&p.location.type==='truck'){ const t=Store.get('trucks',p.location.id); vis=!!t&&(t.state==='parked'||t.presence>0.98); }
@@ -1798,6 +1803,30 @@ function syncCartons(){ if(!CARTON){ const P=new Parts(); P.add(gR(0.42,0.3,0.34
       const h=v.rh, hz=v.hZ||0.36; _pe.set(0,h,0); _pq.setFromEuler(_pe);
       _pm.compose(_pv.set(s.ox+v.rx+Math.sin(h)*hz,(p.y||0)+(v.hY||1.0),s.oz+v.rz+Math.cos(h)*hz),_pq,_ps.set(1,1,1)); CARTON.set(n++,_pm); } }
   for(let i=n;i<CARTON.max;i++) CARTON.set(i,_hide); }
+/* ---------- v60: kuli angkut ----------
+   Pos kuli (bangku, galon, papan) di tanah timur platform dekat tangga. Karung yang sedang dipindah digambar dengan satu InstPool per gudang:
+   sisa tumpukan aktif di bak, karung di palet yang sedang disusun (selama packing 'pad'), dan karung di bahu kuli. Tata letak = SACK_LAY (d_part1),
+   sama persis dengan makePallet('sack'), jadi saat palet lengkap (packing 'sack') tidak ada lompatan. */
+function kuliPost(s,g){ const G=s.kg, P=new Parts(), x0=G.seats[0].x, x1=G.seats[1].x, z=G.seats[0].z, cx=(x0+x1)/2, bz=z-0.12;
+  P.box(1.7,0.06,0.4,0.02,0x9B6B3D,cx,0.46,bz); for(const dx of [-0.72,0.72]) for(const dz of [-0.14,0.14]) P.box(0.06,0.43,0.06,0.01,0x6E4A2A,cx+dx,0.24,bz+dz);
+  P.box(0.3,0.32,0.3,0.03,0x2E5BFF,x1+0.75,0.22,bz); P.add(gCyl(0.13,0.34,10),0x8FD3FF,x1+0.75,0.55,bz); P.add(gCyl(0.04,0.06,8),0x2E5BFF,x1+0.75,0.75,bz);
+  for(let k=0;k<3;k++) P.box(0.52,0.05,0.82,0.03,0xD8CDB4,x0-0.75,0.1+k*0.055,bz+0.05,0.08*k);   /* karung kosong terlipat */
+  const m=P.build(.7); m.castShadow=!LOWP; m.receiveShadow=true; g.add(m);
+  kSign(g,'Pos Kuli Angkut','Bongkar karung manual',cx,1.55,bz-0.27,0,1.4,0.5,'#9C4A2F');
+  { const B=new Parts(); for(const dx of [-0.6,0.6]) B.box(0.06,1.3,0.06,0.01,0x6E4A2A,cx+dx,0.65,bz-0.3); const bm=B.build(.7); g.add(bm); } }
+function syncKuli(){ for(const s of Store.all('sites')){ const K=s.kl; if(!K) continue;
+    if(!View.kuli) hidden(View,'kuli',new Map()); let v=View.kuli.get(s.id);
+    if(!v){ v={pool:new InstPool(SACK_G(),stdMat(.92),2*KULI_N+4,{color:true,cast:!LOWP}),n:0}; View.kuli.set(s.id,v); }
+    let n=0; const ox=s.ox, oz=s.oz, put=(x,y,z,ry,rz,c)=>{ if(n>=v.pool.max) return; if(n>=v.pool.n) v.pool.alloc(); _pe.set(0,ry,rz,'YXZ'); _pq.setFromEuler(_pe); _pe.order='XYZ';
+      _pm.compose(_pv.set(x+ox,y,z+oz),_pq,_ps.setScalar(0.74)); v.pool.set(n,_pm); v.pool.color(n,c); n++; };
+    const t=K.t, b=t&&t.bay;
+    if(b&&K.k>=0){ const pal=Store.get('pallets',K.pad), col=pal?pal.col:'#E9E3D2', c=cargoPos(K.k+cargoOff(t));
+      const pile=K.left+K.crew.filter(p=>p.kl.claim).length;
+      for(let i=0;i<pile;i++){ const q=SACK_LAY(i); put(b.x+c.x+q.x*0.74,GY+c.y+q.y*0.74,s.zDock+c.z+q.z*0.74,q.ry,0,col); }
+      if(pal&&pal.packing==='pad') for(let i=0;i<K.n;i++){ const q=SACK_LAY(i); put(b.x+q.x*0.74,PH+(0.16+q.y)*0.74,s.kg.padZ+q.z*0.74,q.ry,0,col); }
+      for(const p of K.crew){ if(!p.kl.carry) continue; const pv=View.people.get(p.id), rx=pv&&pv.rx!=null?pv.rx:p.pos.x, rz=pv&&pv.rz!=null?pv.rz:p.pos.z, h=pv&&pv.rh!=null?pv.rh:p.heading;
+        put(rx+0.2*Math.cos(h)-0.03*Math.sin(h),(p.y||0)+1.54,rz-0.2*Math.sin(h)-0.03*Math.cos(h),h,-0.38,col); } }
+    for(let i=n;i<v.n;i++) v.pool.set(i,_hide); v.n=n; } }
 /* ---------- v53: operator forklift turun, istirahat makan di kantin, lalu kembali (hanya tampilan) ----------
    Simulasi tetap seperti v39: forklift diparkir di stasiunnya selama slot istirahat (f.lunch). Lapis tampilan menghidupkan
    operatornya: turun dari kursi dengan tiga titik tumpu → jalur pejalan kaki di platform (z = fz+0,34, sama dengan pengawas dock)

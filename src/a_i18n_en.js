@@ -11,6 +11,7 @@ Object.assign(I18N_NAMES,{
   'Pabrik pemasok':'Supplier plant','Pabrik Pemasok Jagorawi':'Jagorawi Supplier Plant',
   'Warung Makan':'Food Stall','Kopi dan Gorengan':'Coffee & Fritters','Bakso':'Meatball Soup','Sembako':'Grocery Stall','Pulsa dan Token':'Phone Credit & Power Tokens','Tambal Ban':'Tyre Repair','Masjid Al-Hikmah':'Al-Hikmah Mosque',
   /* barang */
+  'Semen 50 kg':'Cement 50 kg','Beras 50 kg':'Rice 50 kg',
   'Kardus Lipat (M)':'Folding Carton (M)','Kardus Lipat (L)':'Folding Carton (L)','Kontainer Plastik':'Plastic Container','Helm Proyek':'Safety Helmet','Lakban Cokelat':'Brown Packing Tape',
   'Air Mineral 24-pak':'Mineral Water 24-pack','Palet Kayu':'Wooden Pallet','Stretch Film':'Stretch Film','Panel LED 60×60':'LED Panel 60×60','Kursi Kantor':'Office Chair',
   'Botol Air 600ml':'Water Bottle 600ml','Kacang Polong Beku 10 kg':'Frozen Peas 10 kg','Sarung Tangan Nitril':'Nitrile Gloves','Barang retur':'Returned goods','Retur kardus & palet kosong':'Returned cartons & empty pallets',
@@ -227,7 +228,7 @@ Object.assign(I18N_EN,{
   'jadi palet campuran terikat rapat sebelum diberi label.':'so the mixed pallet is held tight before it gets its label.',
   'Sorter linear roda pembelok':'Linear pop-up wheel sorter','{0} tujuan':'{0} destinations','sabuk {0} m/dtk':'belt {0} m/s','{0} paket di konveyor':'{0} parcels on the conveyor',
   'lampu jalur hijau':'lane light green','kuning ≥ {0}%':'amber ≥ {0}%','merah berkedip saat penuh':'flashing red when full','Diinduksi':'Inducted','{0} paket':'{0} parcels',
-  'Rol kontainer barat':'West roll cage','{0}/{1} karung':'{0}/{1} sacks','Rol kontainer timur':'East roll cage','Ikut truk':'Left on trucks','{0} karung':'{0} sacks',
+  'Rol kontainer barat':'West roll cage','{0}/{1} karung':'{0}/{1} sacks','{0} karung':'{0} sacks','Rol kontainer timur':'East roll cage','Ikut truk':'Left on trucks','{0} karung':'{0} sacks',
   'Operator induksi meletakkan paket di sabuk dengan label menghadap atas. Gerbang pindai (DWS) membaca label':'Induction operators place parcels on the belt with the label facing up. The scan gate (DWS) reads the label',
   'mengukur':'measures','dan menimbang. Roda pembelok di jalur tujuan naik dan mendorong paket ke chute':'and weighs. The pop-up wheels at the destination lane rise and push the parcel into the chute',
   'lalu paket meluncur ke karung. Petugas karung mengikat karung penuh':'then the parcel slides into the sack. The sack handler ties full sacks',
@@ -274,6 +275,20 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v60: kuli angkut (bongkar karung manual) */
+  'Kuli angkut':'Porter','Truk bak kayu (karung)':'Wooden open-bed truck (sacks)','Bak kayu':'Open bed','Dibongkar kuli':'Unloaded by porters','Karung 50 kg':'50 kg sacks','karung':'sacks',
+  'Pos Kuli Angkut':"Porters' Post",'Bongkar karung manual':'Manual sack unloading','Menuju dock':'Heading to the dock','Menunggu forklift lewat':'Waiting for forklifts to pass','Naik ke bak {0}':'Climbing onto {0}',
+  'Ke pos kuli':"To the porters' post",'Istirahat sejenak':'Short break','Menunggu truk karung':'Waiting for a sack truck','Ke tumpukan karung':'To the sack pile','Mengangkat karung':'Lifting a sack',
+  'Memanggul karung ke palet':'Shouldering a sack to the pallet','Menunggu forklift menjauh':'Waiting for the forklift to back away','Menaruh karung di palet':'Setting the sack on the pallet',
+  'Selesai, bersiap turun':'Done, getting ready to climb down','Turun ke dock':'Stepping down to the dock','Kembali ke pos kuli':"Back to the porters' post",'Menunggu di bak':'Waiting on the truck bed',
+  'Menunggu forklift mengangkat palet':'Waiting for the forklift to lift the pallet','Menunggu karung berikutnya':'Waiting for the next sack',
+  'Ambil palet karung di Bay {0}':'Pick up the sack pallet at Bay {0}','Simpan karung ke slot {0}':'Store sacks in slot {0}','Kuli mulai membongkar karung {0} di Bay {1}':'Porters start unloading sacks from {0} at Bay {1}',
+  'tidak ada kuli bongkar karung':'no porters to unload sacks','Tidak ada kuli bongkar karung':'No porters to unload sacks',
+  'Ujung bak di Bay {0}':'Tail of the truck bed, Bay {0}','siap diangkat forklift':'ready for the forklift','disusun kuli ({0}/{1} karung)':'being stacked by porters ({0}/{1} sacks)',
+  '{0} kuli':'{0} porters','menunggu truk karung':'waiting for a sack truck','{0} karung hari ini':'{0} sacks today','membongkar {0} di Bay {1}':'unloading {0} at Bay {1}','palet {0}/{1}':'pallet {0}/{1}',
+  '{0}/{1} karung':'{0}/{1} sacks','{0} karung':'{0} sacks','menuju {0} di Bay {1}':'heading to {0} at Bay {1}','{0} selesai dibongkar':'{0} fully unloaded','Simpan karung ke slot DM':'Store sacks in slot DM','Kuli menyusun palet {0}/{1}':'Porters stacking pallet {0}/{1}','Sarung tangan, sepatu safety, alas bahu karung':'Gloves, safety shoes, shoulder pad for sacks','Bongkar hari ini':'Unloaded today',
+  /* nama waktu sholat bukan angka, jadi templat "sekarang waktu {0}" tidak kena (v52) */
+  'sekarang waktu Subuh':'now Fajr prayer time','sekarang waktu Dzuhur':'now Dhuhr prayer time','sekarang waktu Ashar':'now Asr prayer time','sekarang waktu Maghrib':'now Maghrib prayer time','sekarang waktu Isya':'now Isha prayer time','Kuli bongkar karung':'Porters unloading sacks','{0}/{1} karung di palet':'{0}/{1} sacks on the pallet',
   /* v59: kantor admin gudang */
   'menyerahkan surat jalan di kantor admin':'handing in the delivery note at the admin office','menuju kantor admin':'heading to the admin office','Kantor Admin':'Admin Office','Surat jalan · Dokumen':'Delivery notes · Documents','Loket':'Counter',
   /* v58: Mode Ringan */

@@ -1,5 +1,26 @@
 # Changelog
 
+## v60 · 30 Nov 2026
+Fokus rilis ini: kuli angkut yang membongkar karung dengan tangan, dari backlog "bongkar manual oleh kuli untuk muatan curah/karung".
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Truk baru: truk bak kayu terbuka (CDD, maks 4 palet) yang membawa karung lepas, bukan palet. Satu truk per gudang di Hub Cibinong (Semen 50 kg) dan DC Cikarang (Beras 50 kg). Truk ini selalu datang untuk dibongkar, dan hanya satu yang dikirim ke gudang pada satu waktu.
+- Dua kuli angkut per gudang menunggu di Pos Kuli Angkut, bangku di sebelah timur platform. Begitu truk karung merapat dan bak terbuka, mereka naik tangga platform, menyusuri tepi dock, lalu naik ke bak.
+- Kuli memanggul karung satu per satu dari tumpukan ke palet kosong di ujung belakang bak. 10 karung = 1 palet. Begitu palet penuh, forklift dock mengambilnya seperti palet biasa lalu menaruhnya di staging. Selama forklift mengangkat, kuli menyingkir ke samping palet.
+- Kuli dan forklift berbagi koridor dock dengan aturan yang sama seperti antar-forklift: kuli hanya melintas saat tidak ada forklift yang sedang memakai koridor di depan bay, dan forklift menunggu selama kuli melintas.
+- Truk karung baru boleh keluar dari dock setelah kedua kuli turun.
+- Forklift yang mengambil palet karung tetap memegang koridor dock sampai ia mundur, karena di posisi itu ekornya masih menjorok ke koridor, dan forklift lain tidak boleh membuntutinya. Versi awal fitur ini membuat dua kebuntuan forklift di uji regresi (seed `20 21 cycle` dan `30 12 malam`).
+- Barang karung masuk ke inventori gudang sebagai barang inti baru (Semen 50 kg, Beras 50 kg), tetapi hanya datang lewat truk bak. Palet lama tidak berubah isinya.
+
+**Tampilan & bahasa**
+- Model truk bak kayu: lantai papan, dinding papan hijau dengan lis kuning, terpal biru tergulung di dinding depan, dan papan belakang yang jatuh menggantung saat dibuka.
+- Karung tergambar sebagai tumpukan 5 lapis × 2 karung, warnanya mengikuti barang. Tumpukan di bak berkurang dan palet di ujung bak bertambah satu karung tiap kali kuli menaruhnya.
+- Gerakan baru: kuli membungkuk mengambil karung, memanggulnya di bahu dengan satu tangan menahan, lalu membungkuk lagi menaruhnya. Naik dan turun tangga platform memakai langkah tangga.
+- Pos Kuli Angkut: bangku kayu, galon air, karung kosong terlipat, dan papan nama.
+- Panel gudang punya baris "Kuli angkut" (sedang membongkar truk mana, palet ke berapa, karung hari ini). Panel truk menampilkan status "Dibongkar kuli" dan progres "Kuli menyusun palet". Panel palet menyebut "Karung 50 kg" dan jumlahnya dalam karung.
+- Mode sinematik punya shot "Kuli bongkar karung". Data mentah gudang menambah `kuli` (jumlah kuli, truk yang dibongkar, karung & palet hari ini).
+- Semua teks baru sudah ada terjemahan bahasa Inggris. Sekalian diperbaiki: "sekarang waktu Dzuhur/Maghrib/…" di panel warga kampung dulu tidak ikut diterjemahkan.
+
 ## v59 · 30 Nov 2026
 Fokus rilis ini: kantor admin di tiap gudang, dari backlog "kantor admin gudang". Sopir sekarang menyerahkan surat jalan dulu sebelum istirahat.
 
