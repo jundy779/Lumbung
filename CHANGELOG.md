@@ -1,5 +1,26 @@
 # Changelog
 
+## v58 · 30 Nov 2026
+Fokus rilis ini: Mode Ringan supaya Lumbung tetap jalan di HP dengan RAM 2–4 GB. Hanya tampilan: simulasi dan sidik jari regresi tidak berubah.
+
+**Mode Ringan**
+- Nyala otomatis di perangkat yang melaporkan RAM 4 GB atau kurang (`navigator.deviceMemory`). Bisa dipaksa lewat menu Waktu & Cuaca (Otomatis / Nyala / Mati) atau tautan `?ringan=1` / `?ringan=0`.
+- Tanpa bayangan, tanpa antialiasing, dan resolusi render 1×.
+- Lingkaran memakai segmen lebih sedikit, dan sudut membulat kecil jadi tajam. Figur orang, palet, roda, dan lampu lalu lintas jauh lebih ringan.
+- Tekstur kanvas di atas 256 px digambar setengah ukuran.
+- Pinggiran kota memakai pohon lebih sedikit.
+- Salinan CPU dari geometri statis gabungan dibuang setelah dikirim ke GPU. Geometri yang bisa diklik tetap disimpan, jadi memilih truk, forklift, dan orang tetap jalan.
+
+**Hasil ukur (Chrome headless, profil HP 390×844, GPU software SwiftShader, jadi angka absolut bukan angka HP asli)**
+
+| | Kualitas penuh | Mode Ringan |
+|---|---|---|
+| Segitiga per frame | ±2,30 juta | ±0,94 juta |
+| Memori tekstur | ±113 MB | ±31 MB |
+| Data geometri di memori JS | ±85 MB | ±20 MB |
+| Memori proses halaman | ±487 MB | ±412 MB |
+| Memori proses GPU | ±499 MB | ±390 MB |
+
 ## v57 · 30 Nov 2026
 Fokus rilis ini: Tol Jagorawi punya pintu keluar dan pintu masuk di tengah ruas, lewat simpang susun, bukan persimpangan sebidang.
 

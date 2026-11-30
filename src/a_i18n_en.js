@@ -274,6 +274,11 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v58: Mode Ringan */
+  'Mode ringan':'Lite mode','Nyala':'On','Mati':'Off','Sedang nyala':'Currently on','Sedang mati':'Currently off','RAM perangkat ±{0} GB':'Device RAM ±{0} GB',
+  'Nyala sendiri di perangkat dengan RAM 4 GB atau kurang':'Turns on by itself on devices with 4 GB of RAM or less',
+  'Model lebih sederhana, tanpa bayangan, tekstur setengah ukuran: untuk HP RAM 2–4 GB':'Simpler models, no shadows, half-size textures: for phones with 2–4 GB of RAM','Kualitas penuh':'Full quality',
+  'Memuat ulang peta dengan Mode Ringan…':'Reloading the map in lite mode…','Memuat ulang peta dengan kualitas penuh…':'Reloading the map in full quality…','Memuat ulang peta dengan pengaturan otomatis…':'Reloading the map with automatic settings…',
   /* v57: Simpang Susun Citeureup (pintu keluar & pintu masuk tol) */
   'Gerbang Tol Citeureup':'Citeureup Toll Gate','GERBANG TOL CITEUREUP':'CITEUREUP TOLL GATE','Gardu keluar & gardu masuk':'Exit & entry booths','Gardu keluar':'Exit booth','Gardu masuk':'Entry booth',
   'Jl. Raya Citeureup':'Jl. Raya Citeureup','Jalan lokal, bukan tol':'Local road, not a toll road','ke pintu keluar & pintu masuk Tol Jagorawi':'to the Jagorawi Toll Road exit & entrance',

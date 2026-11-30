@@ -3,7 +3,7 @@
 const pickMat=new THREE.MeshBasicMaterial({visible:true});
 function pickBox(w,h,d){ const m=new THREE.Mesh(gR(w,h,d,0),pickMat); m.layers.set(1); return m; }
 function rectLine(P,cx,cz,lw,ld,y,c=0xF0B43C){P.box(lw,0.012,0.07,0,c,cx,y,cz-ld/2);P.box(lw,0.012,0.07,0,c,cx,y,cz+ld/2);P.box(0.07,0.012,ld,0,c,cx-lw/2,y,cz);P.box(0.07,0.012,ld,0,c,cx+lw/2,y,cz);}
-const tagRef=(obj,table,id)=>{ obj.traverse(o=>o.userData.ref={table,id}); View.pickables.push(obj); };
+const tagRef=(obj,table,id)=>{ obj.traverse(o=>{ o.userData.ref={table,id}; if(o.geometry) o.geometry.userData.cpu=true; }); View.pickables.push(obj); };   /* v58: geometri yang bisa diklik tetap punya salinan CPU di Mode Ringan */
 const RIB=(()=>{const t=canvasTex(64,8,(x,w,h)=>{x.fillStyle='#F4F6FB';x.fillRect(0,0,w,h);x.fillStyle='#D7DDEC';x.fillRect(0,0,14,h);x.globalAlpha=.5;x.fillRect(14,0,4,h);x.globalAlpha=1;x.fillStyle='#FFFFFF';x.fillRect(40,0,6,h);});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
 const FLAT=[0.45,0.5];
 /* v41: tata letak lapis tampilan untuk motor staf & ojol (koordinat lokal site). Pintu belakang di pagar belakang sisi timur,

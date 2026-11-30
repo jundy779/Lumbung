@@ -2,9 +2,15 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 57.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 58.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v58 (30 Nov 2026), Mode Ringan untuk HP RAM 2–4 GB (hanya tampilan, sidik jari 22 skenario regresi sama dengan v57)**:
+- a_core (sebelum `LOOK`): `LIGHT={pref:'auto'|'on'|'off', on}`. Urutan: `?ringan=1|0` > `localStorage['lumbung.light']` (`'1'`/`'0'`, dihapus = otomatis) > `navigator.deviceMemory ≤ 4`. Dibaca sekali saat startup; tombol `[data-light]` di menu Waktu & Cuaca (di bawah Gaya peta, status di `.lnote`) menyimpan lalu memuat ulang.
+- d_part1: `LIGHT.on` → `WebGLRenderer` tanpa antialias + `powerPreference:'low-power'`, `LOWP` ikut nyala, pixel ratio 1, `shadowMap.enabled=false`. `canvasTex`: kanvas > 256 px dibuat setengah ukuran dengan `ctx.scale(0,5)` (fungsi gambar tetap memakai koordinat penuh), anisotropi 2. `RTOL` 0,02 / `RCAP` 16 / `RCAP_S` 10, `rseg` batas bawah maks 5, `gR` sudut r < 0,12 jadi tajam, `gTire` sudut profil 2 langkah, orang `PSEG/PRAD/PSPH` 2/5/6, `buildOutskirts` `dens` 0,2.
+- `Parts.build` di Mode Ringan: `onUpload` mengganti array atribut & index dengan array kosong setelah diunggah ke GPU, **kecuali** `this.keep` (`geometry()` dan cache `bracketCache`, karena dipakai ulang) atau `geometry.userData.cpu` (dipasang `tagRef`, karena raycast `recordAt` butuh posisi). **Geometri Parts baru yang dibaca lagi di CPU setelah render pertama wajib memakai `geometry()` / `keep=true`.**
+- `?debug` → `__L` menambah `POOLS`, `PAL()`, `PPL()` (uji memori per pool).
 
 **Perubahan v57 (30 Nov 2026), Simpang Susun Citeureup + motor dilarang masuk tol (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - c_sim `RAMP={x:525,zA:ZHW−9,75,R:24,zB:−216,zN:−440,xD:450,xS:590,xM:630}` (setelah `LINK`). `initRamps()` (akhir `initTraffic`) membangun `RAMPS[0]` keluar (lajur mobil −2,2 → `laneShift` ke lajur perlambatan `zA` → busur kiri R 24 → jalan lokal x 522,8 ke utara) dan `RAMPS[1]` masuk (x 527,2 ke selatan → busur kiri → lajur percepatan → `laneShift` ke lajur mobil di `xM`), `r.booth` (gardu di `zB`), `r.sM` (ujung lajur percepatan), `HWL` (indeks lajur mobil tol arah timur), dan 4 mobil `CAR-CT-*` (`rng(5757)`, mulai menunggu di jalan lokal).

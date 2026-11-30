@@ -35,6 +35,10 @@ const THEME={pref:'auto'}; try{ const t=localStorage.getItem('lumbung.theme'); i
 const MQ_DARK=matchMedia('(prefers-color-scheme: dark)');
 /* v44: gaya peta. 'real' = tanah, jalan, pohon, cahaya, dan pinggiran kota realistis (bawaan); 'classic' = gaya isometrik bersih lama.
    Dibaca sekali saat startup (geometri kota dibangun dengan palet ini), jadi mengganti gaya memuat ulang halaman. */
+/* v58: Mode Ringan untuk HP RAM kecil (2–4 GB). Hanya tampilan: simulasi & sidik jari tidak berubah.
+   ?ringan=1|0 > localStorage 'lumbung.light' ('1'|'0') > otomatis bila navigator.deviceMemory ≤ 4 GB */
+const LIGHT={pref:'auto',on:false}; try{ const q=QS.get('ringan'), p=localStorage.getItem('lumbung.light'); LIGHT.pref=p==='1'?'on':p==='0'?'off':'auto';
+  LIGHT.on=q==='1'?true:q==='0'?false:LIGHT.pref==='on'?true:LIGHT.pref==='off'?false:(typeof navigator!=='undefined'&&(navigator.deviceMemory||8)<=4); }catch(e){}
 const LOOK={real:true}; try{ if(localStorage.getItem('lumbung.look')==='classic'||QS.get('look')==='classic') LOOK.real=false; if(QS.get('look')==='real') LOOK.real=true; }catch(e){}
 const LK=(classic,real)=>LOOK.real?real:classic;
 const isDark=()=>THEME.pref==='dark'||(THEME.pref==='auto'&&MQ_DARK.matches);

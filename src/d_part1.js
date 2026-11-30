@@ -14,13 +14,14 @@ const View={spinners:[],vapor:[],clutter:[],lampPts:[],nightMats:[],barriers:[],
 await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,1500))]);
 if(!window.THREE){ $('#loading').textContent='Gagal memuat mesin 3D. Muat ulang halaman.'; return; }
 const canvas = $('#scene');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
-const LOWP=matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=4;
-renderer.setPixelRatio(Math.min(devicePixelRatio,LOWP?1.5:2));
+/* v58: Mode Ringan = tanpa MSAA, resolusi 1×, tanpa bayangan (lihat LIGHT di a_core) */
+const renderer = new THREE.WebGLRenderer({canvas, antialias:!LIGHT.on, powerPreference:LIGHT.on?'low-power':'default'});
+const LOWP=LIGHT.on||matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=4;
+renderer.setPixelRatio(Math.min(devicePixelRatio,LIGHT.on?1:LOWP?1.5:2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 /* v44: tone mapping filmis di gaya realistis: sorotan matahari tidak "terbakar" putih dan bayangan punya kedalaman */
 if(LOOK.real){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.9; }
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LIGHT.on;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(26,1,1,1200);
@@ -51,7 +52,7 @@ function applyCam(){
 /* ---------- geometry ---------- */
 const geoC={};
 function gR(w,h,d,r,forceS){
-  r=Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001); if(!(r>0.006)) r=0;
+  r=Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001); if(!(r>0.006)||(LIGHT.on&&r<0.12)) r=0;   /* v58: Mode Ringan: sudut membulat kecil jadi tajam (12 vs 108 segitiga) */
   const k=[w,h,d,r,forceS||0].map(n=>(+n).toFixed(3)).join('|'); if(geoC[k]) return geoC[k];
   if(!r) return geoC[k]=new THREE.BoxGeometry(w,h,d);
   const S=forceS||(r>=0.12&&!LOWP?5:3), g=new THREE.BoxGeometry(w,h,d,S,S,S) /* ponsel: sudut besar cukup 3 segmen (108 vs 300 segitiga per kotak) */, p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
@@ -75,8 +76,9 @@ const memo=(k,f)=>gCache[k]||(gCache[k]=f());
 /* v54.1: jumlah segmen lingkaran dihitung dari jari-jari, bukan angka tetap. Tepi poligon bersisi n menyimpang r·(1−cos(π/n)) dari lingkaran;
    batas RTOL (4 mm desktop, 8 mm LOWP) ≈ di bawah 1 px pada zoom terdekat. s hanya batas bawah. Bola dibatasi lebih rendah karena dipakai
    berskala (kanopi pohon gaya klasik) dan jumlah segitiganya kuadrat. */
-const RTOL=LOWP?0.008:0.004, RCAP=LOWP?28:48, RCAP_S=LOWP?16:24;
-const rseg=(r,s=8,cap=RCAP)=>{ r=Math.abs(r); if(!(r>RTOL)) return s; return Math.max(s,Math.min(cap,Math.ceil(Math.PI/Math.acos(1-RTOL/r)))); };
+const RTOL=LIGHT.on?0.02:LOWP?0.008:0.004, RCAP=LIGHT.on?16:LOWP?28:48, RCAP_S=LIGHT.on?10:LOWP?16:24;
+/* v58: Mode Ringan: batas bawah segmen dilonggarkan ke 5, jumlah segmen ditentukan toleransi saja */
+const rseg=(r,s=8,cap=RCAP)=>{ if(LIGHT.on) s=Math.min(s,5); r=Math.abs(r); if(!(r>RTOL)) return s; return Math.max(s,Math.min(cap,Math.ceil(Math.PI/Math.acos(1-RTOL/r)))); };
 const gCyl=(r,h,s=14)=>{ s=rseg(r,s); return memo('c'+r+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r,r,h,s)); };
 const gCone=(r,h,s=20)=>{ s=rseg(r,s); return memo('k'+r+'|'+h+'|'+s,()=>new THREE.ConeGeometry(r,h,s)); };
 const gSph=(r,s=14)=>{ s=rseg(r,s,RCAP_S); return memo('s'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s*0.75))); };
@@ -103,10 +105,10 @@ function gCap(r,len,seg=8,rad=12){ rad=rseg(r,rad,RCAP_S); return memo('cap'+r+'
   for(let i=0;i<=seg;i++){const a=-Math.PI/2+i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),-len/2+Math.sin(a)*r));}
   for(let i=0;i<=seg;i++){const a=i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),len/2+Math.sin(a)*r));}
   return new THREE.LatheGeometry(pts,rad);}); }
-function gTire(R,ri,w,c=0.09){ const n=rseg(R,18); return memo('tire'+R+'|'+w+'|'+n,()=>{const pts=[], h=w/2;
+function gTire(R,ri,w,c=0.09){ const n=rseg(R,18), K=LIGHT.on?2:6; return memo('tire'+R+'|'+w+'|'+n,()=>{const pts=[], h=w/2;
   pts.push(new THREE.Vector2(ri,-h));
-  for(let i=0;i<=6;i++){const a=-Math.PI/2+i/6*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,-h+c+Math.sin(a)*c));}
-  for(let i=0;i<=6;i++){const a=i/6*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,h-c+Math.sin(a)*c));}
+  for(let i=0;i<=K;i++){const a=-Math.PI/2+i/K*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,-h+c+Math.sin(a)*c));}
+  for(let i=0;i<=K;i++){const a=i/K*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,h-c+Math.sin(a)*c));}
   pts.push(new THREE.Vector2(ri,h));
   const g=new THREE.LatheGeometry(pts,n); g.rotateZ(Math.PI/2); return g;}); }
 const gWheelLo=()=>memo('wlo',()=>{const g=new THREE.CylinderGeometry(0.32,0.32,0.24,rseg(0.32,10)); g.rotateZ(Math.PI/2); return g;});
@@ -135,7 +137,7 @@ class Parts{
   addR(geo,color,x,y,z,ry,rx,sx=1,sy=1,sz=1){ _e.set(rx,ry,0,'YXZ'); _q.setFromEuler(_e); _e.order='XYZ';
     const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_q.clone(),new THREE.Vector3(sx,sy,sz)); this.l.push({geo,c:C(color),m,su:1,sv:1,uvc:null}); return this; }
   boxc(w,h,d,r,color,x,y,z,uvc,ry=0){return this.add(gR(w,h,d,r),color,x,y,z,ry,1,1,1,0,0,1,1,uvc);}
-  geometry(){ return this.build().geometry; }
+  geometry(){ this.keep=true; return this.build().geometry; }   /* v58: geometri yang dipakai ulang (InstPool, memo) tidak dibuang salinan CPU-nya */
   box(w,h,d,r,color,x,y,z,ry=0){return this.add(gR(w,h,d,r),color,x,y,z,ry);}
   get empty(){return !this.l.length;}
   build(rough=.75,cast=true,map=null){
@@ -157,6 +159,8 @@ class Parts{
     g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
     g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('uv',new THREE.BufferAttribute(uvs,2)); g.setIndex(new THREE.BufferAttribute(ind,1));
     g.computeBoundingSphere();
+    /* v58: Mode Ringan: gabungan statis tidak pernah dibaca lagi di CPU, jadi salinan JS-nya dibuang setelah dikirim ke GPU */
+    if(LIGHT.on&&!this.keep) for(const a of [...Object.values(g.attributes),g.index]) a.onUpload(function(){ if(!g.userData.cpu) this.array=new this.array.constructor(0); });   /* userData.cpu = masih dipakai raycast (tagRef) */
     const m=new THREE.Mesh(g,vcMat(rough,map)); m.castShadow=cast; m.receiveShadow=true; return m;
   }
 }
@@ -182,8 +186,9 @@ const LOGO_IMG=new Image(); LOGO_IMG.src=LOGO_SRC;
 const logoReady=()=>LOGO_IMG.complete&&LOGO_IMG.naturalWidth>0;
 function drawLogo(x,cx,cy,size){ if(logoReady()) x.drawImage(LOGO_IMG,cx-size/2,cy-size/2,size,size); }
 function logoTex(w,h,draw){ const t=canvasTex(w,h,draw); if(!logoReady()) LOGO_IMG.addEventListener('load',()=>{ const c=t.image, x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); draw(x,c.width,c.height); t.needsUpdate=true; },{once:true}); return t; }
-function canvasTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(cv);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t;}
+/* v58: Mode Ringan menggambar tekstur besar (> 256 px) di kanvas setengah ukuran; fungsi gambar tetap memakai koordinat penuh lewat scale() */
+function canvasTex(w,h,draw){const cv=document.createElement('canvas'), k=LIGHT.on&&Math.max(w,h)>256?0.5:1; cv.width=Math.round(w*k);cv.height=Math.round(h*k); const cx=cv.getContext('2d'); if(k<1) cx.scale(k,k); draw(cx,w,h);
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=LIGHT.on?2:8;t.encoding=THREE.sRGBEncoding;return t;}
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
 const doorMat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF8';x.fillRect(0,0,w,h);x.fillStyle='#CCD4EC';for(let y=6;y<h;y+=11)x.fillRect(0,y,w,2);})});
 const trailerDoorTex=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF7';x.fillRect(0,0,w,h);x.fillStyle='#B9C2DC';x.fillRect(18,6,5,h-12);x.fillRect(42,6,5,h-12);x.fillStyle='#D3DAEC';x.fillRect(0,0,w,4);x.fillRect(0,h-4,w,4);});
@@ -392,7 +397,7 @@ function freePallet(anchor){ const pd=anchor.userData.pallet; if(!pd) return; fo
 let PPL=null;
 /* performa: figur orang tampil kecil di peta, jadi kapsul & bola tubuhnya memakai segmen lebih sedikit
    (desktop ±45% segitiga lebih sedikit, ponsel ±65%). Ada ±150 figur × 14 bagian tubuh, ini penyumbang segitiga terbesar */
-const PSEG=LOWP?4:5, PRAD=LOWP?8:10, PSPH=LOWP?10:12, pCap=(r,l)=>gCap(r,l,PSEG,PRAD);
+const PSEG=LIGHT.on?2:LOWP?4:5, PRAD=LIGHT.on?5:LOWP?8:10, PSPH=LIGHT.on?6:LOWP?10:12, pCap=(r,l)=>gCap(r,l,PSEG,PRAD);
 function peoplePools(n){ if(PPL) return PPL; const G=(f)=>{const P=new Parts(); f(P); return P.geometry();};
   const cap=n*2+16; /* anggota tubuh berpasangan (lengan, paha, betis, kaki) butuh 2 slot per orang */
   const mk=(geo,color=true,cast=true)=>new InstPool(geo,color?stdMat(.7):stdMat(.7,true),cap,{color,cast:cast&&!LOWP});
@@ -603,7 +608,7 @@ function makeBracket(w,h,l){
       const x=sx*w/2,y=sy*h,z=sz*l/2;
       P.box(a,t,t,0,0x2E5BFF,x-sx*a/2,y,z); P.box(t,t,a,0,0x2E5BFF,x,y,z-sz*a/2); P.box(t,Math.min(a,h*0.35),t,0,0x2E5BFF,x,y+(sy?-1:1)*Math.min(a,h*0.35)/2,z);
     }
-    bracketCache[k]=P.build(1,false).geometry; }
+    P.keep=true; bracketCache[k]=P.build(1,false).geometry; }
   const m=new THREE.Mesh(bracketCache[k],new THREE.MeshBasicMaterial({color:0x2E5BFF,vertexColors:false}));
   const gl=new THREE.Mesh(planeG,new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false}));
   gl.scale.set(w*1.9,1,l*1.5); gl.position.y=0.05; gl.renderOrder=2;
@@ -960,7 +965,7 @@ function outskirtsBlocked(x,z,m=0){
   if(Math.abs(z-RAIL.z)<12+m) return true;                                      /* rel KRL layang */
   return false; }
 function buildOutskirts(){ if(!LOOK.real) return;
-  const R=rng(9137), TW=48, TD=40, X0=-708, X1=708, Z0=-540, Z1=560, dens=LOWP?0.45:1;
+  const R=rng(9137), TW=48, TD=40, X0=-708, X1=708, Z0=-540, Z1=560, dens=LIGHT.on?0.2:LOWP?0.45:1;
   const F=new Parts(), W=new Parts(), houses=[], trees=[];
   const free=(x,z,w,d,m=1.5)=>!outskirtsBlocked(x,z,m)&&!outskirtsBlocked(x-w/2,z-d/2,m)&&!outskirtsBlocked(x+w/2,z-d/2,m)&&!outskirtsBlocked(x-w/2,z+d/2,m)&&!outskirtsBlocked(x+w/2,z+d/2,m);
   const tree=(x,z,s,k=0)=>{ if(!outskirtsBlocked(x,z,1)) trees.push([x,z,s*1.3,k]); };
