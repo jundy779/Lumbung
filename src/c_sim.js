@@ -176,6 +176,17 @@ function canAcquire(site,t,r,arriving){
 }
 function acquire(site,t,r){ t.res={owner:t,x0:r.x0,x1:r.x1}; site.res.push(t.res); }
 function release(site,t){ if(!t.res) return; site.res.splice(site.res.indexOf(t.res),1); t.res=null; }
+/* v51: truk yang turun dari halaman ke jalan depan (depart/transfer/to_store) menunggu sebelum busur bila ada truk yang sudah melaju
+   ke timur di jalan depan dari arah barat titik masuknya. Dulu truk dari bay timur bisa masuk tepat di samping truk dari bay barat
+   (seed `20 31 siang` v51 awal: TRK-3437 transfer × TRK-3201 depart di BGR-02). */
+function zrYield(site,t){ const b=t.lastBay||t.bay; if(!b||t.rev||!t.path) return Infinity;
+  const stopZ=site.Zr-RT-0.6; if(t.pos.z>stopZ+0.05||Math.cos(t.heading)<0.7||Math.abs(t.pos.x-b.x)>0.6) return Infinity;
+  const mx=b.x+RT;
+  for(const o of site.trucks){ if(o===t||!o.solid||o.state==='away'||o.state==='parked') continue;
+    if(Math.abs(o.pos.z-site.Zr)>1.6||Math.sin(o.heading)<0.7) continue;
+    if(o.pos.x<mx-32||o.pos.x-3.6>mx+1) continue;
+    return Math.max(0,stopZ-t.pos.z); }
+  return Infinity; }
 function resBlock(site,t){
   if(!(t.state==='approach'||t.state==='depart'||t.state==='to_store'||t.state==='transfer')||Math.sin(t.heading)<0.7 || t.rev || Math.abs(t.pos.z-yardZ(site))>2.5) return Infinity;
   const fx=t.pos.x+3.4; let b=Infinity;
@@ -205,15 +216,34 @@ const xdHalf=site=>Math.ceil(site.bays.length/2);
 function freeBayFor(site,mode){ if(site.profile!=='crossdock') return site.bays.find(b=>!b.truck); const h=xdHalf(site); return site.bays.find(b=>!b.truck&&(mode==='unload'?b.i<h:b.i>=h)); }
 function dispatch(site,t,bay,m0){
   const m=m0||planMode(site); t.mode=m.mode;
-  t.bay=bay; if(bay) bay.truck=t; t.total=m.total; t.done=0; t.pending=0; t.assigned=null;
+  t.bay=bay; if(bay) bay.truck=t; t.total=Math.min(m.total,truckCap(t)); t.done=0; t.pending=0; t.assigned=null;
   t.queued=!bay; t.gq=null; t.gated=false; t.gateChecked=false; if(t.xferFrom) t.xferFrom=null; if(t.xfer) t.xfer=null;   /* tanpa bay = masuk antrean, bay diberikan urut kedatangan di gerbang */
   const sh=newShipment(site,t,t.mode); sh.total=t.total; sh.status=t.mode==='load'?'scheduled':'in_transit'; t.shipmentId=sh.id; t.dest=null;
-  if(t.mode==='load'&&RAND()<0.85){ const st=freeStore(); if(st){ t.dest=st.id; st.bays[0].truckId=t.id; sh.destination=st.name; sh.customer=st.name; sh.storeId=st.id; } }
+  if(t.mode==='load'&&RAND()<0.85&&(truckCap(t)<=4||tClass(t).reefer)){ const st=freeStore(); if(st){   /* v51: toko dilayani CDD/CDE (dan reefer untuk barang dingin), tronton kering langsung ke luar kota */ t.dest=st.id; st.bays[0].truckId=t.id; sh.destination=st.name; sh.customer=st.name; sh.storeId=st.id; } }
   t.driver=pick(DRIVERS); t.plate=plate(RAND);
   fillCargo(site,t,t.mode==='unload'?t.total:0);
   t.state='inbound'; t.pos.set(HWY.xEnd-site.ox,0,HWY.zW-site.oz); t.heading=-Math.PI/2; t.v=9; t.solid=true; t.doorsT=0; t.wantDoors=0; t.stuck=0; t.presence=0;
   setPath(t,inboundPath(site),false,11,4);
+  if(t.mode==='unload'&&truckCap(t)>=4){ const F=factoryOf(), d=F&&F.docks.find(o=>!o.truckId); if(d&&RAND()<0.6) factoryStart(site,t,F,d,sh); }   /* CDE tidak mengambil dari pabrik */
 }
+/* ---------- v51: pabrik pemasok ----------
+   Truk bongkar yang dipilih muncul di dock pabrik dengan pintu belakang terbuka (sedang dimuat), lalu menutup pintu,
+   keluar lewat jalan halaman dan celah guardrail, dan masuk lajur barat tol di timur titik muncul truk biasa.
+   Setelah itu alurnya sama dengan truk dari ujung tol (state 'inbound', `t.fromFac`). */
+const factoryOf=()=>Store.get('factories',FACTORY_CONFIG.id);
+function factoryStart(site,t,F,d,sh){ d.truckId=t.id; t.fac=d.code; t.state='factory'; t.pos.set(d.x-site.ox,0,d.z-site.oz); t.heading=-Math.PI/2; t.v=0; t.path=null; t.s=0;
+  t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=14+RAND()*10; t.facT=0; if(sh){ sh.origin=F.name; sh.factoryId=F.id; } }
+function factoryExitPath(site,d){ const F=factoryOf(), ox=site.ox, oz=site.oz;
+  return polyPath([{x:d.x-ox,z:d.z-oz},{x:F.exitX-ox,z:d.z-oz},{x:F.exitX-ox,z:HWY.zW-oz},{x:HWY.xToll+7-ox,z:HWY.zW-oz}],5); }
+function factoryRelease(t){ const F=factoryOf(); if(!F) return; for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id) F.leaving=null; }
+function factoryStep(site,t,dt){ const F=factoryOf(), d=F&&F.docks.find(o=>o.code===t.fac);
+  t.presence=Math.min(1,t.presence+dt*0.45); t.v=0; t.facT=(t.facT||0)+dt;
+  if(!F||!d){ t.state='inbound'; t.presence=1; setPath(t,inboundPath(site),false,11,4); t.pos.set(HWY.xEnd-site.ox,0,HWY.zW-site.oz); t.heading=-Math.PI/2; return; }
+  if(t.wait>0){ t.wait-=dt; if(t.wait<=0) t.wantDoors=0; return; }
+  if(t.doorsT>0.02||(F.leaving&&F.leaving!==t.id)) return;
+  F.leaving=t.id; t.state='inbound'; t.fromFac=true; t.presence=1; t.fac=null; setPath(t,factoryExitPath(site,d),false,8,3);
+  F.shipped++; F.pallets+=t.total; const c=tClass(t).key; F.byClass[c]=(F.byClass[c]||0)+1;
+  logEvent(site,`${t.id} berangkat dari ${F.name} · ${t.total} palet ke ${site.name}`,'#0E7C4A',t); }
 /* halaman gudang: truk berhenti & membuka pintu di dalam area gudang, bukan di jalan raya */
 const RY=6;
 const yardZ=s=>s.zDock+RY+0.4;
@@ -267,7 +297,10 @@ function gateTurn(site,t,dg,dt){
 const queuedCount=site=>site.trucks.reduce((n,o)=>n+(o.queued&&o.state!=='away'?1:0),0)+siteGate(site).incoming.size;
 /* beban gerbang: truk yang masih harus check-in (belum lewat palang) + yang antre, termasuk kiriman antar-gudang yang sedang menuju.
    Dipakai untuk menolak tambahan truk antre/alihan supaya antrean check-in tidak sampai menunggu di jalan raya */
-const gateLoad=site=>site.trucks.reduce((n,o)=>n+((o.queued||(!o.gated&&['inbound','toll_in','approach','gate'].includes(o.state)))&&o.state!=='away'?1:0),0)+siteGate(site).incoming.size;
+/* v51: jadwal kedatangan. Truk dari pool yang sedang menuju gerbang dan belum check-in (termasuk yang dimuat di pabrik) dibatasi
+   sebanyak kapasitas area tunggu (maks 2), supaya truk berikutnya tidak menunggu dua kali proses check-in di jalan depan gudang. */
+const enRoute=site=>site.trucks.reduce((n,o)=>n+(!o.gated&&['factory','inbound','toll_in','approach','gate'].includes(o.state)?1:0),0);
+const gateLoad=site=>site.trucks.reduce((n,o)=>n+((o.queued||(!o.gated&&['factory','inbound','toll_in','approach','gate'].includes(o.state)))&&o.state!=='away'?1:0),0)+siteGate(site).incoming.size;
 /* ruang di area tunggu: truk berikutnya harus bisa lewat palang sepenuhnya (ekor > palang + 0,8 m) */
 function laneRoom(site,t){ const g=siteGate(site), yZ=yardZ(site); let minRear=Infinity;
   for(const o of site.trucks){ if(o===t||!o.solid||o.state==='parked') continue; if(Math.abs(o.pos.z-yZ)>2.2||o.pos.x<g.armX-1) continue;
@@ -319,7 +352,7 @@ function redirectIncoming(t,B){ const A=t.site; if(t.bay&&t.bay.truck===t) t.bay
 /* pindah ke bay lain di gudang yang sama sebelum truk mengunci area manuver */
 function bayChangeOk(t,nb){ const s=t.site; if(!nb||nb.siteId!==s.id||nb===t.bay) return false; if(nb.truck) return false;
   if(s.profile==='crossdock'&&((t.mode==='unload')!==(nb.i<xdHalf(s)))) return false;
-  if(t.state==='inbound'||t.state==='toll_in'||t.state==='gate') return true;
+  if(t.state==='factory'||t.state==='inbound'||t.state==='toll_in'||t.state==='gate') return true;
   if(t.state!=='approach'||t.res) return false;
   const onLane=Math.abs(t.pos.z-yardZ(s))<1.6&&Math.sin(t.heading)>0.7; return !onLane||t.pos.x+3.4<nb.x-2.4-8; }
 /* ganti ujung jalur di lajur halaman (setelah kurva masuk) supaya berakhir di x tertentu, tanpa mengubah bagian yang sudah dilalui */
@@ -345,22 +378,23 @@ function gateTick(site,dt){ const g=siteGate(site);
 function cutLaneTo(t,xEnd){ const s=t.site, yZ=yardZ(s), P=t.path; if(!P) return; const pts=[];
   for(let i=0;i<P.p.length;i++){ const p=P.p[i]; if(Math.abs(p.z-yZ)<0.05&&p.x>xEnd&&P.L[i]>t.s+1) break; pts.push(p); }
   const last=pts[pts.length-1]; if(last.x<xEnd-0.5) pts.push({x:xEnd,z:yZ}); const N=finalize(pts); N.ci=Math.min(P.ci,N.p.length-2); N.gateS=P.gateS; t.path=N; }
-function goAway(site,t,wait){ if(t.crew){ const L=site.lounge, sp=L&&t.crew.spot!=null?L.spots[t.crew.spot]:null; if(sp&&sp.who===t.id) sp.who=null; crewIn(t); } release(site,t); jReleaseAll(t); if(t.dest){ const st=Store.get('stores',t.dest); if(st&&st.bays[0].truckId===t.id) st.bays[0].truckId=null; t.dest=null; } if(t.mode==='unload') clearCargo(t); else clearCargo(t);
+function goAway(site,t,wait){ if(t.fac||t.fromFac){ factoryRelease(t); t.fac=null; t.fromFac=false; } if(t.crew){ const L=site.lounge, sp=L&&t.crew.spot!=null?L.spots[t.crew.spot]:null; if(sp&&sp.who===t.id) sp.who=null; crewIn(t); } release(site,t); jReleaseAll(t); if(t.dest){ const st=Store.get('stores',t.dest); if(st&&st.bays[0].truckId===t.id) st.bays[0].truckId=null; t.dest=null; } if(t.mode==='unload') clearCargo(t); else clearCargo(t);
   if(t.shipment) t.shipment.status=t.mode==='load'?'delivered':'completed';
   t.queued=false; t.gq=null; t.gated=false; if(t._commit) t._commit=null; if(t.gtkS) t.gtkS=null; if(t.xfer){ const B=Store.get('sites',t.xfer); if(B&&B.tgate) B.tgate.incoming.delete(t.id); t.xfer=null; }
   if(t.homeId&&t.homeId!==site.id) hidden(t,'moveTo',t.homeId);   /* truk antar-gudang kembali ke pool gudang asalnya (dipindah setelah loop simSite) */
   { const g=site.tgate; if(g){ if(g.truck===t) g.truck=null; if(g.armFor===t.id){ g.armFor=null; g.want=0; } } }
   t.state='away'; t.solid=false; t.dockId=null; t.wait=wait; t.pos.set(-500,0,-500); t.path=null; t.v=0; t.presence=0; }
 /* ---------- sopir: naik-turun kabin, buka/tutup pintu, istirahat di Pos Sopir, kembali ke truk ---------- */
-const TRUCK_CIRC_DRV=[...TRUCK_CIRC,{z:-4.3,r:0.6}];
 const CREW_SPEED=1.45, CAB_DOOR={x:-1.6,z:1.95}, CAB_STEP={x:-1.22,z:2.5}, STEP_Y=0.55;
+/* v51: titik di sekitar kabin bergeser bersama kabin pada truk pendek (CDD/CDE) */
+const cabL=(t,x,z)=>tLocal(t,x,z+truckDz(t));
 const tLocal=(t,lx,lz)=>{ const c=Math.cos(t.heading), sn=Math.sin(t.heading); return {x:t.pos.x+lx*c+lz*sn,z:t.pos.z-lx*sn+lz*c}; };
 function crewOf(t){ if(!t.crew) hidden(t,'crew',{on:false,inCab:true,x:0,z:0,h:0,v:0,pose:null,task:null,phase:null,route:null,spot:null,timer:0,doorOK:false,act:null}); return t.crew; }
-function crewOut(t){ const d=crewOf(t), p=tLocal(t,CAB_STEP.x,CAB_STEP.z); Object.assign(d,{on:false,inCab:false,x:p.x,z:p.z,y:STEP_Y,h:t.heading-Math.PI/2,v:0,pose:null,route:null,timer:0,ex:'open',en:null}); t.cabWant=1; return d; }
+function crewOut(t){ const d=crewOf(t), p=cabL(t,CAB_STEP.x,CAB_STEP.z); Object.assign(d,{on:false,inCab:false,x:p.x,z:p.z,y:STEP_Y,h:t.heading-Math.PI/2,v:0,pose:null,route:null,timer:0,ex:'open',en:null}); t.cabWant=1; return d; }
 /* turun dari kabin: pintu terbuka → muncul di tangga kabin → melangkah turun → pintu ditutup */
 function crewExit(t,d,dt){
   if(d.ex==='open'){ if((t.cabDoor||0)>0.95){ d.ex='climb'; d.timer=0.55; d.on=true; } return false; }
-  if(d.ex==='climb'){ d.timer-=dt; const k=clamp(1-d.timer/0.55,0,1), a=tLocal(t,CAB_STEP.x,CAB_STEP.z), b=tLocal(t,CAB_DOOR.x,CAB_DOOR.z);
+  if(d.ex==='climb'){ d.timer-=dt; const k=clamp(1-d.timer/0.55,0,1), a=cabL(t,CAB_STEP.x,CAB_STEP.z), b=cabL(t,CAB_DOOR.x,CAB_DOOR.z);
     d.x=lerp(a.x,b.x,k); d.z=lerp(a.z,b.z,k); d.y=STEP_Y*(1-k)*(1-k); d.h=t.heading-Math.PI/2; d.v=0.9;
     if(d.timer<=0){ d.y=0; d.v=0; t.cabWant=0; d.ex=null; return true; } return false; }
   return true; }
@@ -368,12 +402,12 @@ function crewExit(t,d,dt){
 function crewEnter(t,d,dt){
   if(!d.en){ d.en='open'; t.cabWant=1; d.h=t.heading+Math.PI/2; d.v=0; d.pose=null; }
   if(d.en==='open'){ d.h+=angDiff(d.h,t.heading+Math.PI/2)*Math.min(1,dt*8); if((t.cabDoor||0)>0.95){ d.en='climb'; d.timer=0.55; } return false; }
-  if(d.en==='climb'){ d.timer-=dt; const k=clamp(1-d.timer/0.55,0,1), a=tLocal(t,CAB_DOOR.x,CAB_DOOR.z), b=tLocal(t,CAB_STEP.x,CAB_STEP.z);
+  if(d.en==='climb'){ d.timer-=dt; const k=clamp(1-d.timer/0.55,0,1), a=cabL(t,CAB_DOOR.x,CAB_DOOR.z), b=cabL(t,CAB_STEP.x,CAB_STEP.z);
     d.x=lerp(a.x,b.x,k); d.z=lerp(a.z,b.z,k); d.y=STEP_Y*Math.sqrt(k); d.h=t.heading+Math.PI/2; d.v=0.9;
     if(d.timer<=0){ d.en='shut'; t.cabWant=0; d.on=false; d.v=0; } return false; }
   if(d.en==='shut'){ if((t.cabDoor||0)<0.05){ d.en=null; crewIn(t); return true; } return false; }
   return false; }
-function crewIn(t){ const d=crewOf(t); d.on=false; d.inCab=true; d.y=0; d.en=null; d.ex=null; t.cabWant=0; d.task=null; d.phase=null; d.pose=null; d.act=null; d.route=null; t.circ=TRUCK_CIRC; }
+function crewIn(t){ const d=crewOf(t); d.on=false; d.inCab=true; d.y=0; d.en=null; d.ex=null; t.cabWant=0; d.task=null; d.phase=null; d.pose=null; d.act=null; d.route=null; t.circ=truckCirc(t); }
 /* zona bahaya: kolom bay tempat truk lain sedang mundur/maju/berangkat */
 function crewZones(site,t,x,z){ let ids=null; const add=o=>(ids||(ids=[])).push(o);
   for(const o of site.trucks){ if(o===t||!o.solid) continue; const st=o.state;
@@ -386,7 +420,7 @@ function crewZones(site,t,x,z){ let ids=null; const add=o=>(ids||(ids=[])).push(
   return ids; }
 const bodyGap=(o,x,z)=>{ let m=Infinity; for(const c of (o.cw||[])) m=Math.min(m,Math.hypot(c.x-x,c.z-z)-c.r); return m; };
 /* truk benar-benar diam (tidak akan bergerak selama ada orang di jalurnya) */
-const truckStill=o=>o.v<0.05&&(o.stuck||0)>1.0;
+const truckStill=o=>o.v<0.05&&((o.stuck||0)>1.0||(!o.path&&o.state==='docked'));   /* v51: truk docked tidak punya jalur (stuck tetap 0) tetapi jelas diam */
 function crewDanger(site,t,x0,z0,x1,z1,patient){
   for(const o of site.trucks){ if(o===t||!o.solid||o.state==='parked') continue; const d1=bodyGap(o,x1,z1);
     const clear=o.v>0.05?0.95:(patient&&truckStill(o)?0.25:0.6); if(d1>=clear) continue; if(d1<bodyGap(o,x0,z0)-1e-4) return true; }
@@ -434,12 +468,12 @@ function crewWalk(site,t,d,dt){
 /* buka/tutup pintu belakang */
 function driverStep(t,dt,goal){
   const d=crewOf(t);
-  if(d.task!=='door'){ if(!d.inCab) return false; crewOut(t); d.task='door'; d.phase='out'; d.safe=false; t.circ=TRUCK_CIRC_DRV; }
+  if(d.task!=='door'){ if(!d.inCab) return false; crewOut(t); d.task='door'; d.phase='out'; d.safe=false; t.circ=truckCircDrv(t); }
   switch(d.phase){
-    case 'out': if(crewExit(t,d,dt)){ d.phase='toRear'; d.route=[tLocal(t,-1.62,1.7),tLocal(t,-1.62,-3.95),tLocal(t,0,-4.35)]; } break;
+    case 'out': if(crewExit(t,d,dt)){ d.phase='toRear'; d.route=[cabL(t,-1.62,1.7),tLocal(t,-1.62,-3.95),tLocal(t,0,-4.35)]; } break;
     case 'toRear': if(crewWalk(t.site,t,d,dt)){ d.phase='door'; d.timer=0.35; d.h=t.heading; } break;
     case 'door': d.pose='push'; d.doorOK=true; t.wantDoors=goal;
-      if((goal&&t.doorsT>0.995)||(!goal&&t.doorsT<0.005)){ d.timer-=dt; if(d.timer<=0){ d.pose=null; d.doorOK=false; d.phase='toCab'; d.route=[tLocal(t,-1.62,-3.95),tLocal(t,-1.62,1.7),tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; } } break;
+      if((goal&&t.doorsT>0.995)||(!goal&&t.doorsT<0.005)){ d.timer-=dt; if(d.timer<=0){ d.pose=null; d.doorOK=false; d.phase='toCab'; d.route=[tLocal(t,-1.62,-3.95),cabL(t,-1.62,1.7),cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; } } break;
     case 'toCab': if(crewWalk(t.site,t,d,dt)){ d.phase='in'; } break;
     case 'in': if(crewEnter(t,d,dt)) return true; break;
   }
@@ -450,13 +484,13 @@ function crewStartRest(site,t){
   const L=site.lounge; if(!L) return false; const free=L.spots.map((sp,i)=>i).filter(i=>!L.spots[i].who); if(!free.length) return false;
   const pairWanted=free.filter(i=>{ const sp=L.spots[i]; return sp.pair!=null&&L.spots[sp.pair].who; });
   const pickI=pairWanted.length&&RAND()<0.75?pick(pairWanted):pick(free), sp=L.spots[pickI]; sp.who=t.id;
-  const d=crewOut(t); d.task='rest'; d.phase='out'; d.spot=pickI; d.safe=true; t.circ=TRUCK_CIRC;
-  const front=tLocal(t,-1.62,3.95);
+  const d=crewOut(t); d.task='rest'; d.phase='out'; d.spot=pickI; d.safe=true; t.circ=truckCirc(t);
+  const front=cabL(t,-1.62,3.95);
   d.route=[front,{x:front.x,z:site.walkZ},{x:site.walkX,z:site.walkZ},L.entry,{x:sp.x,z:sp.z}];
   return true; }
 function crewStartReturn(site,t){ const d=crewOf(t), L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null;
-  const front=tLocal(t,-1.62,3.95); d.phase='toTruck'; d.pose=null; d.act=null;
-  d.route=[L.entry,{x:site.walkX,z:site.walkZ},{x:front.x,z:site.walkZ},front,tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; }
+  const front=cabL(t,-1.62,3.95); d.phase='toTruck'; d.pose=null; d.act=null;
+  d.route=[L.entry,{x:site.walkX,z:site.walkZ},{x:front.x,z:site.walkZ},front,cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
 function crewStartWait(t){ const d=crewOut(t); d.task='wait'; d.phase='out'; d.safe=false; d.route=[tLocal(t,-2.4,2.9)]; }
 /* ---------- v37: truk mogok di dock ----------
    Saat truk siap berangkat (muatan selesai, sopir di kabin), sekali per kunjungan dock ada peluang BK_CHANCE mesin tidak mau menyala.
@@ -464,14 +498,14 @@ function crewStartWait(t){ const d=crewOut(t); d.task='wait'; d.phase='out'; d.s
    "Kirim mekanik" mempercepatnya (mekanik datang ±25 dtk, memperbaiki ±40 dtk). Truk mogok tidak memblokir jalur truk lain. */
 const BK_CHANCE=0.04, BK_SPOT={x:-1.05,z:4.35};   /* v49: lebih ke tengah depan kabin (dulu x −1,62), supaya tidak tersenggol truk yang mundur ke bay sebelah */
 function startBreakdown(site,t){ hidden(t,'broken',{t:0,need:180+RAND()*120,mech:false,mechAt:null,cause:pick(['Aki soak','Mesin tidak mau menyala','Selang radiator bocor','Kabel starter putus'])});
-  const d=crewOut(t); d.task='wait'; d.phase='out'; d.safe=false; d.route=[tLocal(t,BK_SPOT.x,BK_SPOT.z)]; d.brk=true;
+  const d=crewOut(t); d.task='wait'; d.phase='out'; d.safe=false; d.route=[cabL(t,BK_SPOT.x,BK_SPOT.z)]; d.brk=true;
   logEvent(site,`${t.id} mogok di ${t.bay.label} · ${t.broken.cause.toLowerCase()}`,'#C2410C',t); }
 function sendMechanic(t){ const B=t.broken; if(!B) return 'Truk ini tidak sedang mogok'; if(B.mech) return 'Mekanik sudah dalam perjalanan';
   B.mech=true; B.mechAt=B.t; B.need=Math.min(B.need,B.t+65); logEvent(t.site,`Mekanik dikirim ke ${t.id} (${t.bay?t.bay.label:'dock'})`,'#2E5BFF',t); return `Mekanik menuju ${t.id}`; }
 /* sopir truk mogok: berdiri di depan kabin sambil menelepon, kembali ke kabin setelah mesin hidup */
 function crewBreakLife(t){ const d=crewOf(t), B=t.broken;
   if(d.task==='wait'&&d.phase==='waiting'){ d.h=t.heading+Math.atan2(1.05,-0.6); d.pose=B.mech&&B.t-B.mechAt>25?'look':'phone'; d.act='wait';
-    if(B.t>=B.need){ d.phase='back'; d.pose=null; d.brk=false; d.route=[tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; } }
+    if(B.t>=B.need){ d.phase='back'; d.pose=null; d.brk=false; d.route=[cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; } }
   return d.inCab; }
 function crewTick(site,t,dt){
   const d=t.crew; if(!d||(!d.on&&d.en!=='shut'&&d.ex!=='open')||d.task==='door') return;
@@ -495,12 +529,12 @@ function crewDockLife(site,t){ /* dipanggil selama truk docked di gudang */
   const d=crewOf(t), left=t.total-t.done;
   if(t.restPlan&&d.inCab&&left>=2&&t.done/Math.max(1,t.total)<0.6){ if(crewStartRest(site,t)) t.restPlan=false; }
   if(d.task==='rest'&&d.phase==='lounge'&&(left<=1||t.done/Math.max(1,t.total)>=0.8)) crewStartReturn(site,t);
-  if(d.task==='rest'&&(d.phase==='toLounge'||d.phase==='out')&&left<=0){ const L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null; d.phase='toTruck'; d.route=[tLocal(t,-1.62,3.95),tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; }
+  if(d.task==='rest'&&(d.phase==='toLounge'||d.phase==='out')&&left<=0){ const L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null; d.phase='toTruck'; d.route=[cabL(t,-1.62,3.95),cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
   return d.inCab;
 }
 function crewStoreLife(t){ const d=crewOf(t), fin=t.done>=t.total&&t.pending===0&&!t.assigned;
   if(t.waitPlan&&d.inCab){ crewStartWait(t); t.waitPlan=false; }
-  if(d.task==='wait'&&d.phase==='waiting'&&((t.storePhase==='load'&&t.done>=t.total-1)||(fin&&t.wait>0.5))){ d.phase='back'; d.pose=null; d.route=[tLocal(t,CAB_DOOR.x,CAB_DOOR.z)]; }
+  if(d.task==='wait'&&d.phase==='waiting'&&((t.storePhase==='load'&&t.done>=t.total-1)||(fin&&t.wait>0.5))){ d.phase='back'; d.pose=null; d.route=[cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
   return d.inCab; }
 function truckStep(site,t,dt){
   const others=site.trucks;
@@ -510,7 +544,8 @@ function truckStep(site,t,dt){
   switch(t.state){
     case 'away':
       t.wait-=dt*WX.arrive;
-      if(t.wait<=0){ const pm=planMode(site), q=queuedCount(site), bay=pm&&q===0?freeBayFor(site,pm.mode):null;
+      if(t.wait<=0&&enRoute(site)>=Math.min(2,siteGate(site).cap)) t.wait=2;   /* gudang dengan area tunggu 1 truk (BGR-02, DPK-01): satu truk menuju gerbang pada satu waktu */
+      else if(t.wait<=0){ const pm=planMode(site), q=queuedCount(site), bay=pm&&q===0?freeBayFor(site,pm.mode):null;
         let clear=true; for(const o of Store.tables.trucks.values()){ if(o!==t&&o.solid&&Math.hypot(o.pos.x+o.site.ox-TRUCK_SPAWN.x,o.pos.z+o.site.oz-TRUCK_SPAWN.z)<22){ clear=false; break; } }
         /* bay kosong & antrean kosong: truk langsung dijadwalkan ke bay. Bay penuh: truk boleh datang dan menunggu di area tunggu bila masih muat */
         if(bay&&clear&&pm) dispatch(site,t,bay,pm);
@@ -518,9 +553,11 @@ function truckStep(site,t,dt){
         else if(pm&&clear&&!bay&&q<siteGate(site).cap&&!site.forks.some(f=>f.lunch)){ if(RAND()<0.5) dispatch(site,t,null,pm); else t.wait=3+RAND()*6; }
         else t.wait=1.5; }
       return;
+    case 'factory': factoryStep(site,t,dt); break;
     case 'inbound': {
-      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t)); t.presence=clamp(t.s/40,0,1);
-      if(moveStep(t,dt,block)){ t.state='toll_in'; t.wait=1.6; }
+      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t)); t.presence=t.fromFac?1:clamp(t.s/40,0,1);
+      if(t.fromFac){ const F=factoryOf(); if(F){ if(t.s>14) for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id&&t.pos.x+site.ox<640) F.leaving=null; } }
+      if(moveStep(t,dt,block)){ t.state='toll_in'; t.wait=1.6; if(t.fromFac){ factoryRelease(t); t.fromFac=false; } }
       break; }
     case 'toll_in':
       t.wait-=dt; if(t.wait<=0){ t.state='approach'; t.presence=1; setPath(t,approachPath(site,t.bay||gatePseudo(site)),false,9,3); }
@@ -586,14 +623,14 @@ function truckStep(site,t,dt){
         else { if(st){ st.bays[0].truckId=null; t.dest=null; } t.state='depart'; logEvent(site,`${t.id} berangkat dari ${bay.label} ${t.mode==='load'?'ke '+t.place:'(kosong)'}`,'#178A55',t); setPath(t,departPath(site,bay,site.zDock+4),false,7.5,2.6); } }
       break;
     case 'transfer': {   /* gudang → gudang lain: setelah keluar halaman, truk diserahkan ke gudang tujuan (flushMoves) */
-      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t)); t.presence=1;
+      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),zrYield(site,t)); t.presence=1;
       if(t.res && (t.pos.z<site.zDock-6 || (t.pos.z>site.Zr-0.5 && t.pos.x-3.6>t.res.x1))) release(site,t);
       moveStep(t,dt,block);
       if(!t.res&&t.pos.z>site.Zr-0.8&&!t.moveTo) hidden(t,'moveTo',t.xfer);
       break; }
     case 'to_store': {
       if(t.pendingDest) applyRedirect(site,t);
-      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t)); t.presence=1;
+      const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),zrYield(site,t)); t.presence=1;
       if(t.res && (t.pos.z<site.zDock-6 || (t.pos.z>site.Zr-0.5 && t.pos.x-3.6>t.res.x1))) release(site,t);
       if(moveStep(t,dt,block)){ t.state='store_prep'; t.wait=0.6; t.wantDoors=0; }
       break; }
@@ -634,7 +671,7 @@ function truckStep(site,t,dt){
       if(moveStep(t,dt,block)){ t.state='toll_out'; t.wait=1.6; }
       break; }
     case 'depart': {
-      const block=Math.min(lookAheadTruck(t,site),resBlock(site,t),truckJunctionBlock(site,t));
+      const block=Math.min(lookAheadTruck(t,site),resBlock(site,t),truckJunctionBlock(site,t),zrYield(site,t));
       if(t.res && t.pos.z>site.Zr-0.5 && t.pos.x-3.6>t.res.x1) release(site,t);
       t.presence=1;
       if(moveStep(t,dt,block)){ release(site,t); t.state='toll_out'; t.wait=1.6; }
@@ -655,7 +692,9 @@ function truckStep(site,t,dt){
 /* ---------- forklifts ---------- */
 function spanFree(site,f,a){ const ok=new Set();
   for(const sp of site.spans){ if(sp.owner===f||!(sp.x0<a.x1&&a.x0<sp.x1)) continue;
-    const o=sp.owner, follows = sp.dir===a.dir && (a.dir>0 ? a.xs < Math.min(o.pos.x, sp.xs-1.3)-4.4 : a.xs > Math.max(o.pos.x, sp.xs+1.3)+4.4);
+    /* v51: pemilik span yang masih mundur keluar dari trailer/slot (belum di koridor) bergerak berlawanan arah span sesaat, jadi jarak ikut diperbesar.
+       Dulu forklift pengikut menabrak ekor forklift yang mundur ke koridor (seed `30 12 malam` v51 awal, BGR-02 FL1 × FL3) */
+    const o=sp.owner, gm=Math.abs(o.pos.z-site.zc)<0.35&&!o.rev?4.4:8.0, follows = sp.dir===a.dir && (a.dir>0 ? a.xs < Math.min(o.pos.x, sp.xs-1.3)-gm : a.xs > Math.max(o.pos.x, sp.xs+1.3)+gm);
     if(!follows) return false; ok.add(o); }
   for(const o of site.forks){ if(o===f||ok.has(o)||o.role==='jack') continue; if(Math.abs(o.pos.z-site.zc)<1.25 && o.pos.x+1.2>a.x0 && o.pos.x-1.2<a.x1) return false;
     if(site.xd&&o.pos.z>site.fz-1.0&&o.pos.z<site.zc&&Math.abs(o.pos.x)<site.W/2&&Math.abs(o.pos.x-a.xs)<1.3) return false; } return true; }   /* v49: forklift di ambang pintu cross-dock menghalangi forklift yang mundur dari trailer di x yang sama (ekornya masuk ke ambang); masuk trailer di x itu tetap aman */
@@ -673,7 +712,7 @@ function buildTravel(f,dest,onExit){
   acts.push({t:'path',P:fwd,rev:false,v:2.8},{t:'unspan'},{t:'do',fn:()=>{f.spot=dest;}});
   return acts;
 }
-const trailerSpot=(site,t,k)=>{const row=Math.floor(k/2),col=k%2; return {x:t.bay.x+(col?0.44:-0.44), z:site.zDock+1.19-row*1.1-1.18, face:0};};
+const trailerSpot=(site,t,k)=>{k+=cargoOff(t); const row=Math.floor(k/2),col=k%2; return {x:t.bay.x+(col?0.44:-0.44), z:site.zDock+1.19-row*1.1-1.18, face:0};};
 function findJob(site,f){
   const want=site.kind==='store'?'store_docked':'docked';
   const cands=site.trucks.filter(t=>t.state===want&&t.doorsT>0.99&&!(t.coldCheck>0)&&(!t.assigned||t.assigned.f===f)&&t.done+t.pending<t.total)
@@ -743,7 +782,7 @@ function forkStep(site,f,dt){
     if(a.t==='rot'){ const d=angDiff(f.heading,a.h), st=Math.sign(d)*Math.min(Math.abs(d),1.8*dt*WX.fork*(f.paceMul||1)); f.heading+=st; f.v=0; f.curv=Math.sign(d)*1.6; f.rotating=true;   /* v48: forklift dalam berputar di tempat di lorong */
       if(Math.abs(d)<0.02){ f.heading=a.h; f.curv=0; f.rotating=false; f.q.shift(); continue; } break; }
     if(a.t==='path'){ if(!a.started){ a.started=true; setPath(f,a.P,a.rev,a.v,0.9); }
-      let la=lookAhead(f,f.role==='reach'?site.forks.concat(site.rk.pick):site.xd&&!f.role?site.forks.concat(site.xd.sup||(site.xd.sup=site.people.filter(q=>q.plan==='supervisor'))):site.forks);
+      let la=lookAhead(f,f.role==='reach'?site.forks.concat(site.rk.pick,site.so?(site.so.crew||(hidden(site.so,'crew',site.people.filter(q=>q.plan==='sortsack'||q.plan==='sortind')),site.so.crew)):[]):site.xd&&!f.role?site.forks.concat(site.xd.sup||(site.xd.sup=site.people.filter(q=>q.plan==='supervisor'))):site.forks);
       if(f.role==='jack'&&!f.rev) la=Math.min(la,xdGap(site,f));
       if(moveStep(f,dt,la)){ f.q.shift(); f.blockT=0; continue; }
       /* pemecah deadlock: tertahan forklift lain yang sedang menunggu giliran koridor → lepas koridor lebih awal */
@@ -1573,7 +1612,7 @@ function seedDocks(site){
   const n=Math.max(1,site.bays.length-1);
   for(let i=0;i<n;i++){ const t=site.trucks[i], bay=site.bays[i]; let m=planMode(site); if(!m) break;
     if(site.profile==='crossdock') m={mode:bay.i<xdHalf(site)?'unload':'load',total:3+Math.floor(RAND()*3)};
-    t.mode=m.mode; t.total=m.total; t.bay=bay; bay.truck=t; t.pending=0; t.assigned=null;
+    t.mode=m.mode; t.total=Math.min(m.total,truckCap(t)); t.bay=bay; bay.truck=t; t.pending=0; t.assigned=null;
     const sh=newShipment(site,t,t.mode); sh.total=t.total; sh.status=t.mode==='load'?'loading':'unloading'; t.shipmentId=sh.id;
     t.done=Math.floor(RAND()*Math.max(1,t.total-1));
     if(t.mode==='unload') fillCargo(site,t,t.total-t.done); else { clearCargo(t); for(let k=0;k<t.done;k++){ const p=newPallet(site,RAND,'box',2,{type:'truck',id:t.id,index:k}); t.cargo[k]=p.id; } }
@@ -1663,7 +1702,7 @@ const SITES_SIM=()=>Store.all('sites');
 /* ---------- pengarahan manual: pengguna memilih tujuan truk ---------- */
 const DEST_BEFORE=['docked','pull','close'];
 function destOptions(t){ const site=t.site; if(!site) return null;
-  const before=DEST_BEFORE.includes(t.state)&&t.mode==='load', enroute=t.state==='to_store', incoming=['inbound','toll_in'].includes(t.state);
+  const before=DEST_BEFORE.includes(t.state)&&t.mode==='load', enroute=t.state==='to_store', incoming=['factory','inbound','toll_in'].includes(t.state);
   const bayable=!!t.bay&&(incoming||t.state==='approach'||t.state==='gate');
   if(!before&&!enroute&&!incoming&&!bayable) return null;
   const list=before||enroute?stores().map(st=>{ const by=st.bays[0].truckId; return {id:st.id,name:st.name,type:st.type,cur:t.dest===st.id||t.pendingDest===st.id,busy:!!(by&&by!==t.id),by:by?'Dipakai '+by:''}; }):[];
@@ -1875,7 +1914,7 @@ function makeSafetyChecker(){
     for(let i=0;i<q.length;i++) for(let j=0;j<q.length;j++){ if(i===j) continue; const a=q[i], b=q[j]; if(Math.abs(angDiff(a.heading,b.heading))>0.35) continue;
       const ax=a.pos.x+a.site.ox, az=a.pos.z+a.site.oz, bx=b.pos.x+b.site.ox, bz=b.pos.z+b.site.oz, f=(bx-ax)*Math.sin(a.heading)+(bz-az)*Math.cos(a.heading);
       if(f<=0||f>12) continue; const lat=Math.abs((bx-ax)*Math.cos(a.heading)-(bz-az)*Math.sin(a.heading)); if(lat>1.2) continue;
-      const gap=f-3.42-3.24; if(gap<M.minGap) M.minGap=gap; if(gap<1.5) bad('gap',`${a.id} → ${b.id} ${gap.toFixed(2)} m`); }
+      const gap=f-(3.42+truckDz(a))-3.24; if(gap<M.minGap) M.minGap=gap; if(gap<1.5) bad('gap',`${a.id} → ${b.id} ${gap.toFixed(2)} m`); }
   }
   return {
     tick(dt){ M.simSec+=dt; acc+=dt; if(acc>=0.25){ check(acc); acc=0; } },

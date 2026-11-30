@@ -16,7 +16,7 @@ const code = core + '\n' + src('b_layout.js') + '\n' + src('c_sim.js') + `
 ;(function(){
   const dups = []; const add0 = Store.add.bind(Store);
   Store.add = (t, r) => { if (Store.tables[t].has(r.id) && t === 'shipments') dups.push(r.id); return add0(t, r); };
-  SITE_CONFIG.forEach((C,i)=>createSite(C,i)); STORE_CONFIG.forEach((C,i)=>createStore(C,i));
+  SITE_CONFIG.forEach((C,i)=>createSite(C,i)); STORE_CONFIG.forEach((C,i)=>createStore(C,i)); createFactory();
   const SITES=()=>Store.all('sites');
   SITES().forEach(populateSite); SITES().forEach(seedDocks); initTraffic(); initCityWalkers();
   /* pemanasan sama persis dengan startup aplikasi (e_ui.js), supaya yang diuji kondisi yang dilihat pengguna */
@@ -33,6 +33,7 @@ const code = core + '\n' + src('b_layout.js') + '\n' + src('c_sim.js') + `
     kpi: Object.fromEntries(SITES().map(s => [s.id, kpiSummary(s)])),
     dock: Object.fromEntries(SITES().map(s => { const d = dockSummary(s); return [s.id, d && { occ: d.occupancyPct, tunggu: d.medianWaitMin, p90: d.p90WaitMin, n: d.waitSamples, bay: d.bays.map(b => b.occupancyPct) }]; })),
     stok: Object.fromEntries(SITES().map(s => [s.id, { palet: siteStock(s), unit: Object.fromEntries(s.inv.map(i => [i.name, i.qty])) }])),
+    pabrik: (() => { const F = Store.get("factories", "PBK-01"); return F && { truk: F.shipped, palet: F.pallets, kelas: F.byClass, dock: F.docks.map(d => d.truckId) }; })(),
     failed: R.rows.filter(r => !r.ok).map(r => ({ cek: r.label, jumlah: r.count, contoh: r.examples })),
     passed: R.rows.filter(r => r.ok).map(r => r.label) };
 })();`;

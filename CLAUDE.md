@@ -2,9 +2,20 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 50.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 51.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v51 (30 Nov 2026), variasi armada + pabrik pemasok + jadwal kedatangan (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
+- Kelas truk (b_layout, sebelum `truckRecord`): `TRUCK_CLASS` {tronton,cdd,cde,reefer,cddr} dengan `cap` (6/4/2/6/4), `dz` (geser kabin & ujung depan: 0, −1,1, −2,2), `wing`, `reefer`, `rear[]` (z as belakang), `tire`. `FLEET_MIX` per profil, `truckClassFor(site,id)` dari `strHash(id+'#armada')` (bukan RAND). Helper `tClass(t)`, `truckCap(t)`, `truckDz(t)`, `cargoOff(t)=6-cap` (indeks palet di bak digeser ke belakang), `truckCirc(t)`/`truckCircDrv(t)` (lingkaran per kelas, menggantikan `TRUCK_CIRC_DRV`). Pintu belakang selalu di z lokal −3,2, jadi geometri dock tidak berubah.
+- c_sim: `cabL(t,x,z)=tLocal(t,x,z+truckDz(t))` untuk semua titik pintu kabin, tangga, `BK_SPOT`. `trailerSpot` memakai `cargoOff`. `dispatch`/`seedDocks` membatasi `t.total` ke `truckCap`. Pemeriksa `gap` memakai `3.42+truckDz(a)`. Toko hanya untuk truk `truckCap<=4` atau reefer; pabrik hanya untuk `truckCap>=4`.
+- View: `truckBodyGeo(car,cls)` (d_part1, cache per kelas), `makeTruck(car,{cls})` (as, roda kemudi, unit reefer, blob), `TL_DZ`/`truckLamps(dz)` (d_part2), sorot lampu malam `3.4+truckDz`. `palletTarget` truk memakai `cargoPos(index+cargoOff)`.
+- Pabrik pemasok (koordinat DUNIA, bukan lokal site): `FACTORY_CONFIG` (b_layout; gedung x 668..706, z −134..−110, `dockX` 661,6, `exitX` 651, dock z −130,5/−125,5/−120,5/−115,5), `createFactory()` dipanggil setelah `createStore` di e_ui dan harness. Tabel Store `factories` (`kind:'factory'`), `SCHEMA.factories`. c_sim: `factoryOf`, `factoryStart` (di akhir `dispatch` untuk truk bongkar, 60% bila ada dock kosong; truk diletakkan di dock menghadap barat, `t.path=null` supaya `stuck` tidak naik, pintu terbuka), state `factory` → `factoryStep` (tunggu 14–24 dtk, tutup pintu, mutex `F.leaving`) → `inbound` dengan `t.fromFac` dan `factoryExitPath` (barat ke `exitX`, utara lewat celah guardrail, barat di `HWY.zW`). Dock dilepas setelah `t.s>14`, mutex setelah x dunia < 640, sisanya di `goAway`/`factoryRelease`. `gateLoad`, `bayChangeOk`, dan `destOptions` (incoming) mengenali state `factory`.
+- Jadwal kedatangan: `enRoute(site)` = truk belum `gated` di state factory/inbound/toll_in/approach/gate. Kasus `away` tidak mengirim truk baru bila ≥ `min(2, siteGate(site).cap)` (menutup `roadQueue` seed `15 3 siang` & `13 7 sore` versi awal v51).
+- `zrYield(site,t)` (c_sim, sebelum `resBlock`): truk depart/transfer/to_store yang masih di ruas lurus turun dari halaman (pusat < `Zr-RT-0,6`) berhenti bila ada truk melaju ke timur di jalan depan (|z−Zr|<1,6) di antara `bay.x+RT-32` dan titik masuknya (menutup tabrakan seed `20 31 siang` versi awal v51).
+- Perbaikan yang terungkap urutan acak baru: `spanFree` memakai jarak ikut 8 m (bukan 4,4) bila pemilik span belum di koridor atau masih `rev` (seed `30 12 malam`); look-ahead RT ikut `site.so.crew` (operator induksi & petugas karung, hidden); `truckStill` juga benar untuk truk `docked` tanpa jalur, sehingga sopir yang sabar boleh lewat 0,25 m di depan bemper truk docked (seed `20 42 cycle`).
+- View pabrik (d_part2 akhir): `factorySign`, `buildFactoryView()` (dipanggil setelah `buildStoreView` di startup), `syncFactory(dt)` (di `syncView`, pintu gulung & lampu dock). d_part1: celah guardrail selatan tol `exitX±5,6`, `outskirtsBlocked` area pabrik. `worldPos` untuk `factory`.
+- UI: panel `factory` di `renderDetail`, `truckStatus` 'Dimuat di pabrik'/'Keluar pabrik', `truckEta`, rute dari dock pabrik (`updateRoute`), pencarian, shot sinematik `pabrik`/`pabrik-out`, `runLangTest` & `?ujixss` ikut pabrik. Panel truk baris Armada, kolom tabel Armada. ±45 entri i18n di blok "v51".
 
 **Perubahan v50 (29 Nov 2026), mesin gudang + giliran gerbang (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - Tabel Store baru `machines` (`kind:'machine'`, SCHEMA `machines` → `machineSummary` di c_sim). `machineRecord(s,type,key,code,name,o)` di b_layout, daftar per gudang di `s.machines` (hidden).
@@ -286,7 +297,7 @@ Klaim desainnya: simulator bisa diganti adapter WMS/GPS tanpa menyentuh View dan
 ## 4. Lapis Data: `Store` (a_core.js:65-82)
 
 Tabel berupa `Map` dengan kunci `id`:
-`stores, sites, docks, slots, racks, pods, pallets, trucks, forklifts, people, shipments, cars, signals`
+`stores, sites, docks, slots, racks, pods, machines, pallets, trucks, forklifts, people, shipments, cars, signals, factories`
 
 API: `add(table,rec)`, `get(table,id)`, `all(table)`, `where(table,fn)`, `remove(table,id)`, `find(id)` (cari di semua tabel, urutan tabel di atas), `tableOf(rec)` (pakai `rec.kind`), `nextId(prefix)` (counter global mulai 1001), `emit(event)` + `on(fn)` untuk log kejadian (maks 60, `unread` bertambah tiap emit).
 

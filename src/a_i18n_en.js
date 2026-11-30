@@ -8,6 +8,7 @@ Object.assign(I18N_NAMES,{
   /* jenis & nama fasilitas */
   'Hub':'Hub','Cross-dock':'Cross-dock','Pusat distribusi':'Distribution center','Gudang dingin':'Cold storage','Hub robotik':'Robotics hub','Supermarket':'Supermarket','Mal':'Mall',
   'Gudang Dingin Cileungsi':'Cileungsi Cold Store','Hub Robotik Depok':'Depok Robotics Hub',
+  'Pabrik pemasok':'Supplier plant','Pabrik Pemasok Jagorawi':'Jagorawi Supplier Plant',
   /* barang */
   'Kardus Lipat (M)':'Folding Carton (M)','Kardus Lipat (L)':'Folding Carton (L)','Kontainer Plastik':'Plastic Container','Helm Proyek':'Safety Helmet','Lakban Cokelat':'Brown Packing Tape',
   'Air Mineral 24-pak':'Mineral Water 24-pack','Palet Kayu':'Wooden Pallet','Stretch Film':'Stretch Film','Panel LED 60×60':'LED Panel 60×60','Kursi Kantor':'Office Chair',
@@ -244,6 +245,15 @@ Object.assign(I18N_EN,{
   'Mesin wrapping · {0}':'Wrapping machine · {0}','Mesin · {0}':'Machine · {0}','memutar':'turning','paket/jam':'parcels/h','{0} paket/jam':'{0} parcels/h',
   '10 menit terakhir':'last 10 minutes','{0} diinduksi ulang':'{0} re-inducted','sejak aplikasi dibuka':'since the app was opened',
   'Mesin gudang: paket sorter hilang/bertumpuk, karung melebihi kapasitas, atau wrapper macet':'Warehouse machines: sorter parcel lost/stacked, sack over capacity, or wrapper stuck',
+  /* v51: armada & pabrik pemasok */
+  'Armada':'Fleet','maks {0} palet':'max {0} pallets','Tronton wingbox':'Tri-axle wingbox','CDD box':'CDD box truck','CDE box':'CDE box truck','Tronton reefer':'Tri-axle reefer','CDD reefer':'CDD reefer',
+  'Tronton':'Tri-axle','CDD':'CDD','CDE':'CDE','Reefer':'Reefer','Tronton {0}':'Tri-axle {0}','CDD {0}':'CDD {0}','CDE {0}':'CDE {0}','Reefer {0}':'Reefer {0}','CDD reefer {0}':'CDD reefer {0}',
+  'Menunggu truk berikutnya':'Waiting for the next truck','Truk berangkat hari ini':'Trucks dispatched today','Palet dikirim':'Pallets shipped','Dock muat':'Loading docks','{0} pintu':'{0} doors',
+  'Keluar ke':'Exits to','Lajur barat Tol Jagorawi':'Jagorawi Toll Road westbound lane','lalu Gerbang Tol Jagorawi':'then the Jagorawi toll gate','Catatan':'Note','Data simulasi':'Simulated data','demo':'demo',
+  'asal truk bongkar':'origin of inbound trucks','Truk dimuat di {0}':'Trucks loading at {0}','{0} dari {1} dock terisi':'{0} of {1} docks in use','tujuan {0}':'bound for {0}','{0}/{1} dock terisi':'{0}/{1} docks in use',
+  'Dimuat di pabrik':'Loading at plant','Dimuat di {0}':'Loading at {0}','{0} berangkat dari {1}':'{0} left {1}','{0} palet ke {1}':'{0} pallets to {1}','Keluar pabrik':'Leaving plant',
+  '{0} keluar ke tol':'{0} heading onto the toll road','Sedang dimuat':'Being loaded','Tutup pintu':'Closing doors','Menuju tol':'Heading to the toll road','{0} keluar dari {1}':'{0} leaving {1}','ke {0}':'to {0}',
+  'Bay {0} dialihkan ke {1} yang sudah menunggu di area tunggu':'Bay {0} reassigned to {1}, already waiting in the holding area','Dari {0}':'From {0}','sedang dimuat':'loading now','lalu masuk Tol Jagorawi':'then onto the Jagorawi Toll Road','via Tol Jagorawi':'via the Jagorawi Toll Road',
   'luar kota via Tol Jagorawi':'out of town via Jagorawi Toll Road','Memuat ulang peta dengan gaya {0}…':'Reloading the map in {0} style…','realistis':'realistic','klasik':'classic',
 });
 i18nStart();

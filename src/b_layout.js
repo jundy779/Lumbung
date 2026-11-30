@@ -23,10 +23,32 @@ function newShipment(site,truck,mode){
 const TRUCK_CIRC=[{z:2.25,r:1.06},{z:0.05,r:1.06},{z:-2.15,r:1.06}];
 const FORK_CIRC=[{z:0.72,r:0.6},{z:-0.42,r:0.6},{z:1.42,r:0.42}];
 const PERSON_CIRC=[{z:0,r:0.34}];
+/* ---------- v51: variasi armada ----------
+   Kelas truk tetap per truk (dari hash ID, bukan RAND, supaya urutan acak tata letak tidak bergeser). Semua kelas punya pintu belakang di z −3,2
+   (lokal truk), jadi titik dock, jalur mundur, dan lingkaran belakang sama. Truk pendek memendekkan bak dari depan: kabin bergeser `dz`.
+   Kapasitas palet `cap`; slot muatan memakai baris belakang trailer (indeks fisik = k + 6 − cap, lihat trailerSpot & cargoPos). */
+const TRUCK_CLASS={
+  tronton:{key:'tronton',label:'Tronton wingbox',short:'Tronton',cap:6,dz:0,wing:true,rear:[-1.5,-2.42]},
+  cdd:{key:'cdd',label:'CDD box',short:'CDD',cap:4,dz:-1.1,rear:[-1.95]},
+  cde:{key:'cde',label:'CDE box',short:'CDE',cap:2,dz:-2.2,rear:[-1.95],tire:0.36},
+  reefer:{key:'reefer',label:'Tronton reefer',short:'Reefer',cap:6,dz:0,reefer:true,rear:[-1.5,-2.42]},
+  cddr:{key:'cddr',label:'CDD reefer',short:'CDD reefer',cap:4,dz:-1.1,reefer:true,rear:[-1.95]}};
+const FLEET_MIX={general:[['tronton',.45],['cdd',.4],['cde',.15]],crossdock:[['tronton',.7],['cdd',.3]],dc:[['tronton',.3],['cdd',.45],['cde',.25]],
+  cold:[['reefer',.65],['cddr',.35]],robotic:[['tronton',.4],['cdd',.45],['cde',.15]]};
+function truckClassFor(site,id){ const mix=FLEET_MIX[site.profile]||FLEET_MIX.general; let r=(strHash(id+'#armada')%1000)/1000;
+  for(const [k,w] of mix){ r-=w; if(r<0) return k; } return mix[0][0]; }
+const tClass=t=>TRUCK_CLASS[t.cls]||TRUCK_CLASS.tronton, truckCap=t=>tClass(t).cap, truckDz=t=>tClass(t).dz, cargoOff=t=>6-tClass(t).cap;
+/* lingkaran badan per kelas: belakang tetap, depan mengikuti kabin (r 1,06, jarak antar pusat ≤ 1,95 supaya tidak ada celah) */
+const TRUCK_CIRCS={}, TRUCK_CIRCS_DRV={};
+function truckCirc(t){ const dz=truckDz(t); if(!TRUCK_CIRCS[dz]){ const front=2.25+dz, n=Math.max(1,Math.ceil((front+2.15)/1.95)), c=[];
+    for(let i=0;i<=n;i++) c.push({z:+(front-(front+2.15)*i/n).toFixed(3),r:1.06});
+    TRUCK_CIRCS[dz]=c; TRUCK_CIRCS_DRV[dz]=[...c,{z:-4.3,r:0.6}]; } return TRUCK_CIRCS[dz]; }
+const truckCircDrv=t=>{ truckCirc(t); return TRUCK_CIRCS_DRV[truckDz(t)]; };
 function truckRecord(site,id,car,R){
   const t={kind:'truck',id,siteId:site.id,carrier:car,driver:pick(DRIVERS,R),plate:plate(R),state:'away',mode:'load',dockId:null,shipmentId:null,
     done:0,total:0,cargo:new Array(6).fill(null),pos:P2(-500,-500),heading:Math.PI/2,v:0,doorsT:0,presence:1,
-    acc:2.4,dec:3.4,vmax:7,path:null,s:0,circ:TRUCK_CIRC,solid:false,wait:0,pending:0,res:null,wantDoors:0,curv:0,stuck:0};
+    acc:2.4,dec:3.4,vmax:7,path:null,s:0,circ:TRUCK_CIRC,solid:false,wait:0,pending:0,res:null,wantDoors:0,curv:0,stuck:0,cls:truckClassFor(site,id)};
+  t.circ=truckCirc(t);
   relate(t,'site','sites','siteId'); hidden(t,'dest',null); relate(t,'bay','docks','dockId'); relate(t,'shipment','shipments','shipmentId'); hidden(t,'assigned',null);
   Object.defineProperty(t,'ship',{enumerable:false,get(){return this.shipment?this.shipment.id:'—';}});
   Object.defineProperty(t,'place',{enumerable:false,get(){const s=this.shipment; return s?(this.mode==='load'?s.destination:s.origin):'—';}});
@@ -241,6 +263,17 @@ function personRecord(site,R,role,o){
   return Store.add('people',p);
 }
 
+/* ---------- v51: pabrik pemasok di ujung timur jalan tol (koordinat dunia) ----------
+   Sebagian truk bongkar tidak muncul dari ujung tol, tetapi dimuat dulu di dock pabrik ini lalu keluar lewat
+   celah guardrail ke lajur barat tol. Lajur itu di timur titik muncul truk (x 620), jadi truk pabrik tidak
+   berpapasan dengan arus lain saat bergabung; satu truk keluar pada satu waktu (`leaving`). */
+const FACTORY_CONFIG={id:'PBK-01',name:'Pabrik Pemasok Jagorawi',type:'Pabrik pemasok',address:'Jl. Raya Jagorawi Km 44, Citeureup',
+  x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5]};
+/* dock di sisi barat gedung (menghadap kamera bawaan); truk mundur ke dock menghadap barat, keluar maju ke barat lalu ke utara */
+function createFactory(){ const C=FACTORY_CONFIG;
+  const F={kind:'factory',id:C.id,name:C.name,type:C.type,address:C.address,x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,H:C.H,exitX:C.exitX,
+    docks:C.dz.map((z,i)=>({code:'P'+(i+1),x:C.dockX,z,truckId:null})),leaving:null,shipped:0,pallets:0,byClass:{}};
+  return Store.add('factories',F); }
 /* ---------- toko / mal tujuan pengiriman (data) ---------- */
 const STORE_CONFIG=[
   {id:'TK-01',name:'Segar Mart',type:'Supermarket',address:'Jl. Raya Bogor Km 32',gx:2,gz:0,W:14,D:10,H:5.2,color:'#16A34A'},

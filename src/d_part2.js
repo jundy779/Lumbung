@@ -299,7 +299,7 @@ function buildSiteView(s){
 /* ---------- binding: record → objek 3D ---------- */
 function bindEntities(){
   peoplePools(Store.tables.people.size+Store.tables.trucks.size+36+ST_RIGS()); /* +5 mekanik (v37) +25 motor staf & ojol (v41) + cadangan + warga stasiun (v47) */
-  for(const t of Store.all('trucks')){ const m=makeTruck(t.carrier,{reefer:!!(t.site&&t.site.profile==='cold')}); View.sites.get(t.siteId).g.add(m.g); m.g.visible=false; tagRef(m.g,'trucks',t.id);
+  for(const t of Store.all('trucks')){ const m=makeTruck(t.carrier,{cls:t.cls}); View.sites.get(t.siteId).g.add(m.g); m.g.visible=false; tagRef(m.g,'trucks',t.id);
     const seed=strHash(t.id)%997/97, look={vest:new THREE.Color(t.carrier.cs).getHex(),hat:0x1F2A44,clip:false,civ:true,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(t.id)%3],pants:0x2E3550,seed};
     const rig=makePerson(look); View.sites.get(t.siteId).g.add(rig.g);
     View.trucks.set(t.id,{...m,spin:0,steerA:0,o:-1,drv:{rig,phase:seed,ww:0,poseT:0,lx:0,lz:0,lh:0,look}}); }
@@ -323,7 +323,7 @@ function palletTarget(p){
   if(L.type==='hold') return {parent:View.sites.get(p.siteId).g,x:p.holdPos.x,y:GY,z:p.holdPos.z,s:1,key:'hold:'+p.id};
   if(L.type==='rack'){ const r=Store.get('racks',L.id); return {parent:View.sites.get(r.siteId).g,x:r.x,y:PH+r.y+(r.level?0.06:0),z:r.z,s:0.74,key:'rack:'+L.id}; }
   if(L.type==='fork'){ const v=View.forks.get(L.id); return {parent:v.car,x:0,y:0,z:1.18,s:0.74,key:'fork:'+L.id}; }
-  if(L.type==='truck'){ const v=View.trucks.get(L.id), c=cargoPos(L.index); return {parent:v.g,x:c.x,y:c.y,z:c.z,s:0.74,key:'truck:'+L.id+':'+L.index}; }
+  if(L.type==='truck'){ const v=View.trucks.get(L.id), tr=Store.get('trucks',L.id), c=cargoPos(L.index+(tr?cargoOff(tr):0)); return {parent:v.g,x:c.x,y:c.y,z:c.z,s:0.74,key:'truck:'+L.id+':'+L.index}; }
   return null;
 }
 /* ---------- v42: animasi manusia yang mengalir ----------
@@ -475,7 +475,7 @@ function syncView(dt,now){
   }
   for(const [id,v] of View.pallets){ if(!seen.has(id)){ freePallet(v.mesh); v.mesh.parent&&v.mesh.parent.remove(v.mesh); View.pallets.delete(id); } }
   if(View.reselect){ View.reselect=false; applySelVis(sel); }
-  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
+  syncShells(dt); syncGtp(); syncWraps(dt); syncSorters(dt); syncFactory(dt); syncRail(dt); syncStation(dt); syncBreakdowns(dt,now); syncPedSignals(now); syncStaffMotos(dt); syncBirds(dt);
   flushPools();
 }
 /* ---------- posisi dunia & picking ---------- */
@@ -485,6 +485,7 @@ function worldPos(rec){
   if(rec.kind==='pallet'){ const v=View.pallets.get(rec.id); if(v){ v.mesh.getWorldPosition(_wp); return new THREE.Vector3(_wp.x,0,_wp.z); } }
   if(rec.kind==='site') return siteHome(rec.idx);
   if(rec.kind==='store') return new THREE.Vector3(rec.ox,0,rec.oz+rec.fz+3);
+  if(rec.kind==='factory') return new THREE.Vector3(rec.x0-4,0,(rec.z0+rec.z1)/2+4);
   if(rec.kind==='rack'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+2.2); }
   if(rec.kind==='pod'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+1.2); }
   if(rec.kind==='machine'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+(rec.type==='sorter'?0.6:1.2)); }
@@ -661,9 +662,9 @@ function updateVehicleLights(L){
     if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
     if(!ls||!ls.truck) return;
     /* sein / hazard (oranye berkedip) dan lampu mundur (putih) */
-    if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,3.45,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
+    if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,fz+0.05,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
     if(ls.rev){ at(0.6,-3.3,0.82,0.95,0.97,1); at(-0.6,-3.3,0.82,0.95,0.97,1); } };
-  for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4,0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
+  for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4+truckDz(t),0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
   if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c)); }
   for(const f of Store.tables.forklifts.values()){ const s=Store.get('sites',f.siteId)||Store.get('stores',f.siteId); if(!s) continue; const x=f.pos.x+s.ox, z=f.pos.z+s.oz, h=f.heading, sn=Math.sin(h), cs=Math.cos(h);
     put(x+0.3*cs+0.6*sn,0.75,z-0.3*sn+0.6*cs,1,0.95,0.8); put(x-0.3*cs+0.6*sn,0.75,z+0.3*sn+0.6*cs,1,0.95,0.8); }
@@ -705,13 +706,13 @@ function syncBreakdowns(dt,now){ if(!View.mech) return;
   for(const s of Store.all('sites')){ const M=View.mech.get(s.id), t=s.trucks.find(x=>x.broken&&x.state==='docked'), B=t&&t.broken;
     /* segitiga pengaman di depan-kiri kabin */
     let tri=BKFX.tri.get(s.id); if(t&&!tri){ tri=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.5,3),new THREE.MeshStandardMaterial({color:0xE5484D,emissive:C(0x4A0A0A)})); View.sites.get(s.id).g.add(tri); BKFX.tri.set(s.id,tri); }
-    if(tri){ tri.visible=!!t; if(t){ const p=tLocal(t,1.55,4.5); tri.position.set(p.x,0.3,p.z); tri.rotation.y=t.heading; } }
+    if(tri){ tri.visible=!!t; if(t){ const p=tLocal(t,1.55,4.5+truckDz(t)); tri.position.set(p.x,0.3,p.z); tri.rotation.y=t.heading; } }
     /* asap tipis dari gril sampai mekanik mulai bekerja */
-    if(t&&!(B.mech&&B.t-B.mechAt>30)) for(let k=0;k<6&&ns<60;k++){ const life=((tk*0.35)+k/6)%1, g=tLocal(t,0.2*Math.sin(k*2.1),3.55+life*0.6);
+    if(t&&!(B.mech&&B.t-B.mechAt>30)) for(let k=0;k<6&&ns<60;k++){ const life=((tk*0.35)+k/6)%1, g=tLocal(t,0.2*Math.sin(k*2.1),3.55+truckDz(t)+life*0.6);
       BKFX.smoke.set(ns++,g.x+s.ox+Math.sin(tk+k)*0.25*life,1.25+life*2.6,g.z+s.oz,0.5+life*1.6); }
     /* mekanik: berjalan dari ujung barat trotoar halaman ke depan kabin, memeriksa mesin, lalu pulang */
     const want=!!(t&&B.mech);
-    if(want&&(!M.on||M.truck!==t)){ const st={x:s.walkX,z:s.walkZ}, f=tLocal(t,0.35,4.25); Object.assign(M,{on:true,truck:t,x:st.x,z:st.z,lx:st.x,lz:st.z,route:[{x:f.x,z:s.walkZ},f],pose:null,leaving:false}); }
+    if(want&&(!M.on||M.truck!==t)){ const st={x:s.walkX,z:s.walkZ}, f=tLocal(t,0.35,4.25+truckDz(t)); Object.assign(M,{on:true,truck:t,x:st.x,z:st.z,lx:st.x,lz:st.z,route:[{x:f.x,z:s.walkZ},f],pose:null,leaving:false}); }
     if(!want&&M.on&&!M.leaving){ M.leaving=true; M.pose=null; M.route=[{x:M.x,z:s.walkZ},{x:s.walkX,z:s.walkZ}]; }
     if(!M.on) continue;
     if(M.route&&M.route.length){ const g=M.route[0], dx=g.x-M.x, dz=g.z-M.z, d=Math.hypot(dx,dz), sp=1.5*dt;
@@ -883,6 +884,8 @@ const LAMP_COL={brake:'#FF2B2B',rev:'#FFFFFF',turn:'#FFA412'};
 const TRUCK_LAMPS=[[0.8,0.83,-3.27,0.3,0.2,0.04,'brake'],[-0.8,0.83,-3.27,0.3,0.2,0.04,'brake'],[0.56,0.83,-3.27,0.18,0.2,0.04,'rev'],[-0.56,0.83,-3.27,0.18,0.2,0.04,'rev'],
   [0.97,0.83,-3.27,0.06,0.2,0.04,'turnL'],[-0.97,0.83,-3.27,0.06,0.2,0.04,'turnR'],[0.92,1.0,3.44,0.2,0.2,0.04,'turnL'],[-0.92,1.0,3.44,0.2,0.2,0.04,'turnR'],
   [1.02,1.25,2.2,0.04,0.12,0.3,'turnL'],[-1.02,1.25,2.2,0.04,0.12,0.3,'turnR']];
+/* v51: lensa depan (z > 1) ikut bergeser bersama kabin truk pendek */
+const TL_DZ={}, truckLamps=dz=>TL_DZ[dz]||(TL_DZ[dz]=TRUCK_LAMPS.map(sp=>sp[2]>1?[sp[0],sp[1],sp[2]+dz,...sp.slice(3)]:sp));
 const CAR_LAMPS=[[0.6,0.72,-1.975,0.34,0.14,0.04,'brake'],[-0.6,0.72,-1.975,0.34,0.14,0.04,'brake']];
 let LAMPS=null, HALO=null;
 /* status putar ulang (v35, diisi e_ui.js): saat aktif, arah sein diambil dari rekaman, bukan dari jalur hidup */
@@ -916,7 +919,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
     L.hazard=(t.stuck||0)>25||!!(t.broken&&t.state==='docked');
     L.blinkOn=((tsec+L.ph)%0.75)<0.42;
     const s=t.site, x=t.pos.x+s.ox, z=t.pos.z+s.oz;
-    for(const sp of TRUCK_LAMPS){ const k=sp[6];
+    for(const sp of truckLamps(truckDz(t))){ const k=sp[6];
       const on=k==='brake'?L.brake:k==='rev'?L.rev:L.blinkOn&&(L.hazard||(k==='turnL'?L.turn===1:L.turn===-1));
       halo=k==='brake'?0.75:k==='rev'?0.7:sp[5]>0.1?0:0.95; if(on) put(x,z,t.heading,GY,sp,k==='brake'?LAMP_COL.brake:k==='rev'?LAMP_COL.rev:LAMP_COL.turn); } }
   for(const c of Store.tables.cars.values()){
@@ -1620,3 +1623,69 @@ function initClouds(){
 function updateClouds(dt,E){ if(!CLOUDS) return; const c=Store.weather.condition, want=(c==='clear'?0.3:c==='cloudy'?0.45:0)*(1-clamp(E.n*1.6,0,1))*(reduceMotion?0.6:1);
   CLOUDS.o+=(want-CLOUDS.o)*Math.min(1,dt*0.8); CLOUD_U.cloudAmt.value=CLOUDS.o; const wind=(Store.weather.windKmh||8)/8;
   CLOUD_U.cloudOff.value.x+=dt*0.0011*wind; CLOUD_U.cloudOff.value.y+=dt*0.0005*wind; }
+/* ---------- v51: pabrik pemasok (tampilan) ----------
+   Gedung pabrik, dock muat 4 pintu menghadap utara, halaman beton, jalan keluar ke celah guardrail tol,
+   silo, cerobong, tumpukan palet produk. Pintu gulung dock terbuka saat ada truk dimuat. */
+function factorySign(text,sub){ return canvasTex(1024,200,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
+  const tx=T(text).toUpperCase(); let fs=78; x.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; while(x.measureText(tx).width>w-60&&fs>30){ fs-=4; x.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; } x.fillText(tx,w/2,78); x.font='600 40px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(sub),w/2,152); }); }
+function buildFactoryView(){ const F=Store.get('factories',FACTORY_CONFIG.id); if(!F) return;
+  const g=new THREE.Group(); scene.add(g); const V={g,docks:[]}; View.factory=V;
+  const B=new Parts(), LN=new Parts();
+  const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, ACC=0x0E7C4A, PX0=dx+3.2;
+  const AZ0=-141, AZ1=z1+7, AX1=x1+7;
+  /* halaman beton + jalan keluar ke celah guardrail tol */
+  B.box(AX1-(ex-6),0.05,AZ1-AZ0,0,0xCBD1DC,(AX1+ex-6)/2,0.025,(AZ1+AZ0)/2);
+  B.box(9,0.05,AZ0-(ZHW+8.3),0,0xBFC6D3,ex,0.026,(AZ0+ZHW+8.3)/2);
+  for(const k of [-1,1]) LN.box(0.12,0.01,AZ0+1-(ZHW+8.4),0,0xFFFFFF,ex+k*4.2,0.056,(AZ0+1+ZHW+8.4)/2);
+  LN.box(8,0.01,0.4,0,0xFFFFFF,ex,0.056,AZ0+0.5);   /* garis berhenti sebelum masuk tol */
+  for(let z=AZ0+3;z<AZ1-2;z+=4) LN.box(0.12,0.01,2.0,0,0xF0B43C,ex,0.056,z);
+  for(const d of F.docks){ for(const k of [-1,1]) LN.box(7.4,0.01,0.12,0,0xF0B43C,PX0-3.7,0.056,d.z+k*1.85); LN.box(0.12,0.01,3.7,0,0xF0B43C,PX0-7.4,0.056,d.z); }
+  /* gedung: dinding, list hijau, atap gergaji */
+  B.box(W,H,D,0.12,0xE7EBF2,cx,H/2,cz);
+  B.box(W+0.3,0.8,D+0.3,0.1,ACC,cx,H-0.4,cz);
+  for(let i=0;i<5;i++){ const rz=z0+D*(i+0.5)/5; B.box(W*0.9,1.3,D/5-0.25,0.1,0xAEB7CB,cx,H+0.65,rz); B.box(W*0.9+0.1,0.12,D/5-0.7,0.03,0xD3D9E6,cx,H+1.36,rz); }
+  for(let k=0;k<7;k++) B.box(0.14,H*0.8,0.1,0.03,0xD1D7E4,x0+3+k*(W-6)/6,H*0.44,z1+0.06);
+  for(let k=0;k<6;k++) B.box(3.2,1.0,0.1,0.04,0x9DB4EE,x0+5+k*(W-10)/5,H*0.62,z1+0.07);
+  /* platform dock & pintu gulung di sisi barat */
+  B.box(x0-PX0,PH,D,0.05,0xC9D1EA,(x0+PX0)/2,PH/2,cz);
+  B.box(0.3,0.08,D,0.02,0xF0B43C,PX0+0.15,PH+0.04,cz);
+  const doorMatF=new THREE.MeshStandardMaterial({color:C(0xDDE2EC),roughness:.55,metalness:.15});
+  for(const d of F.docks){ const DW=2.6, DH=2.9;
+    for(const k of [-1,1]) B.box(0.3,DH+0.3,0.34,0.05,0x2B2F3A,x0-0.15,PH+(DH+0.3)/2,d.z+k*(DW/2+0.17));
+    B.box(0.3,0.34,DW+0.68,0.05,0x2B2F3A,x0-0.15,PH+DH+0.15,d.z);
+    B.box(0.05,DH,DW,0,0x1C2030,x0+0.02,PH+DH/2,d.z);
+    for(const k of [-1,1]) B.box(0.18,0.4,0.28,0.07,0x2B2F3A,PX0-0.05,PH-0.28,d.z+k*1.0);
+    const door=new THREE.Mesh(gR(0.06,DH,DW-0.02,0),doorMatF); door.position.set(x0-0.05,PH+DH/2,d.z); door.castShadow=true; g.add(door);
+    const lamp=RB(g,0.06,0.18,0.18,0.04,LAMP[0],x0-0.08,PH+2.5,d.z+DW/2+0.55,{cast:false});
+    const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.5),new THREE.MeshBasicMaterial({map:canvasTex(180,100,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 64px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(d.code,w/2,h/2+3); })}));
+    tag.position.set(x0-0.04,PH+DH+0.75,d.z); tag.rotation.y=-Math.PI/2; g.add(tag);
+    V.docks.push({d,door,lamp,open:0,DH}); }
+  /* papan nama di fasad selatan & barat */
+  for(const [px,pz,ry,w] of [[cx,z1+0.32,0,16],[x0-0.32,z0+5.4,-Math.PI/2,9]]){
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.195),new THREE.MeshBasicMaterial({map:factorySign(F.name,F.type+' · '+F.id)}));
+    sign.position.set(px,H+0.25,pz); sign.rotation.y=ry; g.add(sign); }
+  B.box(16.4,3.4,0.2,0.05,0x2B2F3A,cx,H+0.25,z1+0.18); B.box(0.2,2.1,9.3,0.05,0x2B2F3A,x0-0.18,H+0.25,z0+5.4);
+  /* silo & cerobong di sisi timur (di belakang gedung dari kamera bawaan) */
+  for(let i=0;i<3;i++){ const sx=x1+3.4, sz=z0+4+i*5.4; B.add(gCyl(2.2,11,18),0xD8DDE7,sx,5.5,sz); B.add(gCyl(2.3,0.5,18),0xAEB7CB,sx,11.2,sz); B.add(gCyl(0.25,1.2,8),0x9AA3BA,sx,12,sz);
+    for(const k of [-1,1]) B.box(0.14,5.6,0.14,0.02,0x8A93A8,sx-1.6,2.8,sz+k*1.6); B.box(3.4,0.2,0.6,0.03,0x9AA3BA,sx-3.0,11.0,sz); }
+  { const chx=x1-3, chz=z1-3; for(let k=0;k<6;k++) B.add(gCyl(0.9-k*0.05,2.8,14),k%2?0xE5484D:0xF4F6FB,chx,H+1.4+k*2.8-2.8,chz); }
+  /* pos jaga di jalan keluar */
+  B.box(2.2,2.6,2.2,0.15,0xF4F6FB,ex-4.4,1.3,AZ0+3.6); B.box(2.5,0.2,2.5,0.06,ACC,ex-4.4,2.7,AZ0+3.6); B.box(1.2,1.0,2.24,0.05,0x9DB4EE,ex-4.4,1.75,AZ0+3.6);
+  /* tumpukan palet produk siap kirim & krat kosong */
+  const pr=rng(strHash(F.id+'#pal'));
+  for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let l=0;l<(pr()<0.6?2:1);l++) makePallet_static(pr()<0.3?'white':'box',pr,2,x0+3+i*1.3,GY+l*1.18,z1+2.4+j*1.3,0.9,g);
+  for(let i=0;i<4;i++) makePallet_static('crate',pr,1,x0+14+i*1.4,GY,z1+2.4,0.9,g);
+  const FN=new Parts(); const fence=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/3); for(let i=0;i<=n;i++){ const u=i/n; FN.add(gCyl(0.05,1.8,6),0x8A93A8,ax+(bx-ax)*u,0.9,az+(bz-az)*u); }
+    FN.box(Math.abs(bx-ax)+0.1,1.5,Math.abs(bz-az)+0.1,0,0xB9C1D2,(ax+bx)/2,0.85,(az+bz)/2); };
+  fence(AX1,AZ0,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,AZ0+6,ex-6,AZ1); fence(ex+4.6,AZ0,AX1,AZ0);
+  const fm=FN.build(.8); fm.material.transparent=true; fm.material.opacity=0.55; g.add(fm);
+  for(const [x,z] of [[AX1+3,-128],[ex-9,-128],[ex-9,-112],[x1+2,AZ1+4]]) if(LOOK.real) realTree(B,x,z,0.9,0); else { B.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); B.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); }
+  for(const [x,z] of [[ex-3.6,-132],[ex-3.6,-118],[ex+4.5,AZ1-2],[x1-6,AZ0+1.5]]){ B.add(gCyl(0.07,6,6),0x9AA3BA,x,3,z); B.box(0.5,0.12,0.25,0.03,0x5A6178,x,6,z); View.lampPts.push([x,5.8,z]); }
+  const bm=B.build(.7); bm.castShadow=true; bm.receiveShadow=true; g.add(bm); const lm=LN.build(.6); noTheme(lm); g.add(lm);
+  const pk=pickBox(W,H+1.6,D); pk.position.set(cx,H/2,cz); g.add(pk); tagRef(pk,'factories',F.id);
+  for(const v of V.docks){ const p=pickBox(1.2,3.6,3.2); p.position.set(x0-0.6,PH+1.6,v.d.z); g.add(p); tagRef(p,'factories',F.id); }
+}
+function syncFactory(dt){ const V=View.factory; if(!V) return;
+  for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
+    v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
+    const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } } }

@@ -117,7 +117,9 @@ Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suh
 | **BGR-03** Gudang Dingin Cileungsi | Rantai dingin | Panel putih, kipas kondensor berputar, uap dingin, truk berpendingin | **Cek suhu muatan** sebelum bongkar; forklift lebih hati-hati |
 | **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik, grid rak robot | **AGV tanpa sopir** di dock; robot pengangkat rak ke stasiun petik |
 
-Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**.
+Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**, dan satu asal barang: **PBK-01 Pabrik Pemasok Jagorawi** di ujung timur tol.
+
+Armadanya juga beragam: tronton wingbox (6 palet), CDD box (4 palet), CDE box (2 palet), serta tronton dan CDD reefer untuk rantai dingin. Truk besar membawa barang dari pabrik ke gudang, truk kecil mengantar ke toko.
 
 ---
 
@@ -125,6 +127,7 @@ Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza
 
 ```mermaid
 flowchart LR
+  P[Dimuat di pabrik pemasok] --> A
   A[Tol masuk] --> B[Jalan kota]
   B --> C0[Check-in gerbang]
   C0 --> W{Bay kosong?}
@@ -362,8 +365,9 @@ Sejak v45:
 - [x] Isi gudang: rak, forklift dalam, putaway, picking pesanan, packing, atap yang bisa dibuka · v48
 - [x] Masuk ke dalam gudang, lantai sortir cross-dock, hub robotik goods-to-person · v49
 - [x] Sorter paket di DC, mesin stretch wrapping, giliran masuk gerbang · v50
-- [ ] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan
-- [ ] Rantai pasok kota: pabrik pemasok, angkot, motor, SPBU, masjid, warung
+- [x] Variasi armada (CDE, CDD, tronton wingbox, reefer) sesuai jenis muatan · v51
+- [x] Pabrik pemasok di ujung tol sebagai asal truk bongkar · v51
+- [ ] Rantai pasok kota: bongkar manual oleh kuli, angkot, motor, SPBU, masjid, warung
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

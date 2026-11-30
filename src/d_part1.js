@@ -237,48 +237,53 @@ function cloneMats(root,skip){
   return list;
 }
 const WHITE_UV=[0.03,0.97];
-function truckBodyGeo(car){ return memo('truckbody'+car.name,()=>{
-  const P=new Parts(), cab=car.cab, dk=0x2A2E3A, gl=0x1B2340, W=WHITE_UV, b=(w,h,d,r,c,x,y,z,ry=0)=>P.boxc(w,h,d,r,c,x,y,z,W,ry);
-  b(1.22,0.28,6.0,0.08,dk,0,0.62,0.0);
+/* v51: bodi truk per kelas. `dz` menggeser kabin & semua elemen depan (truk pendek = bak dipendekkan dari depan), pintu belakang tetap di z −3,2.
+   Tronton wingbox: balok engsel di tengah atap + sambungan sayap di tepi atas dinding samping. */
+function truckBodyGeo(car,cls='tronton'){ return memo('truckbody'+car.name+'|'+cls,()=>{
+  const C=TRUCK_CLASS[cls]||TRUCK_CLASS.tronton, dz=C.dz, P=new Parts(), cab=car.cab, dk=0x2A2E3A, gl=0x1B2340, W=WHITE_UV, b=(w,h,d,r,c,x,y,z,ry=0)=>P.boxc(w,h,d,r,c,x,y,z,W,ry);
+  const bf=1.7+dz, BL=bf+3.2, bc=(bf-3.2)/2, chL=6.0+dz;
+  b(1.22,0.28,chL,0.08,dk,0,0.62,dz/2);
   /* kabin cab-over kotak: kaca depan besar, gril gelap, bemper tebal */
-  b(2.0,1.72,1.56,0.2,cab,0,1.5,2.62);
-  b(1.9,0.12,1.4,0.06,cab,0,2.4,2.58);
-  b(1.86,0.8,0.06,0.1,gl,0,1.86,3.39);
-  for(const s of [-1,1]){ b(0.06,0.74,1.02,0.08,gl,s*1.0,1.86,2.78); b(0.06,0.06,1.06,0,0xF2F4FA,s*1.01,1.48,2.78);
-    b(0.34,0.2,0.06,0.04,0xF5F7FF,s*0.72,1.0,3.41); b(0.14,0.14,0.05,0.03,0xFFB21A,s*0.92,1.0,3.41);
-    b(0.08,0.4,0.16,0.04,dk,s*1.1,1.9,3.1); b(0.18,0.04,0.04,0,dk,s*1.04,1.76,3.1);
-    b(0.34,0.12,0.9,0.06,dk,s*0.85,0.96,2.72); b(0.4,0.1,1.9,0.05,dk,s*0.81,0.9,-1.96);
-    b(0.3,0.34,0.76,0.15,0xC3CADC,s*0.78,0.72,1.35); b(0.22,0.05,0.4,0.03,0x3A3F4E,s*0.99,0.58,2.4); b(0.2,0.12,0.05,0.03,0xE5484D,s*0.82,0.82,-3.24); }
-  b(0.98,0.44,0.06,0.05,0x22262F,0,1.08,3.41); for(const y of [0.94,1.04,1.14,1.24]) b(0.88,0.035,0.03,0,0x5A6178,0,y,3.45);
-  b(0.5,0.08,0.04,0.02,0xF5F7FF,0,1.42,3.42);
-  b(2.08,0.34,0.3,0.12,0xDCE1EE,0,0.68,3.42); b(1.2,0.08,0.04,0,0x9AA3BA,0,0.62,3.58); b(1.96,0.14,0.16,0.05,0x3A3F4E,0,0.7,-3.18); b(1.98,0.18,4.95,0.05,0xCBD2E5,0,0.86,-0.725);
-  /* trailer berongga: dinding putih + panel grafis di sisi luar */
-  b(0.06,2.45,4.95,0,0xF7F8FC,0.96,2.175,-0.725); b(0.06,2.45,4.95,0,0xF7F8FC,-0.96,2.175,-0.725);
-  b(0.05,2.43,4.9,0,0xD3D9E9,0.92,2.175,-0.725); b(0.05,2.43,4.9,0,0xD3D9E9,-0.92,2.175,-0.725);
-  b(1.98,0.09,4.95,0.04,0xF7F8FC,0,3.44,-0.725); b(1.98,2.45,0.07,0.03,0xF7F8FC,0,2.175,1.7);
+  b(2.0,1.72,1.56,0.2,cab,0,1.5,2.62+dz);
+  b(1.9,0.12,1.4,0.06,cab,0,2.4,2.58+dz);
+  b(1.86,0.8,0.06,0.1,gl,0,1.86,3.39+dz);
+  for(const s of [-1,1]){ b(0.06,0.74,1.02,0.08,gl,s*1.0,1.86,2.78+dz); b(0.06,0.06,1.06,0,0xF2F4FA,s*1.01,1.48,2.78+dz);
+    b(0.34,0.2,0.06,0.04,0xF5F7FF,s*0.72,1.0,3.41+dz); b(0.14,0.14,0.05,0.03,0xFFB21A,s*0.92,1.0,3.41+dz);
+    b(0.08,0.4,0.16,0.04,dk,s*1.1,1.9,3.1+dz); b(0.18,0.04,0.04,0,dk,s*1.04,1.76,3.1+dz);
+    b(0.34,0.12,0.9,0.06,dk,s*0.85,0.96,2.72+dz); if(C.rear.length>1) b(0.4,0.1,1.9,0.05,dk,s*0.81,0.9,-1.96);
+    if(bf-0.4>1.35-0.38) b(0.3,0.34,0.76,0.15,0xC3CADC,s*0.78,0.72,Math.min(1.35,bf-0.9)); b(0.22,0.05,0.4,0.03,0x3A3F4E,s*0.99,0.58,2.4+dz); b(0.2,0.12,0.05,0.03,0xE5484D,s*0.82,0.82,-3.24); }
+  b(0.98,0.44,0.06,0.05,0x22262F,0,1.08,3.41+dz); for(const y of [0.94,1.04,1.14,1.24]) b(0.88,0.035,0.03,0,0x5A6178,0,y,3.45+dz);
+  b(0.5,0.08,0.04,0.02,0xF5F7FF,0,1.42,3.42+dz);
+  b(2.08,0.34,0.3,0.12,0xDCE1EE,0,0.68,3.42+dz); b(1.2,0.08,0.04,0,0x9AA3BA,0,0.62,3.58+dz); b(1.96,0.14,0.16,0.05,0x3A3F4E,0,0.7,-3.18); b(1.98,0.18,BL+0.05,0.05,0xCBD2E5,0,0.86,bc);
+  /* bak berongga: dinding putih + panel grafis di sisi luar */
+  b(0.06,2.45,BL+0.05,0,0xF7F8FC,0.96,2.175,bc); b(0.06,2.45,BL+0.05,0,0xF7F8FC,-0.96,2.175,bc);
+  b(0.05,2.43,BL,0,0xD3D9E9,0.92,2.175,bc); b(0.05,2.43,BL,0,0xD3D9E9,-0.92,2.175,bc);
+  b(1.98,0.09,BL+0.05,0.04,0xF7F8FC,0,3.44,bc); b(1.98,2.45,0.07,0.03,0xF7F8FC,0,2.175,bf);
   for(const s of [-1,1]) b(0.09,2.55,0.1,0.03,0xB9C1D8,s*0.96,2.195,-3.17); b(1.98,0.12,0.1,0.03,0xB9C1D8,0,3.45,-3.17);
-  const pl=new THREE.PlaneGeometry(4.9,2.41);
-  P.add(pl,0xFFFFFF,0.992,2.175,-0.725,Math.PI/2); P.add(pl,0xFFFFFF,-0.992,2.175,-0.725,-Math.PI/2);
+  if(C.wing){ b(0.16,0.1,BL+0.05,0.03,0x9AA3BA,0,3.52,bc); for(const s of [-1,1]){ b(0.03,0.05,BL,0,0x9AA3BA,s*0.995,3.36,bc); b(0.04,2.2,0.04,0,0xB9C1D8,s*0.995,2.15,bf-0.06); } }
+  /* panel grafis: UV dipotong sesuai panjang bak supaya logo tidak gepeng di truk pendek */
+  const pl=new THREE.PlaneGeometry(BL-0.05,2.41), u1=Math.min(1,(BL-0.05)/4.9), uv=pl.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*u1);
+  P.add(pl,0xFFFFFF,0.992,2.175,bc,Math.PI/2); P.add(pl,0xFFFFFF,-0.992,2.175,bc,-Math.PI/2);
   return P.geometry(); }); }
 function makeTruck(car,opts={}){
-  const g=new THREE.Group();
+  const g=new THREE.Group(), C=TRUCK_CLASS[opts.cls]||TRUCK_CLASS.tronton, dz=C.dz;
   const bodyMat=gloss(new THREE.MeshStandardMaterial({map:trailerTex(car),vertexColors:true}),0.32,0.8);
-  const body=new THREE.Mesh(truckBodyGeo(car),bodyMat); body.castShadow=true; body.receiveShadow=true; g.add(body);
+  const body=new THREE.Mesh(truckBodyGeo(car,C.key),bodyMat); body.castShadow=true; body.receiveShadow=true; g.add(body);
   const doorMatT=gloss(new THREE.MeshStandardMaterial({map:trailerDoorTex}),0.36,0.7);
   const doors=[];
   for(const s of [1,-1]){ const piv=new THREE.Group(); piv.position.set(s*1.0,2.175,-3.2); g.add(piv);
     const d=new THREE.Mesh(gR(0.97,2.45,0.05,0),doorMatT); d.position.set(-s*0.485,0,-0.03); d.castShadow=true; piv.add(d); piv.userData.s=s; doors.push(piv); }
-  const cabPiv=new THREE.Group(); cabPiv.position.set(-1.045,0,3.2); g.add(cabPiv);
+  const cabPiv=new THREE.Group(); cabPiv.position.set(-1.045,0,3.2+dz); g.add(cabPiv);
   { const DP=new Parts(); DP.box(0.05,0.82,0.98,0.03,car.cab,0,1.12,-0.5); DP.box(0.055,0.62,0.86,0.04,0x1B2340,0,1.86,-0.46); DP.box(0.06,0.06,0.2,0.02,0x2A2E3A,-0.02,1.32,-0.82);
     const dm=DP.build(.4); gloss(dm.material,0.3,0.8); dm.castShadow=true; cabPiv.add(dm); }
   const wm=gloss(new THREE.MeshStandardMaterial({vertexColors:true}),0.45,0.5);
-  const front=makeAxle(0.82,0.42,0.32,wm), steer=new THREE.Group(); steer.position.set(0,0.42,2.72); steer.add(front); g.add(steer);
+  const TR=C.tire||0.42, front=makeAxle(0.82,TR,0.32,wm), steer=new THREE.Group(); steer.position.set(0,TR,2.72+dz); steer.add(front); g.add(steer);
   const axles=[front];
-  for(const z of [-1.5,-2.42]){ const a=makeAxle(0.82,0.42,0.32,wm); a.position.set(0,0.42,z); g.add(a); axles.push(a); }
-  if(opts.reefer){ const RP=new Parts(); RP.box(1.66,0.72,0.5,0.1,0xDDE3F0,0,3.0,1.95); RP.box(1.4,0.56,0.04,0.03,0x2B3247,0,3.0,2.21);
-    for(const fx of [-0.36,0.36]){ RP.add(gCyl(0.22,0.03,16),0x5A6178,fx,3.0,2.24,0,1,1,1,Math.PI/2,0); RP.add(gCyl(0.07,0.04,8),0xC7CFE6,fx,3.0,2.25,0,1,1,1,Math.PI/2,0); }
-    RP.box(1.66,0.1,0.5,0.03,0x2E5BFF,0,3.38,1.95); const rm=RP.build(.4); rm.castShadow=true; g.add(rm); }
-  blob(g,3.0,7.8,0,0,1);
+  for(const z of C.rear){ const a=makeAxle(0.82,TR,0.32,wm); a.position.set(0,TR,z); g.add(a); axles.push(a); }
+  if(C.reefer||opts.reefer){ const RP=new Parts(); RP.box(1.66,0.72,0.5,0.1,0xDDE3F0,0,3.0,1.95+dz); RP.box(1.4,0.56,0.04,0.03,0x2B3247,0,3.0,2.21+dz);
+    for(const fx of [-0.36,0.36]){ RP.add(gCyl(0.22,0.03,16),0x5A6178,fx,3.0,2.24+dz,0,1,1,1,Math.PI/2,0); RP.add(gCyl(0.07,0.04,8),0xC7CFE6,fx,3.0,2.25+dz,0,1,1,1,Math.PI/2,0); }
+    RP.box(1.66,0.1,0.5,0.03,0x2E5BFF,0,3.38,1.95+dz); const rm=RP.build(.4); rm.castShadow=true; g.add(rm); }
+  blob(g,3.0,7.8+dz,0,dz/2,1);
   const mats=cloneMats(g);
   return {g,mats,doors,steer,axles,cabPiv};
 }
@@ -610,8 +615,10 @@ function buildCityView(){
       for(const s of [-1,1]){ L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.3); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.72);
         for(let x=x0+4;x<x1-4;x+=9) L.box(4.0,0.01,0.15,0,W,x+2,0.046,ZHW+s*3.95); }
       SH.add(gR(len,0.7,0.5,0.08),0xE4E8F2,cx,0.37,ZHW); SH.add(gR(len,0.08,0.22,0.03),0xA8B1C9,cx,0.74,ZHW);
-      for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*8.9);
-      for(const s of [-1,1]){ SH.add(gR(len,0.3,0.08,0.03),0xC7CFE6,cx,0.62,ZHW+s*8.95); SH.add(gR(len,0.05,0.09,0.01),0xE8ECF6,cx,0.74,ZHW+s*8.95); }
+      /* v51: celah guardrail selatan untuk jalan keluar pabrik pemasok */
+      const GA=FACTORY_CONFIG.exitX-5.6, GB=FACTORY_CONFIG.exitX+5.6, inGap=(x,s)=>s>0&&x>GA&&x<GB;
+      for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) if(!inGap(x,s)) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*8.9);
+      for(const s of [-1,1]) for(const [a,b] of s>0?[[x0,GA],[GB,x1]]:[[x0,x1]]){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*8.95); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*8.95); }
       for(let x=x0+14;x<x1-6;x+=32){ SH.add(gCyl(0.12,7.2,8),0x9AA3BA,x,3.6,ZHW); for(const s of [-1,1]){ SH.add(gR(0.1,0.1,2.4,0),0x9AA3BA,x,7.05,ZHW+s*1.2); SH.add(gR(0.42,0.14,0.7,0.05),0x5A6178,x,6.98,ZHW+s*2.4); View.lampPts.push([x,6.8,ZHW+s*2.4]); } }
       const gx=x0+58; for(const s of [-1,1]) SH.add(gR(0.4,7.0,0.4,0.08),0x9AA3BA,gx,3.5,ZHW+s*9.7); SH.add(gR(0.5,0.5,19.8,0.1),0x9AA3BA,gx,6.9,ZHW);
       const gboard=(txt,sub,ry,zc)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.0),new THREE.MeshBasicMaterial({map:canvasTex(760,200,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=6; x.strokeRect(10,10,w-20,h-20);
@@ -704,6 +711,7 @@ function outskirtsBlocked(x,z,m=0){
   if(x>-266-m&&x<266+m&&z>-126-m&&z<202+m) return true;                        /* kota */
   if(Math.abs(z-ZHW)<15+m&&x>-300) return true;                                 /* Jalan Lingkar Utara & tol */
   if(x>296-m&&x<370+m&&Math.abs(z-ZHW)<30+m) return true;                       /* gerbang tol */
+  if(x>636-m&&x<722+m&&z>-156-m&&z<-96+m) return true;                         /* v51: pabrik pemasok */
   if(x>-266&&x<266&&z>ZHW&&z<-120) return Math.abs(((x+50)%100+100)%100-50)>38-m?true:false; /* penghubung ke Jalan Lingkar */
   for(const zr of CAR_H) if(Math.abs(z-zr)<11+m) return true;
   for(const xr of CAR_V) if(Math.abs(x-xr)<11+m) return true;

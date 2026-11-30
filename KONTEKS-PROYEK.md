@@ -125,6 +125,7 @@ Tinggi platform dock = `PH` (1,01 m). Pekerja platform memakai `p.y = PH`.
 | DPK-01 | Hub Robotik Depok | `robotic` | 28×12 | 5 | 4 | gergaji |
 | TK-01 | Segar Mart | toko | 14×10 | 1 | 1 (FL-T, bongkar & muat retur) | — |
 | TK-02 | Nusantara Plaza | mal | 22×12 | 1 | 1 (FL-T, bongkar & muat retur) | — |
+| PBK-01 | Pabrik Pemasok Jagorawi | pabrik (dunia x 668..706, z −134..−110) | 38×24 | 4 (sisi barat) | — (dekorasi) | gergaji |
 
 Profil disetel lewat `SITE_PROFILE` di `a_core.js` → `site.profile`.
 
@@ -347,6 +348,10 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 **Ditutup (v50):** temuan v49 seed `20 61 cycle` (truk antar-gudang dari jalan depan menyalip truk yang menunggu di jalan samping BGR-01). Perbaikan: `gateTurn` di c_sim memberi nomor giliran (`gtk`) ke truk yang lebih dulu < 40 m dari gerbang; truk lain < 70 m berhenti di garis persimpangan terakhir sebelum halaman (dan melepas klaim persimpangannya bila masih sempat berhenti) sampai truk bernomor lebih kecil lewat palang. Truk di belakang pada lajur yang sama dikecualikan, pengaman 30 dtk.
 
 **Selesai (v49):** masuk ke dalam gudang: mode kamera `INV` (e_ui: `enterInside`/`exitInside`, `#inBar`, tombol `#insideBtn` sekarang masuk/keluar, ketuk dua kali gedung, Esc), cangkang & lantai dalam untuk semua gudang (`shellBase` di d_part2). Lantai cross-dock (`buildXd`, `xdJob`, pallet jack `role:'jack'`, petugas sortir `PLANS.xdcheck`). Hub robotik goods-to-person (`buildGtp`, `gtpJob`, robot `role:'drive'`, `Store.pods`, `PLANS.gtp`). Panel surya Hub Robotik bertekstur sel (`solarTex`). Pemeriksa `whStall`/`rackLoc` diperluas ke cross-dock & robot; cek tabrakan forklift memakai badan nyata. Berikutnya yang disarankan: variasi armada, rantai pasok kota.
+
+**Selesai (v51):** variasi armada (`TRUCK_CLASS`, `FLEET_MIX`, `truckClassFor`, `tClass/truckCap/truckDz/cargoOff`, `truckCirc/truckCircDrv` di b_layout; `cabL` di c_sim; `truckBodyGeo(car,cls)` dan `makeTruck(car,{cls})` di d_part1; `truckLamps(dz)` di d_part2). Pabrik pemasok `PBK-01` (`FACTORY_CONFIG`/`createFactory` di b_layout, tabel `factories`, state truk `factory`, `factoryStart`/`factoryStep`/`factoryExitPath`/`factoryRelease`, `buildFactoryView`/`syncFactory`). Jadwal kedatangan `enRoute(site)<2`. Toko hanya dilayani truk ≤ 4 palet atau reefer; pabrik hanya mengisi truk ≥ 4 palet.
+
+**Berikutnya (tahap 2 rantai pasok kota):** bongkar manual oleh kuli untuk muatan curah/karung, angkot dan motor di jalan kota, SPBU, masjid, warung.
 
 **Selesai (v50):** sorter paket DC Cikarang (`buildSorter`, `sortTick`, `PLANS.sortind`/`sortsack`, `buildSorterView`/`syncSorters`), mesin stretch wrapping di meja packing (`machineRecord`, `wrapperView`/`syncWraps`), tabel `machines` + `SCHEMA.machines` (`machineSummary`), panel mesin & bagian Sorter paket di panel DC, truk di dock tembus pandang saat kamera di dalam gudang (`DOCK_XRAY`), giliran gerbang `gateTurn`, pemeriksa ke-30 `sorter`. Berikutnya yang disarankan: variasi armada, rantai pasok kota (pabrik pemasok).
 

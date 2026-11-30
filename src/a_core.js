@@ -76,7 +76,7 @@ const STOCK_LOW = 300;
    LAPISAN 1 · DATA
    ========================================================================== */
 const Store=(()=>{
-  const T={stores:new Map(),sites:new Map(),docks:new Map(),slots:new Map(),racks:new Map(),pods:new Map(),machines:new Map(),pallets:new Map(),trucks:new Map(),forklifts:new Map(),people:new Map(),shipments:new Map(),cars:new Map(),signals:new Map()};
+  const T={stores:new Map(),sites:new Map(),docks:new Map(),slots:new Map(),racks:new Map(),pods:new Map(),machines:new Map(),pallets:new Map(),trucks:new Map(),forklifts:new Map(),people:new Map(),shipments:new Map(),cars:new Map(),signals:new Map(),factories:new Map()};
   const events=[], subs=new Set(); let seq=1000;
   return {
     tables:T,
@@ -87,7 +87,7 @@ const Store=(()=>{
     where(table,fn){ const o=[]; for(const r of T[table].values()) if(fn(r)) o.push(r); return o; },
     remove(table,id){ T[table].delete(id); },
     find(id){ for(const k in T){ const r=T[k].get(id); if(r) return r; } return null; },
-    tableOf(rec){ return {store:'stores',site:'sites',dock:'docks',slot:'slots',rack:'racks',pod:'pods',machine:'machines',pallet:'pallets',truck:'trucks',forklift:'forklifts',person:'people',shipment:'shipments',car:'cars',signal:'signals'}[rec.kind]; },
+    tableOf(rec){ return {store:'stores',site:'sites',dock:'docks',slot:'slots',rack:'racks',pod:'pods',machine:'machines',pallet:'pallets',truck:'trucks',forklift:'forklifts',person:'people',shipment:'shipments',car:'cars',signal:'signals',factory:'factories'}[rec.kind]; },
     events, unread:0,
     emit(e){ events.unshift(e); if(events.length>60) events.pop(); this.unread++; subs.forEach(f=>f(e)); },
     on(f){ subs.add(f); }
@@ -107,9 +107,10 @@ const SCHEMA={
   pods:      r=>({id:r.id,siteId:r.siteId,code:r.code,item:r.item,qty:r.qty,capacity:r.cap,status:r.carriedBy?'moving':r.reserved?'requested':'stored',carriedBy:r.carriedBy||null}),
   machines:  r=>(typeof machineSummary==='function'?machineSummary(r):{id:r.id,siteId:r.siteId,type:r.type,code:r.code,name:r.name}),
   pallets:   r=>({id:r.id,siteId:r.siteId,item:r.item,qty:r.qty,kg:r.kg,lot:r.lot,received:r.recv,packing:r.packing,hold:!!r.hold,location:r.location}),
-  trucks:    r=>({id:r.id,siteId:r.siteId,carrier:r.carrier.name,driver:r.driver,plate:r.plate,state:r.state,mode:r.mode,dockId:r.dockId,shipmentId:r.shipmentId,palletsDone:r.done,palletsTotal:r.total,cargo:r.cargo.filter(Boolean),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),rearDoors:r.doorsT>0.99?'open':r.doorsT<0.01?'closed':'moving'}),
+  trucks:    r=>({id:r.id,siteId:r.siteId,carrier:r.carrier.name,truckClass:r.cls,capacityPallets:typeof truckCap==='function'?truckCap(r):6,driver:r.driver,plate:r.plate,state:r.state,mode:r.mode,dockId:r.dockId,shipmentId:r.shipmentId,palletsDone:r.done,palletsTotal:r.total,cargo:r.cargo.filter(Boolean),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),rearDoors:r.doorsT>0.99?'open':r.doorsT<0.01?'closed':'moving'}),
   forklifts: r=>({id:r.id,siteId:r.siteId,label:r.short,type:r.role==='reach'?'reach-truck':r.role==='jack'?'pallet-jack':r.role==='drive'?'drive-unit':(Store.get('sites',r.siteId)||{}).profile==='robotic'?'agv':'counterbalance',task:r.task,charging:r.charging,battery:Math.round(r.battery),carryingPalletId:r.carryingPalletId,forkHeight:r2(r.lift),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),movesToday:r.moves}),
   people:    r=>({id:r.id,siteId:r.siteId,name:r.name,role:r.role,shift:r.shift,activity:r.doing,position:{x:r2(r.pos.x),z:r2(r.pos.z)},speedMs:r2(r.v)}),
+  factories: r=>({id:r.id,name:r.name,type:r.type,address:r.address,docks:r.docks.map(d=>({code:d.code,truckId:d.truckId})),trucksLoadedToday:r.shipped,palletsToday:r.pallets}),
   shipments: r=>({id:r.id,siteId:r.siteId,truckId:r.truckId,direction:r.direction,customer:r.customer,origin:r.origin,destination:r.destination,status:r.status,palletsTotal:r.total,createdAt:r.createdAt})
 };
 const publicRecord=rec=>{ const t=Store.tableOf(rec); return SCHEMA[t]?SCHEMA[t](rec):rec; };

@@ -1,5 +1,38 @@
 # Changelog
 
+## v51 · 30 Nov 2026
+Fokus rilis ini: armada truk yang beragam dan asal barang yang jelas. Truk bongkar sekarang bisa datang dari pabrik pemasok, bukan hanya muncul dari ujung tol.
+
+**Variasi armada (simulasi berubah)**
+- Ada lima kelas truk: **Tronton wingbox** (6 palet, pintu samping bersirip), **CDD box** (4 palet), **CDE box** (2 palet, roda lebih kecil), **Tronton reefer** dan **CDD reefer** (unit pendingin di depan bak).
+- Komposisi armada mengikuti jenis gudang. Gudang Dingin Cileungsi hanya memakai reefer, DC Cikarang banyak CDD dan CDE, Cross-Dock Sentul didominasi tronton. Kelas tiap truk tetap sepanjang sesi (dihitung dari ID, tidak menggeser urutan acak lain).
+- Jumlah palet per kiriman dibatasi kapasitas kelasnya. Palet di bak ditata dari belakang, jadi truk pendek tetap dibongkar dan dimuat forklift dari pintu belakang yang sama.
+- Panjang kabin, posisi as roda, lampu, sein, sorot lampu malam, lingkaran tabrakan, posisi pintu kabin sopir, dan titik mogok ikut kelasnya. Pemeriksa jarak antre memakai panjang truk sebenarnya.
+- Toko dilayani CDD dan CDE (serta reefer untuk barang dingin). Tronton kering yang memuat langsung berangkat ke luar kota.
+- Panel truk menampilkan baris **Armada** (kelas dan kapasitas maksimum). Tabel truk punya kolom Armada, dan pencarian ikut mencocokkan kelas.
+
+**Pabrik pemasok di ujung tol (simulasi berubah)**
+- Di ujung timur Tol Jagorawi sekarang berdiri **Pabrik Pemasok Jagorawi** (PBK-01): gedung pabrik beratap gergaji, empat dock muat di sisi barat, silo, cerobong, pos jaga, palet produk siap kirim, dan pagar.
+- Sebagian truk bongkar (tronton, reefer, dan CDD, sekitar 60% bila ada dock kosong) muncul di dock pabrik dengan pintu belakang terbuka, dimuat 14 sampai 24 detik, menutup pintu, lalu keluar lewat jalan pabrik dan celah guardrail ke lajur barat tol. Pintu gulung dock pabrik terbuka selama truk dimuat.
+- Lajur tempat truk pabrik bergabung ada di timur titik muncul truk biasa, jadi tidak ada arus lain yang dipotong. Satu truk keluar pada satu waktu.
+- Asal kiriman (KRM) truk ini tercatat sebagai pabrik. Status truk: **Dimuat di pabrik** lalu **Keluar pabrik**. Rute di peta dimulai dari dock pabrik.
+- Pabrik bisa diklik: panel berisi dock yang terisi, truk berangkat hari ini, palet yang dikirim, dan komposisi armada. Pabrik juga muncul di pencarian dan punya shot sinematik sendiri.
+
+**Jadwal kedatangan & keluar halaman (simulasi berubah)**
+- Jumlah truk dari pool yang sedang menuju satu gudang dan belum check-in (termasuk yang sedang dimuat di pabrik) dibatasi sebanyak kapasitas area tunggunya: dua untuk gudang berlajur panjang, satu untuk Cross-Dock Sentul dan Hub Robotik Depok. Ini menutup dua kasus di versi awal v51 (seed `15 3 siang` dan `13 7 sore`): truk berikutnya menunggu dua kali proses check-in atau dua siklus lampu di jalan depan gudang (> 45 dtk).
+- Truk yang turun dari halaman ke jalan depan (berangkat, antar-gudang, atau ke toko) sekarang menunggu sebelum belok bila ada truk lain yang sudah melaju di jalan depan dari arah barat. Sebelumnya truk dari bay timur bisa masuk tepat di samping truk dari bay barat (seed `20 31 siang` versi awal v51, di Cross-Dock Sentul).
+
+**Perbaikan keselamatan yang terungkap oleh urutan acak baru (simulasi berubah)**
+- Forklift dock yang ingin mengikuti forklift lain di koridor sekarang menjaga jarak 8 m (bukan 4,4 m) selama forklift di depannya masih mundur keluar dari trailer. Sebelumnya forklift pengikut bisa menabrak ekor forklift yang sedang mundur ke koridor (seed `30 12 malam`, Cross-Dock Sentul).
+- Reach truck di DC Cikarang kini juga mengerem untuk operator induksi dan petugas karung sorter, bukan hanya picker (seed `20 42 cycle`: petugas karung yang memberi jalan melangkah ke lajur reach truck).
+- Sopir yang berjalan kembali ke truknya boleh lewat lebih rapat (0,25 m) di depan truk yang sedang merapat di dock, sama seperti di samping truk yang berhenti. Sebelumnya sopir bisa terjepit di antara bemper truk docked dan truk yang sedang mundur ke bay sebelah, lalu keduanya saling tunggu (seed `20 42 cycle`, Hub Cibinong).
+
+**Kontrak data**
+- `trucks` menambah `truckClass` dan `capacityPallets`. Tabel baru `factories` (`id, name, type, address, docks[{code,truckId}], trucksLoadedToday, palletsToday`). Kiriman dari pabrik punya `origin` nama pabrik.
+
+**Uji**
+- Sidik jari `tests/sidik-jari.json` dicatat ulang (`npm run uji -- --perbarui`) karena perilaku simulasi berubah. Harness Node mencetak ringkasan `pabrik`. Uji bahasa dan uji XSS ikut membuka panel pabrik.
+
 ## v50 · 29 Nov 2026
 Fokus rilis ini: mesin di dalam gudang, plus perbaikan antrean truk di gerbang.
 
