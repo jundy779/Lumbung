@@ -370,6 +370,7 @@ Sejak v45:
 - [x] Kehidupan kota: angkot, MPV, pikap, motor warga, SPBU, masjid, deretan warung, warga dengan pekerjaannya · v52
 - [x] Perlengkapan K3 gudang (APAR, rambu APD, ganjal roda, P3K, titik kumpul) dan petugas kebersihan · v52
 - [x] Gerak tubuh realistis: langkah per anak tangga, naik kabin tiga titik tumpu, picker membungkuk dan membawa kardus, operator forklift istirahat ke kantin · v53
+- [x] Jalan tol beda jelas dengan jalan biasa: tol beton 2×2 lajur, gerbang tol otomatis 3 lajur per arah, rambu, truk di lajur kiri · v54
 - [ ] Bongkar manual oleh kuli untuk muatan curah/karung, kantor admin gudang, ruang loker
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru

@@ -5,7 +5,7 @@
 /* v40: material yang warnanya dari token CSS (tanah, jalan) diperbarui saat tema berganti; noTheme = tidak ikut digelapkan shader tema (marka jalan) */
 const THEMED=[];
 /* v44: di gaya realistis, warna tanah & jalan tidak ikut token tema UI: aspal, rumput, dan beton tetap sama di tema terang maupun gelap */
-const REAL_TOK={'--ground':'#7E9A57','--road':'#7C8089','--road-art':'#666B75','--road-toll':'#585D68','--apron':'#CFCBC2'};
+const REAL_TOK={'--ground':'#7E9A57','--road':'#7C8089','--road-art':'#5A5E66','--road-toll':'#A9ACAE','--apron':'#CFCBC2'};   /* v54: tol = beton terang, arteri = aspal gelap */
 const tokColor=v=>LOOK.real&&REAL_TOK[v]?REAL_TOK[v]:cssVar(v);
 function themedMat(v,o={}){ const m=new THREE.MeshStandardMaterial({color:C(tokColor(v)),...o}); m.userData.noTheme=true; THEMED.push({m,v}); return m; }
 const noTheme=mesh=>{ mesh.material.userData.noTheme=true; return mesh; };
@@ -504,6 +504,9 @@ function kSign(g,text,sub,x,y,z,ry,w,h,bg,fg='#FFFFFF'){ const m=new THREE.Mesh(
     const t=T(text); let fs=Math.round(H*(sub?0.42:0.56)); c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; while(c.measureText(t).width>W-24&&fs>10){ fs-=2; c.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; }
     c.fillText(t,W/2,sub?H*0.38:H/2+2); if(sub){ let f2=Math.round(H*0.24); c.font=`600 ${f2}px "Plus Jakarta Sans", system-ui, sans-serif`; c.fillText(T(sub),W/2,H*0.76); } }),side:THREE.DoubleSide}));
   m.position.set(x,y,z); m.rotation.y=ry; g.add(m); return m; }
+/* v54: rambu satu muka + papan belakang abu-abu (tulisan tidak terbaca terbalik dari belakang) */
+const SIGN_BACK=new THREE.MeshStandardMaterial({color:0x9AA0AC,roughness:.7});
+function kBack(m,w,h){ m.material.side=THREE.FrontSide; const b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),SIGN_BACK); b.rotation.y=Math.PI; b.position.z=-0.02; m.add(b); return m; }
 function kMotor(P,x,z,ry,col){ const c=Math.cos(ry), s=Math.sin(ry), at=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
   const put=(geo,cl,lx,y,lz,sx=1,sy=1,sz=1)=>{ const [wx,wz]=at(lx,lz); P.add(geo,cl,wx,y,wz,ry,sx,sy,sz); };
   put(gR(0.3,0.34,1.3,0.12),col,0,0.6,0); put(gR(0.28,0.12,0.6,0.04),0x2B2F3A,0,0.84,-0.15); for(const lz of [0.62,-0.6]) put(gWheelLo(),0x1B1E27,0,0.3,lz,0.45,0.9,0.9); put(gR(0.5,0.05,0.05,0.02),0x9AA3BA,0,1.05,0.5); }
@@ -716,49 +719,100 @@ function buildCityView(){
     for(const z of CAR_H){ strip(-660,X0g,z-RW/2,z+RW/2); strip(X1g,660,z-RW/2,z+RW/2); for(const [a,b] of [[-660,X0g],[X1g,660]]) for(let x=a+2;x<b-2;x+=5) L.box(2.4,0.01,0.14,0,W,x,0.045,z); }
     for(const x of CAR_V){ strip(x-RW/2,x+RW/2,-660,Z0g); strip(x-RW/2,x+RW/2,Z1g,660);
       for(const [a,b] of [[-660,ZHW-RW/2-4],[ZHW+RW/2+4,Z0g],[Z1g,660]]) for(let z=a+2;z<b-2;z+=5) L.box(0.14,0.01,2.4,0,W,x,0.045,z); }
-    const XT0=HWY.xToll-16, XT1=HWY.xToll+16;
+    const XT0=HWY.xToll-16, XT1=HWY.xToll+16, XA=HWY.xToll-40, XB=HWY.xToll+28, TH=10.6, PL=13;
+    /* v54: lebar badan jalan di sekitar gerbang tol: arteri (±RW/2) → corong melebar → plaza 3 gardu per arah (±13) → tol (±10,6) */
+    const apron=x=>x<XA?RW/2:x<XT0?lerp(RW/2,PL,(x-XA)/(XT0-XA)):x<=XT1?PL:x<XB?lerp(PL,TH,(x-XT1)/(XB-XT1)):TH;
     /* v38: Jalan Lingkar Utara = jalan arteri: aspal lebih gelap dari jalan kota, garis tengah ganda kuning (dilarang menyalip/putar balik di luar persimpangan) */
-    { const RA=themedMat('--road-art',{roughness:.92}), x0=(GRID.x0-0.5)*PX-RW/2-40, m=new THREE.Mesh(gR(XT0-x0,0.04,RW,0),RA); m.position.set((x0+XT0)/2,0.021,ZHW); m.receiveShadow=true; g.add(m); }
-    for(let x=(GRID.x0-0.5)*PX-40;x<XT0-2;x+=2){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<8) skip=true; if(Math.abs(x-HWY.xToll)<16) skip=true; if(!skip) for(const s of [-0.16,0.16]) L.box(2.0,0.01,0.12,0,Y,x+1,0.047,ZHW+s); }
-    for(const s of [-1,1]) L.box(XT0-((GRID.x0-0.5)*PX),0.01,0.12,0,W,(XT0+(GRID.x0-0.5)*PX)/2,0.045,ZHW+s*(RW/2-0.45));
+    { const RA=themedMat('--road-art',{roughness:.92}), x0=(GRID.x0-0.5)*PX-RW/2-40, m=new THREE.Mesh(gR(XA-x0,0.04,RW,0),RA); m.position.set((x0+XA)/2,0.021,ZHW); m.receiveShadow=true; g.add(m); }
+    for(let x=(GRID.x0-0.5)*PX-40;x<XA-2;x+=2){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<8) skip=true; if(!skip) for(const s of [-0.16,0.16]) L.box(2.0,0.01,0.12,0,Y,x+1,0.047,ZHW+s); }
+    for(const s of [-1,1]) L.box(XA-((GRID.x0-0.5)*PX),0.01,0.12,0,W,(XA+(GRID.x0-0.5)*PX)/2,0.045,ZHW+s*(RW/2-0.45));
     for(let k=GRID.x0+1;k<=GRID.x1;k++){ const x=(k-0.5)*PX; strip(x-RW/2,x+RW/2,ZHW+RW/2,Z0g);
       for(let z=ZHW+RW/2+4;z<Z0g-2;z+=5) L.box(0.14,0.01,2.4,0,W,x,0.045,z+1.2);
       L.box(RW/2-0.5,0.01,0.35,0,W,x-RW/4-0.1,0.046,ZHW+RW/2+1.2); }
     const SH=new Parts();
-    for(let x=(GRID.x0-0.5)*PX+8;x<XT0-6;x+=13){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<9) skip=true; if(Math.abs(x-HWY.xToll)<20) skip=true; if(skip) continue;
+    for(let x=(GRID.x0-0.5)*PX+8;x<XA-6;x+=13){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<9) skip=true; if(skip) continue;
       for(const s of [-1,1]){ SH.add(gCyl(0.06,0.7,6),0x9AA3BA,x,0.35,ZHW+s*(RW/2+0.7)); } SH.add(gR(13,0.18,0.08,0),0xC7CFE6,x+6.5,0.55,ZHW-(RW/2+0.7)); SH.add(gR(13,0.18,0.08,0),0xC7CFE6,x+6.5,0.55,ZHW+(RW/2+0.7)); }
-    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const z=ZHW+s*(RW/2+4+((x*13)%3)+(x>XT1?4:0)); if(LOOK.real){ realTree(SH,x,z,0.85,hsh(x,z,5)<0.35?1:0); continue; } SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
-    /* Jalan tol: lebih lebar, 4 lajur + bahu, median beton, guardrail, lampu median, papan hijau */
-    { const TW=8.4, x0=XT1, x1=660, len=x1-x0, cx=(x0+x1)/2, RMT=themedMat('--road-toll',{roughness:.85});
-      const tm=new THREE.Mesh(gR(len,0.04,TW*2,0),RMT); tm.position.set(cx,0.021,ZHW); tm.receiveShadow=true; g.add(tm);
-      for(const s of [-1,1]){ L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.3); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.72);
-        for(let x=x0+4;x<x1-4;x+=9) L.box(4.0,0.01,0.15,0,W,x+2,0.046,ZHW+s*3.95); }
-      SH.add(gR(len,0.7,0.5,0.08),0xE4E8F2,cx,0.37,ZHW); SH.add(gR(len,0.08,0.22,0.03),0xA8B1C9,cx,0.74,ZHW);
+    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j));
+      if(LOOK.real){ realTree(SH,x,z,0.85,hsh(x,z,5)<0.35?1:0); continue; } SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
+    const RMT=themedMat('--road-toll',{roughness:.88}), JC=LK(0x5D6890,0x83878C);
+    /* v54: Jalan tol = perkerasan beton (rigid), 2×2 lajur 3,6 m + bahu luar 2,65 m, median beton, guardrail, lampu median.
+       Sambungan melintang tiap 5 m memberi tekstur pelat beton yang membedakannya dari aspal jalan biasa. */
+    { const x0=XB, x1=660, len=x1-x0, cx=(x0+x1)/2;
+      const tm=new THREE.Mesh(gR(len,0.04,TH*2,0),RMT); tm.position.set(cx,0.021,ZHW); tm.receiveShadow=true; g.add(tm);
+      for(const s of [-1,1]){ L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.95); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.75);
+        for(let x=x0+4;x<x1-4;x+=9) L.box(4.0,0.01,0.15,0,W,x+2,0.046,ZHW+s*4.35);
+        for(let x=x0+2.5;x<x1;x+=5) L.box(0.05,0.008,TH-0.75,0,JC,x,0.043,ZHW+s*(0.75+TH)/2); }
+      SH.add(gR(len+14,0.7,0.5,0.08),0xE4E8F2,cx-7,0.37,ZHW); SH.add(gR(len+14,0.08,0.22,0.03),0xA8B1C9,cx-7,0.74,ZHW);
       /* v51: celah guardrail selatan untuk jalan keluar pabrik pemasok */
-      const GA=FACTORY_CONFIG.exitX-5.6, GB=FACTORY_CONFIG.exitX+5.6, inGap=(x,s)=>s>0&&x>GA&&x<GB;
-      for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) if(!inGap(x,s)) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*8.9);
-      for(const s of [-1,1]) for(const [a,b] of s>0?[[x0,GA],[GB,x1]]:[[x0,x1]]){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*8.95); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*8.95); }
+      const GA=FACTORY_CONFIG.exitX-5.6, GB=FACTORY_CONFIG.exitX+5.6, inGap=(x,s)=>s>0&&x>GA&&x<GB, GR=TH+0.5;
+      for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) if(!inGap(x,s)) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*GR);
+      for(const s of [-1,1]) for(const [a,b] of s>0?[[x0,GA],[GB,x1]]:[[x0,x1]]){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*(GR+0.05)); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*(GR+0.05)); }
+      /* patok pengarah putih bermata merah di bahu jalan */
+      for(let x=x0+10;x<x1;x+=20) for(const s of [-1,1]) if(!inGap(x,s)){ SH.add(gR(0.1,0.85,0.1,0.02),0xF4F6FB,x,0.45,ZHW+s*(TH-0.25)); SH.add(gR(0.11,0.12,0.11,0.01),0xE5484D,x,0.78,ZHW+s*(TH-0.25)); }
       for(let x=x0+14;x<x1-6;x+=32){ SH.add(gCyl(0.12,7.2,8),0x9AA3BA,x,3.6,ZHW); for(const s of [-1,1]){ SH.add(gR(0.1,0.1,2.4,0),0x9AA3BA,x,7.05,ZHW+s*1.2); SH.add(gR(0.42,0.14,0.7,0.05),0x5A6178,x,6.98,ZHW+s*2.4); View.lampPts.push([x,6.8,ZHW+s*2.4]); } }
-      const gx=x0+58; for(const s of [-1,1]) SH.add(gR(0.4,7.0,0.4,0.08),0x9AA3BA,gx,3.5,ZHW+s*9.7); SH.add(gR(0.5,0.5,19.8,0.1),0x9AA3BA,gx,6.9,ZHW);
+      const gx=HWY.xToll+92; for(const s of [-1,1]) SH.add(gR(0.4,7.0,0.4,0.08),0x9AA3BA,gx,3.5,ZHW+s*(TH+1.2)); SH.add(gR(0.5,0.5,TH*2+2.4,0.1),0x9AA3BA,gx,6.9,ZHW);
       const gboard=(txt,sub,ry,zc)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.0),new THREE.MeshBasicMaterial({map:canvasTex(760,200,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=6; x.strokeRect(10,10,w-20,h-20);
           x.fillStyle='#fff'; x.textAlign='center'; x.font='800 66px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(txt),w/2,95); x.font='600 38px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(sub),w/2,158); })}));
         m.position.set(gx+(ry>0?0.28:-0.28),5.9,zc); m.rotation.y=ry; g.add(m);
         const bk=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.0),new THREE.MeshStandardMaterial({color:C(0x8A93A8),roughness:.7})); bk.position.set(gx+(ry>0?0.24:-0.24),5.9,zc); bk.rotation.y=ry+Math.PI; g.add(bk); };
-      gboard('Jakarta ↑','Tol Jagorawi · 42 km',-Math.PI/2,ZHW+4.4); gboard('Bogor · Cibinong','Keluar 500 m',Math.PI/2,ZHW-4.4); }
-    /* Gerbang Tol Jagorawi */
+      /* papan di atas lajurnya masing-masing: arah timur (ke Jakarta) di lajur utara, arah barat di lajur selatan */
+      gboard('Jakarta ↑','Tol Jagorawi · 42 km',-Math.PI/2,ZHW-4.35); gboard('Bogor · Cibinong','Gerbang Tol 100 m',Math.PI/2,ZHW+4.35); }
+    /* Gerbang Tol Jagorawi (v54): gardu tol otomatis 3 lajur per arah. Lajur tengah (z ±2,2, segaris Jl. Lingkar Utara) = Gol II–V
+       untuk truk; dua lajur luar Gol I (mobil). Pembaca kartu di sisi pengemudi (kanan), palang tepat di depan kabin truk. */
     const xt=HWY.xToll, cz=ZHW;
-    strip(xt-16,xt+16,cz-RW/2-3,cz+RW/2+3);
-    for(const sx of [-6,6]) for(const sz of [-1,1]) SH.add(gR(0.5,6.2,0.5,0.1),0xE6EBF6,xt+sx,3.1,cz+sz*(RW/2+2.2));
-    SH.add(gR(16,0.7,RW+6.4,0.2),0x2E5BFF,xt,6.4,cz); SH.add(gR(15.4,0.18,RW+5.8,0.06),0xF4F6FB,xt,6.0,cz);
-    for(const [bx,bz] of [[xt-7,cz-RW/2+0.2],[xt+7,cz+RW/2-0.2]]){ SH.add(gR(1.4,0.25,4.2,0.1),0xE9EDF8,bx,0.17,bz); SH.add(gR(1.2,2.4,1.6,0.12),0xF4F6FB,bx,1.45,bz); SH.add(gR(1.25,0.9,1.65,0.05),0x9DB4EE,bx,1.85,bz); SH.add(gR(1.4,0.16,1.8,0.06),0x2E5BFF,bx,2.72,bz); }
-    SH.add(gR(1.2,0.12,RW+2,0.04),0xF0B43C,xt,0.06,cz);
+    { const sh=new THREE.Shape(), pts=[[XA,-RW/2],[XT0,-PL],[XT1,-PL],[XB,-TH],[XB,TH],[XT1,PL],[XT0,PL],[XA,RW/2]];
+      sh.moveTo(pts[0][0],pts[0][1]); for(const q of pts.slice(1)) sh.lineTo(q[0],q[1]); sh.closePath();
+      const ge=new THREE.ShapeGeometry(sh); ge.rotateX(-Math.PI/2); const m=new THREE.Mesh(ge,RMT); m.position.set(0,0.042,cz); m.receiveShadow=true; g.add(m);
+      for(let x=XA+2.5;x<XB;x+=5) for(const s of [-1,1]) L.box(0.05,0.008,apron(x)-0.9,0,JC,x,0.044,cz+s*(apron(x)+0.6)/2); }
+    const ISL=[0,4.35,8.65], LANE=[2.2,6.5,10.8];
+    for(const z of [0,-4.35,4.35,-8.65,8.65]){ const hw=z?0.55:0.6;
+      SH.add(gR(24,0.22,hw*2,0.1),0xE4E8F2,xt,0.11,cz+z);
+      for(const e of [-1,1]) for(let i=0;i<4;i++) SH.add(gR(0.42,0.24,hw*2+0.02,0.02),i%2?0x23262E:0xF2C230,xt+e*(12.2-i*0.42),0.12,cz+z); }
+    for(const s of [-1,1]) SH.add(gR(28,0.2,0.5,0.06),0xD5DAE6,xt,0.1,cz+s*(PL-0.2));
+    /* jalur kanal di depan pulau gardu */
+    for(const z of [4.35,8.65]) for(const s of [-1,1]){ const xs=s<0?xt-17:xt+17; L.box(10,0.01,0.14,0,W,xs,0.046,cz+s*z); }
+    /* kios pembaca kartu: arah timur (z<0) di x xt−4, arah barat di x xt+4; tiap lajur membaca dari pulau di sisi kanannya */
+    for(const s of [-1,1]) for(let i=0;i<3;i++){ const zi=cz+s*ISL[i], kx=xt+s*4;
+      SH.add(gR(1.0,2.2,0.9,0.12),0xF4F6FB,kx,1.32,zi); SH.add(gR(1.02,0.5,0.92,0.06),0x2E5BFF,kx,2.2,zi); SH.add(gR(0.34,0.42,0.12,0.04),0x23262E,kx+s*0.18,1.35,zi+s*0.5); SH.add(gR(0.26,0.12,0.13,0.02),0x46C08A,kx+s*0.18,1.62,zi+s*0.5); }
+    /* atap gardu + kolom di pulau */
+    SH.add(gR(9.6,0.6,PL*2+0.8,0.2),0x2E5BFF,xt,6.5,cz); SH.add(gR(9.2,0.16,PL*2+0.4,0.06),0xF4F6FB,xt,6.14,cz);   /* atap ramping (±4,8 m) supaya truk yang berhenti di gardu tetap terlihat */
+    for(const z of [0,-4.35,4.35,-8.65,8.65]) for(const e of [-1,1]) SH.add(gR(0.42,6.0,0.42,0.1),0xE6EBF6,xt+e*4.45,3.1,cz+z);
     g.add(SH.build(.6));
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,0.62),new THREE.MeshBasicMaterial({map:canvasTex(1024,72,(x,w,h)=>{x.fillStyle='#2E5BFF';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='800 44px "Plus Jakarta Sans", system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(T('GERBANG TOL JAGORAWI'),w/2,h/2+2);}),side:THREE.DoubleSide}));
-    for(const s of [-1,1]){ const m=sign.clone(); m.rotation.y=s>0?Math.PI/2:-Math.PI/2; m.position.set(xt+s*8.02,6.4,cz); g.add(m); }
+    for(const s of [-1,1]){ kBack(kSign(g,'GERBANG TOL JAGORAWI',null,xt+s*4.83,6.5,cz,s>0?Math.PI/2:-Math.PI/2,18,0.58,'#2E5BFF'),18,0.58); }
+    /* label & lampu lajur di muka atap, menghadap kendaraan yang datang */
+    { const light=(ok)=>canvasTex(64,64,(c,w,h)=>{ c.fillStyle='#15171C'; c.fillRect(0,0,w,h); c.strokeStyle=ok?'#46D483':'#F0484D'; c.lineWidth=9; c.lineCap='round'; c.beginPath();
+          if(ok){ c.moveTo(32,12); c.lineTo(32,50); c.moveTo(16,36); c.lineTo(32,52); c.lineTo(48,36); } else { c.moveTo(16,16); c.lineTo(48,48); c.moveTo(48,16); c.lineTo(16,48); } c.stroke(); });
+      const OK=new THREE.MeshBasicMaterial({map:light(true)}), NO=new THREE.MeshBasicMaterial({map:light(false)}), LG=new THREE.PlaneGeometry(0.6,0.6);
+      for(const s of [-1,1]) for(let i=0;i<3;i++){ const ry=s>0?Math.PI/2:-Math.PI/2, x=xt+s*4.84, z=cz+s*LANE[i];   /* arah timur (s=−1): datang dari barat (x<xt), lajur di z<0 */
+        kBack(kSign(g,i===0?'Gol II–V · Truk':'Gol I · Mobil',null,x,5.75,z,ry,2.9,0.5,i===0?'#B45309':'#1D4ED8'),2.9,0.5);
+        const m=new THREE.Mesh(LG,i===2?NO:OK); m.position.set(x+s*0.01,5.2,z); m.rotation.y=ry; g.add(m); } }
+    /* palang: lajur truk bergerak (View.barriers), lajur mobil tertutup diam */
     const armMat=new THREE.MeshStandardMaterial({color:C(0xFFFFFF),roughness:.5});
-    for(const [bx,bz,dir] of [[xt-7,cz-RW/2+0.2,1],[xt+7,cz+RW/2-0.2,-1]]){ const piv=new THREE.Group(); piv.position.set(bx,1.0,bz+dir*0.8); g.add(piv);
-      const P=new Parts(); for(let i=0;i<5;i++) P.add(gR(0.8,0.1,0.1,0),i%2?0xE5484D:0xFFFFFF,0,0,dir*(0.4+i*0.8)); const arm=P.build(.5); piv.add(arm);
-      View.barriers.push({piv,x:bx,z:bz+dir*2.4,open:0,dir}); }
+    const BP=new Parts();
+    for(const s of [-1,1]) for(let i=0;i<3;i++){ const dir=s, bx=xt+s*1.8, bz=cz+s*(ISL[i]+(i?0.55:0.6));   /* arah timur (s=−1): pulau di sisi +z lajur, palang membentang ke −z */
+      BP.add(gR(0.3,1.0,0.3,0.06),0xF2C230,bx,0.6,bz);
+      const piv=new THREE.Group(); piv.position.set(bx,1.0,bz); g.add(piv);
+      const P=new Parts(); for(let k=0;k<4;k++) P.add(gR(0.8,0.1,0.1,0),k%2?0xE5484D:0xFFFFFF,0,0,dir*(0.4+k*0.8)); piv.add(P.build(.5));
+      if(i===0) View.barriers.push({piv,x:bx,z:bz+dir*1.6,open:0,dir}); }
+    g.add(BP.build(.6));
+    /* rambu (v54) */
+    { const post=(x,z,h)=>{ const P=new Parts(); P.add(gCyl(0.06,h,6),0x9AA3BA,x,h/2,z); g.add(P.build(.6)); };
+      const speed=(lines)=>canvasTex(256,320,(c,w,h)=>{ c.fillStyle='#FFFFFF'; c.fillRect(0,0,w,h); c.strokeStyle='#23262E'; c.lineWidth=6; c.strokeRect(3,3,w-6,h-6); c.textAlign='center'; c.textBaseline='middle';
+          lines.forEach(([n,lab,col],i)=>{ const y=lines.length===1?h*0.46:72+i*118, r=lines.length===1?92:50; c.beginPath(); c.arc(w/2-(lines.length===1?0:38),y,r,0,Math.PI*2);
+            if(col==='min'){ c.fillStyle='#1D4ED8'; c.fill(); c.fillStyle='#fff'; } else { c.fillStyle='#fff'; c.fill(); c.lineWidth=r*0.2; c.strokeStyle='#E11D2A'; c.stroke(); c.fillStyle='#111'; }
+            c.font=`800 ${Math.round(r*0.9)}px "Plus Jakarta Sans", system-ui, sans-serif`; c.fillText(n,w/2-(lines.length===1?0:38),y+3);
+            if(lab){ c.fillStyle='#111'; c.font='700 30px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(T(lab),w/2+68,y+2); } }); });
+      const board=(tex,x,z,ry,w,h,y)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex})); m.position.set(x,y,z); m.rotation.y=ry; g.add(m); kBack(m,w,h); post(x,z,y-h/2+0.05); };
+      const TOLL_SP=speed([['100','Maks'],['60','Min','min']]), TRUCK_SP=speed([['80','Truk']]), ART_SP=speed([['50','']]);
+      const E=-Math.PI/2, Wd=Math.PI/2, zn=cz-TH-0.9, zs=cz+TH+0.9;   /* E = dibaca kendaraan arah timur (sisi utara), Wd = arah barat (sisi selatan) */
+      board(TOLL_SP,xt+64,zn,E,1.2,1.5,2.6); board(TRUCK_SP,xt+66,zn,E,0.9,1.1,1.2);
+      board(TOLL_SP,600,zs,Wd,1.2,1.5,2.6); board(TRUCK_SP,602,zs,Wd,0.9,1.1,1.2);
+      board(ART_SP,xt-56,cz+RW/2+1.6,Wd,1.0,1.25,2.3);
+      const sg=(t,sub,x,z,ry,bg,w=3.6,h=1.5)=>{ kBack(kSign(g,t,sub,x,2.7,z,ry,w,h,bg),w,h); post(x,z,2.0); };
+      sg('Awal Jalan Tol','Tol Jagorawi',xt+38,zn,E,'#0E7C4A');
+      sg('Akhir Jalan Tol','Jl. Lingkar Utara',xt+132,zs,Wd,'#0E7C4A');
+      sg('Truk & bus','Gunakan lajur kiri',xt+110,zn,E,'#1D4ED8'); sg('Truk & bus','Gunakan lajur kiri',560,zs,Wd,'#1D4ED8');
+      sg('Siapkan kartu uang elektronik','Gerbang tol 50 m',xt+56,zs,Wd,'#1D4ED8',4.2); sg('Siapkan kartu uang elektronik','Masuk Tol Jagorawi',xt-50,cz-RW/2-1.6,E,'#1D4ED8',4.2); }
   }
   /* marka & rambu: garis stop, panah lajur, papan nama jalan, batas kecepatan, jalur truk */
   { const XG0=(GRID.x0-0.5)*PX, XG1=(GRID.x1+0.5)*PX, ZG0=(GRID.z0-0.5)*PZ, ZG1=(GRID.z1+0.5)*PZ, gridZ=z=>z>=ZG0-1&&z<=ZG1+1&&z!==ZHW;

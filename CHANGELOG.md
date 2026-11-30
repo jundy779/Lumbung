@@ -1,5 +1,29 @@
 # Changelog
 
+## v54 · 30 Nov 2026
+Fokus rilis ini: jalan tol dan jalan biasa sekarang mudah dibedakan, dan truk memakai tol seperti di dunia nyata.
+
+**Tampilan jalan**
+- Tol Jagorawi sekarang berupa perkerasan beton terang dengan sambungan pelat tiap 5 m. Jl. Lingkar Utara (jalan arteri, bukan tol) tetap aspal gelap dengan garis ganda kuning. Di gaya realistis keduanya dulu sama-sama abu-abu gelap.
+- Ruas tol dibuat lebih lebar: 2×2 lajur 3,6 m, bahu luar, median beton, guardrail, dan patok pengarah bermata merah.
+- Gerbang Tol Jagorawi dibangun ulang menjadi gardu tol otomatis dengan 3 lajur per arah:
+  - lajur tengah Gol II–V untuk truk, dua lajur luar Gol I untuk mobil;
+  - kios pembaca kartu di sisi pengemudi, pulau gardu bergaris kuning-hitam;
+  - lampu lajur (panah hijau, silang merah untuk lajur tutup);
+  - badan jalan melebar dari Jl. Lingkar Utara ke plaza, lalu menyempit ke ruas tol.
+- Rambu baru:
+  - batas kecepatan tol (maks 100, min 60, truk maks 80) dan Jl. Lingkar Utara (50);
+  - Awal/Akhir Jalan Tol, Truk & bus gunakan lajur kiri, Siapkan kartu uang elektronik.
+- Papan hijau di atas tol sekarang dipasang di atas lajur arah yang benar. Rambu punya papan belakang, jadi tulisannya tidak terbaca terbalik dari belakang.
+- Legenda jalan di gaya realistis sekarang memakai warna yang sama dengan peta, dan menambahkan baris Gerbang tol.
+- Tooltip jalan menjelaskan bedanya: tol berbayar tanpa lampu merah, arteri gratis maks 50 km/j.
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Di ruas tol truk memakai lajur kiri (lajur lambat), sesuai aturan kendaraan berat. Sekitar 30–60 m sebelum gerbang truk pindah ke lajur gardu Gol II–V.
+- Batas kecepatan truk di tol naik dari 55 ke 70 km/j. Di Jl. Lingkar Utara dan jalan kota tetap lebih pelan.
+- Truk dari pabrik pemasok masuk ke lajur kiri tol, lalu ikut pindah lajur yang sama.
+- Perbaikan yang terungkap urutan acak baru: petugas karung di sorter DC kini boleh melewati rekan sorter yang sedang diam di posnya. Dulu keduanya bisa saling tunggu di lajur sorter yang sempit (seed `20 21 cycle`).
+
 ## v53 · 30 Nov 2026
 Fokus rilis ini: gerak tubuh orang yang lebih mirip dunia nyata. Semuanya di lapis tampilan, jadi sidik jari simulasi 22 skenario regresi tidak berubah.
 

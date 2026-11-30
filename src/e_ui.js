@@ -844,8 +844,9 @@ function hoverInfo(r){ if(!r) return null; switch(r.kind){
   default: return null; } }
 /* v38: info jalan saat kursor di atas aspal (membedakan jalan tol, arteri, dan jalan kota) */
 function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0=HWY.xToll-16;
-  if(Math.abs(z-ZHW)<9.2&&x>XT0) return Math.abs(x-HWY.xToll)<16?['Gerbang Tol Jagorawi','Gardu tol · semua truk check-out/in di sini']:['Tol Jagorawi','Jalan tol · 4 lajur, median beton · bebas hambatan, tanpa lampu merah'];
-  if(Math.abs(z-ZHW)<half) return ['Jl. Lingkar Utara','Jalan arteri · penghubung kawasan gudang ke tol · garis ganda: dilarang menyalip'];
+  if(Math.abs(z-ZHW)<13.4&&x>HWY.xToll-40){ if(x<HWY.xToll+28) return ['Gerbang Tol Jagorawi','Gardu tol otomatis · tap kartu uang elektronik · lajur tengah Gol II–V untuk truk, lajur luar Gol I'];
+    if(Math.abs(z-ZHW)<11.2) return ['Tol Jagorawi','Jalan tol berbayar · beton 2×2 lajur, median · truk di lajur kiri, 60–80 km/j · tanpa lampu merah']; }
+  if(Math.abs(z-ZHW)<half) return ['Jl. Lingkar Utara','Jalan arteri, bukan tol (gratis) · 2 lajur, maks 50 km/j · garis ganda: dilarang menyalip'];
   const vx=Object.keys(ROAD_NAMES_V).map(Number).find(v=>Math.abs(x-v)<half), hz=Object.keys(ROAD_NAMES_H).map(Number).find(v=>Math.abs(z-v)<half);
   if(vx!=null&&hz!=null){ const turn=CAR_V.includes(vx)&&CAR_H.includes(hz); return [`Persimpangan ${ROAD_NAMES_H[hz]} × ${ROAD_NAMES_V[vx]}`,turn?'Lampu lalu lintas & penyeberang · boleh lurus, belok kiri/kanan, putar balik':'Lampu lalu lintas & penyeberang · boleh lurus atau putar balik']; }
   if(hz!=null) return [ROAD_NAMES_H[hz],CAR_H.includes(hz)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang'];
@@ -984,7 +985,7 @@ for(let k=0;k<300;k++) simCity(1/15);
 Store.events.length=0;
 SITES().forEach(s=>s.inv.forEach(i=>{ if(i.qty<STOCK_LOW) logEvent(s,`Stok ${i.name} menipis (${fmt(i.qty)} unit)`,'#B76E00'); }));
 Store.unread=2;
-document.body.classList.toggle('lowp',LOWPOWER); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
+document.body.classList.toggle('lowp',LOWPOWER); document.body.classList.toggle('look-real',LOOK.real); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
 await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'Membangun kota…'); buildOutskirts();
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();

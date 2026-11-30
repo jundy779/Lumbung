@@ -7,7 +7,12 @@
    ========================================================================== */
 const GRID={x0:-2,x1:2,z0:-1,z1:2};
 /* jalan lingkar utara + Gerbang Tol Jagorawi (koordinat dunia) */
-const ZHW=(GRID.z0-0.5)*PZ-ROAD/2-40, HWY={zE:ZHW-2.2,zW:ZHW+2.2,xToll:330,xEnd:620,rTurn:4.4};
+const ZHW=(GRID.z0-0.5)*PZ-ROAD/2-40, HWY={zE:ZHW-2.2,zW:ZHW+2.2,xToll:330,xEnd:620,rTurn:4.4,
+  /* v54: di ruas tol truk memakai lajur kiri (lajur lambat, aturan kendaraan berat), lalu pindah ke lajur gardu
+     Gol II–V (z ±2,2, segaris dengan Jl. Lingkar Utara) di antara xShB dan xShA. Batas kecepatan truk di tol 70 km/j. */
+  zWs:ZHW+6.1, zEs:ZHW-6.1, xShA:400, xShB:368, vToll:14};
+/* pindah lajur halus (kurva S) dari (xa,za) ke (xb,zb), tanpa titik awal */
+function laneShift(xa,za,xb,zb,n=14){ const o=[]; for(let i=1;i<=n;i++){ const u=i/n, k=u*u*(3-2*u); o.push({x:lerp(xa,xb,u),z:lerp(za,zb,k)}); } return o; }
 /* ---------- paths ---------- */
 function finalize(pts){ const L=[0]; for(let i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z)); return {p:pts,L,len:L[L.length-1],ci:0}; }
 function polyPath(pts,r=1.2){
@@ -222,8 +227,8 @@ function dispatch(site,t,bay,m0){
   if(t.mode==='load'&&RAND()<0.85&&(truckCap(t)<=4||tClass(t).reefer)){ const st=freeStore(); if(st){   /* v51: toko dilayani CDD/CDE (dan reefer untuk barang dingin), tronton kering langsung ke luar kota */ t.dest=st.id; st.bays[0].truckId=t.id; sh.destination=st.name; sh.customer=st.name; sh.storeId=st.id; } }
   t.driver=pick(DRIVERS); t.plate=plate(RAND);
   fillCargo(site,t,t.mode==='unload'?t.total:0);
-  t.state='inbound'; t.pos.set(HWY.xEnd-site.ox,0,HWY.zW-site.oz); t.heading=-Math.PI/2; t.v=9; t.solid=true; t.doorsT=0; t.wantDoors=0; t.stuck=0; t.presence=0;
-  setPath(t,inboundPath(site),false,11,4);
+  t.state='inbound'; t.pos.set(HWY.xEnd-site.ox,0,HWY.zWs-site.oz); t.heading=-Math.PI/2; t.v=12; t.solid=true; t.doorsT=0; t.wantDoors=0; t.stuck=0; t.presence=0;
+  setPath(t,inboundPath(site),false,HWY.vToll,4);
   if(t.mode==='unload'&&truckCap(t)>=4){ const F=factoryOf(), d=F&&F.docks.find(o=>!o.truckId); if(d&&RAND()<0.6) factoryStart(site,t,F,d,sh); }   /* CDE tidak mengambil dari pabrik */
 }
 /* ---------- v51: pabrik pemasok ----------
@@ -234,11 +239,12 @@ const factoryOf=()=>Store.get('factories',FACTORY_CONFIG.id);
 function factoryStart(site,t,F,d,sh){ d.truckId=t.id; t.fac=d.code; t.state='factory'; t.pos.set(d.x-site.ox,0,d.z-site.oz); t.heading=-Math.PI/2; t.v=0; t.path=null; t.s=0;
   t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=14+RAND()*10; t.facT=0; if(sh){ sh.origin=F.name; sh.factoryId=F.id; } }
 function factoryExitPath(site,d){ const F=factoryOf(), ox=site.ox, oz=site.oz;
-  return polyPath([{x:d.x-ox,z:d.z-oz},{x:F.exitX-ox,z:d.z-oz},{x:F.exitX-ox,z:HWY.zW-oz},{x:HWY.xToll+7-ox,z:HWY.zW-oz}],5); }
+  const P=polyPath([{x:d.x-ox,z:d.z-oz},{x:F.exitX-ox,z:d.z-oz},{x:F.exitX-ox,z:HWY.zWs-oz},{x:HWY.xShA-ox,z:HWY.zWs-oz}],5), q=inboundPath(site,HWY.xShA);
+  return finalize(P.p.concat(q.p.slice(1))); }
 function factoryRelease(t){ const F=factoryOf(); if(!F) return; for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id) F.leaving=null; }
 function factoryStep(site,t,dt){ const F=factoryOf(), d=F&&F.docks.find(o=>o.code===t.fac);
   t.presence=Math.min(1,t.presence+dt*0.45); t.v=0; t.facT=(t.facT||0)+dt;
-  if(!F||!d){ t.state='inbound'; t.presence=1; setPath(t,inboundPath(site),false,11,4); t.pos.set(HWY.xEnd-site.ox,0,HWY.zW-site.oz); t.heading=-Math.PI/2; return; }
+  if(!F||!d){ t.state='inbound'; t.presence=1; setPath(t,inboundPath(site),false,HWY.vToll,4); t.pos.set(HWY.xEnd-site.ox,0,HWY.zWs-site.oz); t.heading=-Math.PI/2; return; }
   if(t.wait>0){ t.wait-=dt; if(t.wait<=0) t.wantDoors=0; return; }
   if(t.doorsT>0.02||(F.leaving&&F.leaving!==t.id)) return;
   F.leaving=t.id; t.state='inbound'; t.fromFac=true; t.presence=1; t.fac=null; setPath(t,factoryExitPath(site,d),false,8,3);
@@ -251,7 +257,8 @@ function yardTail(s,bay,x0){ const zA=yardZ(s), pts=linePts(x0,s.Zr,x0+2,s.Zr,1)
   for(let i=1;i<=14;i++){ const u=i/14, k=u*u*(3-2*u); pts.push({x:x0+2+u*14,z:s.Zr+(zA-s.Zr)*k}); }
   return pts.concat(linePts(x0+16,zA,bay.x+RY,zA,2).slice(1)); }
 function reversePath(site,bay){ const zA=yardZ(site), pts=arcPts(bay.x+RY,zA-RY,RY,Math.PI/2,Math.PI,30).concat(linePts(bay.x,zA-RY,bay.x,site.zDock,0.5).slice(1)); return finalize(pts); }
-function inboundPath(site){ const zW=HWY.zW-site.oz, x0=HWY.xEnd-site.ox, xt=HWY.xToll+7-site.ox; return finalize(linePts(x0,zW,xt,zW,3)); }
+function inboundPath(site,x0w){ const zW=HWY.zW-site.oz, zs=HWY.zWs-site.oz, x0=(x0w??HWY.xEnd)-site.ox, xt=HWY.xToll+7-site.ox, a=HWY.xShA-site.ox, b=HWY.xShB-site.ox;
+  return finalize(linePts(x0,zs,a,zs,3).concat(laneShift(a,zs,b,zW)).concat(linePts(b,zW,xt,zW,3).slice(1))); }
 function approachPath(site,bay){ const R=HWY.rTurn, b=site.xL+2.2, zW=HWY.zW-site.oz, xt=HWY.xToll+7-site.ox;
   return finalize(linePts(xt,zW,b+R,zW,3).concat(arcPts(b+R,zW+R,R,-Math.PI/2,-Math.PI,16).slice(1)).concat(linePts(b,zW+R,b,site.Zr-5,2).slice(1))
     .concat(arcPts(site.xL+7.2,site.Zr-5,5,Math.PI,Math.PI/2,20).slice(1)).concat(yardTail(site,bay,site.xL+7.2).slice(1))); }
@@ -259,8 +266,9 @@ function departPath(site,bay,fromZ){ const R=HWY.rTurn, a=site.xR-2.2, zE=HWY.zE
   const pts=linePts(bay.x,fromZ,bay.x,site.Zr-RT,0.5).concat(arcPts(bay.x+RT,site.Zr-RT,RT,Math.PI,Math.PI/2,30).slice(1))
   .concat(linePts(bay.x+RT,site.Zr,site.xR-7.2,site.Zr,2).slice(1)).concat(arcPts(site.xR-7.2,site.Zr-5,5,Math.PI/2,0,20).slice(1))
   .concat(linePts(a,site.Zr-5,a,zE+R,2).slice(1)).concat(arcPts(a+R,zE+R,R,Math.PI,Math.PI*1.5,16).slice(1)).concat(linePts(a+R,zE,xt,zE,3).slice(1)); return finalize(pts); }
-function highwayOutPath(site){ const zE=HWY.zE-site.oz; return finalize(linePts(HWY.xToll-7-site.ox,zE,HWY.xEnd-site.ox,zE,3)); }
-const TRUCK_SPAWN={x:HWY.xEnd,z:HWY.zW};
+function highwayOutPath(site){ const zE=HWY.zE-site.oz, zs=HWY.zEs-site.oz, a=HWY.xShA-site.ox, b=HWY.xShB-site.ox;
+  return finalize(linePts(HWY.xToll-7-site.ox,zE,b,zE,3).concat(laneShift(b,zE,a,zs)).concat(linePts(a,zs,HWY.xEnd-site.ox,zs,3).slice(1))); }
+const TRUCK_SPAWN={x:HWY.xEnd,z:HWY.zWs};
 /* ---------- gerbang check-in truk & area tunggu (v32) ----------
    Semua truk berhenti di palang ujung jalan masuk halaman (akhir kurva masuk dari jalan depan), petugas gerbang
    mengecek surat jalan, lalu palang naik. Truk yang belum dapat bay menunggu di lajur halaman antara palang dan bay
@@ -677,7 +685,7 @@ function truckStep(site,t,dt){
       if(moveStep(t,dt,block)){ release(site,t); t.state='toll_out'; t.wait=1.6; }
       break; }
     case 'toll_out':
-      t.wait-=dt; if(t.wait<=0){ t.state='highway'; setPath(t,highwayOutPath(site),false,11,4); }
+      t.wait-=dt; if(t.wait<=0){ t.state='highway'; setPath(t,highwayOutPath(site),false,HWY.vToll,4); }
       break;
     case 'highway': {
       const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t));
@@ -936,7 +944,8 @@ function personStep(ctx,p,dt){
     const h0=p.heading;
     /* v39: pekerja yang sedang ke/dari kantin hanya antre di belakang orang yang berjalan searah; orang yang diam (sedang bekerja/makan) dilewati */
     const oth=ctx.people.filter(q=>q!==p&&(p.lunch?q.v>=0.05&&Math.cos(q.heading-p.heading)>0.3:(q.v<0.05||Math.cos(q.heading-p.heading)>-0.3)));
-    if(p.xing){ for(let k=oth.length-1;k>=0;k--) if(!oth[k].xing) oth.splice(k,1); }   /* v49: penyeberang yang sedang di zebra hanya antre di belakang penyeberang lain; orang yang menunggu lampu atau berjalan di sudut trotoar tidak menahannya di tengah jalan */
+    if(p.xing){ for(let k=oth.length-1;k>=0;k--) if(!oth[k].xing) oth.splice(k,1); }
+    if(p.plan==='sortsack'){ for(let k=oth.length-1;k>=0;k--){ const q=oth[k]; if(q.v<0.05&&(q.plan==='sortsack'||q.plan==='sortind')) oth.splice(k,1); } }   /* v54: petugas karung boleh melewati rekan sorter yang sedang diam di posnya (lajur sorter sempit, dulu saling tunggu di seed 20 21 cycle) */   /* v49: penyeberang yang sedang di zebra hanya antre di belakang penyeberang lain; orang yang menunggu lampu atau berjalan di sudut trotoar tidak menahannya di tengah jalan */
     const done=moveStep(p,dt,lookAhead(p,p.plan==='orderpick'||(ctx.xd&&p.plan==='supervisor')?oth.concat(ctx.forks):oth));
     p.heading=lerpAngle(h0,p.heading,0.45);
     if(done){ p.act.shift(); return; }
