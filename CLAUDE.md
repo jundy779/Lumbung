@@ -2,9 +2,11 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 54.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 54.1.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v54.1 (30 Nov 2026), lingkaran halus (hanya tampilan)**: d_part1 `RTOL` (0,004 m; LOWP 0,008), `RCAP` (48; LOWP 28), `RCAP_S` (bola 24; LOWP 16), `rseg(r,s,cap)` = max(s, ceil(π/acos(1−RTOL/r))). Dipakai `gCyl`, `gCone`, `gSph`, `gCylT`, `gHemi`, `gCap` (rad), `gTire`, `gWheelLo`, `gRim`; argumen `s` sekarang batas bawah. **Lingkaran baru pakai helper ini atau `rseg`, jangan angka segmen tetap.** Geometri mentah yang sengaja bersegi (atap limas `ConeGeometry(…,4)`, batang pohon instanced 5 sisi) tidak ikut.
 
 **Perubahan v54 (30 Nov 2026), jalan tol vs jalan biasa (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - c_sim: `HWY` menambah `zWs=ZHW+6,1`/`zEs=ZHW−6,1` (lajur kiri tol untuk truk), `xShA=400`/`xShB=368` (ruas pindah lajur ke gardu Gol II–V di ±2,2, segaris Jl. Lingkar Utara), `vToll=14` (70 km/j). `laneShift(xa,za,xb,zb)` = kurva S. `inboundPath(site,x0w)` (lajur kiri → pindah lajur → gardu `xToll+7`), `highwayOutPath` (gardu `xToll−7` → pindah lajur → lajur kiri), `factoryExitPath` masuk lajur kiri lalu memakai `inboundPath(site,xShA)`, `TRUCK_SPAWN` dan posisi muncul truk di `zWs`.

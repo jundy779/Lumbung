@@ -1345,7 +1345,7 @@ Object.assign(I18N_EN,{
   'Menambal ban motor':'Patching a motorbike tyre','Memompa ban':'Inflating a tyre','Menambal dan memompa ban motor':'Patching and inflating motorbike tyres','Kembali ke motor':'Back to the motorbike',
   'Menjaga kebersihan masjid':'Keeping the mosque clean','merapikan sandal':'tidying the sandals','ikut sholat berjamaah':'joining congregational prayer','Menyapu halaman masjid':'Sweeping the mosque yard','Merapikan sandal jamaah':'Tidying worshippers\' sandals',
   'Deretan warung':'Row of stalls','Makan':'Eating','ngopi':'having coffee','mengobrol di warung':'chatting at the stalls','Makan di {0}':'Eating at {0}','Mengobrol di {0}':'Chatting at {0}','Pindah ke {0}':'Moving to {0}','Ngopi & mengobrol':'Coffee & chat','Menunggu tempat duduk':'Waiting for a seat',
-  'Ke masjid':'To the mosque','Subuh':'Fajr','Dzuhur':'Dhuhr','Ashar':'Asr','Maghrib':'Maghrib','Isya':'Isha','Sholat {0} berjamaah':'{0} congregational prayer','Ke masjid · {0}':'To the mosque · {0}',
+  'Ke masjid':'To the mosque','Subuh':'Fajr','Dzuhur':'Dhuhr','Ashar':'Asr','Maghrib':'Maghrib','Isya':'Isha','Sholat {0} berjamaah':'{0} congregational prayer','Sholat Subuh berjamaah':'Fajr congregational prayer','Sholat Dzuhur berjamaah':'Dhuhr congregational prayer','Sholat Ashar berjamaah':'Asr congregational prayer','Sholat Maghrib berjamaah':'Maghrib congregational prayer','Sholat Isya berjamaah':'Isha congregational prayer','Ke masjid · {0}':'To the mosque · {0}',
   'Kampung':'Neighbourhood','bensin & solar {0} jam':'petrol & diesel {0} hours','masjid':'mosque','warung makan':'food stall','kopi':'coffee','bakso':'meatball soup','sembako':'groceries','petugas SPBU':'fuel attendant',
   'Warung siang ramai':'Stalls busy at lunchtime','{0} pembeli':'{0} customers','makan':'eating','mengobrol':'chatting','warga':'residents','pedagang':'stall keepers','dan petugas SPBU':'and fuel attendants',
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
@@ -3775,12 +3775,17 @@ function gR(w,h,d,r,forceS){
 }
 const gCache={};
 const memo=(k,f)=>gCache[k]||(gCache[k]=f());
-const gCyl=(r,h,s=14)=>memo('c'+r+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r,r,h,s));
-const gCone=(r,h,s=20)=>memo('k'+r+'|'+h+'|'+s,()=>new THREE.ConeGeometry(r,h,s));
-const gSph=(r,s=14)=>memo('s'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s*0.75)));
+/* v54.1: jumlah segmen lingkaran dihitung dari jari-jari, bukan angka tetap. Tepi poligon bersisi n menyimpang r·(1−cos(π/n)) dari lingkaran;
+   batas RTOL (4 mm desktop, 8 mm LOWP) ≈ di bawah 1 px pada zoom terdekat. s hanya batas bawah. Bola dibatasi lebih rendah karena dipakai
+   berskala (kanopi pohon gaya klasik) dan jumlah segitiganya kuadrat. */
+const RTOL=LOWP?0.008:0.004, RCAP=LOWP?28:48, RCAP_S=LOWP?16:24;
+const rseg=(r,s=8,cap=RCAP)=>{ r=Math.abs(r); if(!(r>RTOL)) return s; return Math.max(s,Math.min(cap,Math.ceil(Math.PI/Math.acos(1-RTOL/r)))); };
+const gCyl=(r,h,s=14)=>{ s=rseg(r,s); return memo('c'+r+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r,r,h,s)); };
+const gCone=(r,h,s=20)=>{ s=rseg(r,s); return memo('k'+r+'|'+h+'|'+s,()=>new THREE.ConeGeometry(r,h,s)); };
+const gSph=(r,s=14)=>{ s=rseg(r,s,RCAP_S); return memo('s'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s*0.75))); };
 const gIco=(d=1)=>memo('ico'+d,()=>new THREE.IcosahedronGeometry(1,d));
 const gPlane=(w,h)=>memo('pl'+w+'|'+h,()=>new THREE.PlaneGeometry(w,h));
-const gCylT=(r0,r1,h,s=7)=>memo('ct'+r0+'|'+r1+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r0,r1,h,s));
+const gCylT=(r0,r1,h,s=7)=>{ s=rseg(Math.max(r0,r1),s); return memo('ct'+r0+'|'+r1+'|'+h+'|'+s,()=>new THREE.CylinderGeometry(r0,r1,h,s)); };
 /* v44: pohon realistis. Kanopi = beberapa gumpal daun dengan warna sedikit beda (bagian atas lebih terang kena matahari),
    palem untuk deretan tepi jalan. Variasi dari hash posisi, bukan RNG, supaya tidak menggeser urutan acak tata letak */
 const TREE_G=[0x4E7E34,0x5A8A3B,0x46702F,0x628E40,0x55813A];
@@ -3796,19 +3801,19 @@ function realTree(P,x,z,s,kind,ox=0,oz=0){ const hsh0=hsh, hs=(a,b,k)=>hsh0(a+ox
   P.add(gIco(1),g,x,cy,z,h*6,s*1.05,s*0.82,s*1.05);
   for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*5, r=s*0.55, k=0.62+hs(x,z,i+3)*0.2; P.add(gIco(0),hi(g,(i%2?-0.02:0.025)),x+Math.sin(a)*r,cy-s*0.12+hs(x,z,i+9)*s*0.25,z+Math.cos(a)*r,a,s*k,s*k*0.85,s*k); }
   P.add(gIco(0),hi(g,0.05),x+s*0.12,cy+s*0.42,z-s*0.1,h*4,s*0.66,s*0.5,s*0.66); }
-const gHemi=(r,s=14)=>memo('h'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s/2),0,Math.PI*2,0,Math.PI/2));
-function gCap(r,len,seg=8,rad=12){ return memo('cap'+r+'|'+len+'|'+seg+'|'+rad,()=>{const pts=[];
+const gHemi=(r,s=14)=>{ s=rseg(r,s,RCAP_S); return memo('h'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s/2),0,Math.PI*2,0,Math.PI/2)); };
+function gCap(r,len,seg=8,rad=12){ rad=rseg(r,rad,RCAP_S); return memo('cap'+r+'|'+len+'|'+seg+'|'+rad,()=>{const pts=[];
   for(let i=0;i<=seg;i++){const a=-Math.PI/2+i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),-len/2+Math.sin(a)*r));}
   for(let i=0;i<=seg;i++){const a=i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),len/2+Math.sin(a)*r));}
   return new THREE.LatheGeometry(pts,rad);}); }
-function gTire(R,ri,w,c=0.09){ return memo('tire'+R+'|'+w,()=>{const pts=[], h=w/2;
+function gTire(R,ri,w,c=0.09){ const n=rseg(R,18); return memo('tire'+R+'|'+w+'|'+n,()=>{const pts=[], h=w/2;
   pts.push(new THREE.Vector2(ri,-h));
   for(let i=0;i<=6;i++){const a=-Math.PI/2+i/6*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,-h+c+Math.sin(a)*c));}
   for(let i=0;i<=6;i++){const a=i/6*Math.PI/2; pts.push(new THREE.Vector2(R-c+Math.cos(a)*c,h-c+Math.sin(a)*c));}
   pts.push(new THREE.Vector2(ri,h));
-  const g=new THREE.LatheGeometry(pts,18); g.rotateZ(Math.PI/2); return g;}); }
-const gWheelLo=()=>memo('wlo',()=>{const g=new THREE.CylinderGeometry(0.32,0.32,0.24,10); g.rotateZ(Math.PI/2); return g;});
-const gRim=(r,w)=>memo('rim'+r+'|'+w,()=>{const g=new THREE.CylinderGeometry(r,r,w,16); g.rotateZ(Math.PI/2); return g;});
+  const g=new THREE.LatheGeometry(pts,n); g.rotateZ(Math.PI/2); return g;}); }
+const gWheelLo=()=>memo('wlo',()=>{const g=new THREE.CylinderGeometry(0.32,0.32,0.24,rseg(0.32,10)); g.rotateZ(Math.PI/2); return g;});
+const gRim=(r,w)=>memo('rim'+r+'|'+w,()=>{const g=new THREE.CylinderGeometry(r,r,w,rseg(r,16)); g.rotateZ(Math.PI/2); return g;});
 
 /* ---------- materials ---------- */
 const matC={};

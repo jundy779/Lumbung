@@ -1,5 +1,13 @@
 # Changelog
 
+## v54.1 · 30 Nov 2026
+Benda bulat sekarang benar-benar bulat. Hanya tampilan, sidik jari simulasi 22 skenario regresi sama dengan v54.
+
+- Jumlah sisi lingkaran (roda, ban, velg, tiang, tangki, drum, kepala dan badan orang, kerucut, dan lainnya) tidak lagi angka tetap per benda. Sekarang dihitung dari ukurannya, supaya tepi poligon menyimpang kurang dari 4 mm dari lingkaran asli (8 mm di HP). Di zoom terdekat itu kurang dari 1 piksel.
+- Paling terasa di roda mobil, angkot, pikap, motor, dan forklift kecil yang dulu cuma 10 sisi (kelihatan seperti segi sepuluh). Sekarang 20 sisi.
+- Benda besar dibatasi 48 sisi (28 di HP), bola 24 sisi (16 di HP), supaya beban grafis tetap ringan. Di tampilan dekat gudang jumlah segitiga per frame naik sekitar 4%.
+- Perbaikan terjemahan: aktivitas warga "Sholat Dzuhur berjamaah" (dan empat waktu sholat lainnya) kini punya versi bahasa Inggris. Dulu lolos dari uji bahasa kalau uji tidak jalan pas jam sholat.
+
 ## v54 · 30 Nov 2026
 Fokus rilis ini: jalan tol dan jalan biasa sekarang mudah dibedakan, dan truk memakai tol seperti di dunia nyata.
 
