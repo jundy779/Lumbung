@@ -489,7 +489,9 @@ function syncView(dt,now){
       for(let k=0;k<6;k++){ const life=((now*0.00045)+k/6+b.i*0.13)%1; S.set(n++,b.x+s.ox+Math.sin(k*2.3+b.i)*0.7,PH+2.2+life*1.4,s.fz+s.oz+0.4+life*1.8,0.5+life*1.4); } }
     S.m.visible=n>0; if(n){ S.m.material.opacity=0.28*any; S.update(n); } }
   if(View.gates) for(const G of View.gates){ const tg=G.site.tgate; if(tg) G.piv.rotation.x=tg.armT*1.35; }
-  for(const b of View.barriers){ let want=0; for(const t of Store.tables.trucks.values()){ if(!t.solid) continue; const s=t.site; if(Math.hypot(t.pos.x+s.ox-b.x,t.pos.z+s.oz-b.z)<9&&(t.state==='toll_in'||t.state==='toll_out'||t.v>0.5)){ want=1; break; } }
+  for(const b of View.barriers){ let want=0;
+    if(b.car){ for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0||Math.abs(c.z-b.z)>1.4||Math.abs(c.x-b.x)>6.5) continue; if(c.paidB||c.v>0.5){ want=1; break; } } }   /* v55: palang lajur mobil terbuka setelah tap kartu */
+    else for(const t of Store.tables.trucks.values()){ if(!t.solid) continue; const s=t.site; if(Math.hypot(t.pos.x+s.ox-b.x,t.pos.z+s.oz-b.z)<9&&(t.state==='toll_in'||t.state==='toll_out'||t.v>0.5)){ want=1; break; } }
     b.open+=(want-b.open)*Math.min(1,dt*3); b.piv.rotation.x=-b.dir*b.open*1.35; }
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
   const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
@@ -1681,11 +1683,9 @@ function buildFactoryView(){ const F=Store.get('factories',FACTORY_CONFIG.id); i
   const B=new Parts(), LN=new Parts();
   const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, ACC=0x0E7C4A, PX0=dx+3.2;
   const AZ0=-141, AZ1=z1+7, AX1=x1+7;
-  /* halaman beton + jalan keluar ke celah guardrail tol */
+  /* halaman beton; v55: keluar lewat sisi barat ke jalan penghubung (LINK.z), bukan ke badan tol */
   B.box(AX1-(ex-6),0.05,AZ1-AZ0,0,0xCBD1DC,(AX1+ex-6)/2,0.025,(AZ1+AZ0)/2);
-  B.box(9,0.05,AZ0-(ZHW+8.3),0,0xBFC6D3,ex,0.026,(AZ0+ZHW+8.3)/2);
-  for(const k of [-1,1]) LN.box(0.12,0.01,AZ0+1-(ZHW+8.4),0,0xFFFFFF,ex+k*4.2,0.056,(AZ0+1+ZHW+8.4)/2);
-  LN.box(8,0.01,0.4,0,0xFFFFFF,ex,0.056,AZ0+0.5);   /* garis berhenti sebelum masuk tol */
+  LN.box(0.4,0.01,5.8,0,0xFFFFFF,ex-5.6,0.056,LINK.z);   /* garis henti gerbang keluar pabrik */
   for(let z=AZ0+3;z<AZ1-2;z+=4) LN.box(0.12,0.01,2.0,0,0xF0B43C,ex,0.056,z);
   for(const d of F.docks){ for(const k of [-1,1]) LN.box(7.4,0.01,0.12,0,0xF0B43C,PX0-3.7,0.056,d.z+k*1.85); LN.box(0.12,0.01,3.7,0,0xF0B43C,PX0-7.4,0.056,d.z); }
   /* gedung: dinding, list hijau, atap gergaji */
@@ -1718,14 +1718,14 @@ function buildFactoryView(){ const F=Store.get('factories',FACTORY_CONFIG.id); i
     for(const k of [-1,1]) B.box(0.14,5.6,0.14,0.02,0x8A93A8,sx-1.6,2.8,sz+k*1.6); B.box(3.4,0.2,0.6,0.03,0x9AA3BA,sx-3.0,11.0,sz); }
   { const chx=x1-3, chz=z1-3; for(let k=0;k<6;k++) B.add(gCyl(0.9-k*0.05,2.8,14),k%2?0xE5484D:0xF4F6FB,chx,H+1.4+k*2.8-2.8,chz); }
   /* pos jaga di jalan keluar */
-  B.box(2.2,2.6,2.2,0.15,0xF4F6FB,ex-4.4,1.3,AZ0+3.6); B.box(2.5,0.2,2.5,0.06,ACC,ex-4.4,2.7,AZ0+3.6); B.box(1.2,1.0,2.24,0.05,0x9DB4EE,ex-4.4,1.75,AZ0+3.6);
+  { const px=ex-8.6, pz=LINK.z+5.6; B.box(2.2,2.6,2.2,0.15,0xF4F6FB,px,1.3,pz); B.box(2.5,0.2,2.5,0.06,ACC,px,2.7,pz); B.box(2.24,1.0,1.2,0.05,0x9DB4EE,px,1.75,pz-0.5); }
   /* tumpukan palet produk siap kirim & krat kosong */
   const pr=rng(strHash(F.id+'#pal'));
   for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let l=0;l<(pr()<0.6?2:1);l++) makePallet_static(pr()<0.3?'white':'box',pr,2,x0+3+i*1.3,GY+l*1.18,z1+2.4+j*1.3,0.9,g);
   for(let i=0;i<4;i++) makePallet_static('crate',pr,1,x0+14+i*1.4,GY,z1+2.4,0.9,g);
   const FN=new Parts(); const fence=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/3); for(let i=0;i<=n;i++){ const u=i/n; FN.add(gCyl(0.05,1.8,6),0x8A93A8,ax+(bx-ax)*u,0.9,az+(bz-az)*u); }
     FN.box(Math.abs(bx-ax)+0.1,1.5,Math.abs(bz-az)+0.1,0,0xB9C1D2,(ax+bx)/2,0.85,(az+bz)/2); };
-  fence(AX1,AZ0,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,AZ0+6,ex-6,AZ1); fence(ex+4.6,AZ0,AX1,AZ0);
+  fence(AX1,AZ0,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,LINK.z+3.6,ex-6,AZ1); fence(ex-6,AZ0,AX1,AZ0);
   const fm=FN.build(.8); fm.material.transparent=true; fm.material.opacity=0.55; g.add(fm);
   for(const [x,z] of [[AX1+3,-128],[ex-9,-128],[ex-9,-112],[x1+2,AZ1+4]]) if(LOOK.real) realTree(B,x,z,0.9,0); else { B.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); B.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); }
   for(const [x,z] of [[ex-3.6,-132],[ex-3.6,-118],[ex+4.5,AZ1-2],[x1-6,AZ0+1.5]]){ B.add(gCyl(0.07,6,6),0x9AA3BA,x,3,z); B.box(0.5,0.12,0.25,0.03,0x5A6178,x,6,z); View.lampPts.push([x,5.8,z]); }

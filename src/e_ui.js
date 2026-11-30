@@ -71,7 +71,7 @@ function truckStatus(t){
   switch(t.state){
     case 'away': return ['Dijadwalkan','mut'];
     case 'factory': return ['Dimuat di pabrik','info'];
-    case 'inbound': return [t.fromFac&&t.pos.x+t.site.ox>HWY.xEnd-4?'Keluar pabrik':'Di jalan tol','info'];
+    case 'inbound': return ['Di jalan tol','info'];
     case 'to_store': return ['Menuju toko','info'];
     case 'transfer': return ['Antar-gudang','info'];
     case 'store_prep': case 'store_reverse': return ['Docking di toko','warn'];
@@ -80,7 +80,7 @@ function truckStatus(t){
     case 'leave': return ['Berangkat','mut'];
     case 'toll_in': case 'toll_out': return ['Gerbang tol','warn'];
     case 'highway': return ['Di jalan tol','mut'];
-    case 'approach': return [t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
+    case 'approach': return [t.fromFac&&t.s<40?'Keluar pabrik':t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
     case 'gate': return ['Check-in gerbang','warn'];
     case 'yard_wait': return ['Area tunggu','warn'];
     case 'prep': case 'reverse': return ['Docking','info'];
@@ -844,9 +844,10 @@ function hoverInfo(r){ if(!r) return null; switch(r.kind){
   default: return null; } }
 /* v38: info jalan saat kursor di atas aspal (membedakan jalan tol, arteri, dan jalan kota) */
 function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0=HWY.xToll-16;
-  if(Math.abs(z-ZHW)<13.4&&x>HWY.xToll-40){ if(x<HWY.xToll+28) return ['Gerbang Tol Jagorawi','Gardu tol otomatis · tap kartu uang elektronik · lajur tengah Gol II–V untuk truk, lajur luar Gol I'];
-    if(Math.abs(z-ZHW)<11.2) return ['Tol Jagorawi','Jalan tol berbayar · beton 2×2 lajur, median · truk di lajur kiri, 60–80 km/j · tanpa lampu merah']; }
-  if(Math.abs(z-ZHW)<half) return ['Jl. Lingkar Utara','Jalan arteri, bukan tol (gratis) · 2 lajur, maks 50 km/j · garis ganda: dilarang menyalip'];
+  if(Math.abs(z-ZHW)<13.4&&x>HWY.xToll-40){ if(x<HWY.xToll+28) return ['Gerbang Tol Jagorawi','Gardu tol otomatis · tap kartu uang elektronik · lajur dalam Gol I untuk mobil · lajur tengah Gol II–V untuk truk'];
+    if(Math.abs(z-ZHW)<11.2) return ['Tol Jagorawi','Jalan tol berbayar · beton 2×2 lajur, median · tanpa persimpangan sebidang · truk di lajur kiri, 60–80 km/j']; }
+  if((x>LINK.x-3.6&&x<FACTORY_CONFIG.exitX-6&&Math.abs(z-LINK.z)<3.6)||(Math.abs(x-LINK.x)<3.6&&z>ZHW+ROAD/2&&z<LINK.z)) return ['Jl. Penghubung Pabrik',`Jalan non-tol ke ${FACTORY_CONFIG.name} · simpang tiga di Jl. Lingkar Utara`];
+  if(Math.abs(z-ZHW)<half) return ['Jl. Lingkar Utara','Jalan arteri, bukan tol (gratis) · 2 lajur, maks 50 km/j · lampu merah & trotoar · garis ganda: dilarang menyalip'];
   const vx=Object.keys(ROAD_NAMES_V).map(Number).find(v=>Math.abs(x-v)<half), hz=Object.keys(ROAD_NAMES_H).map(Number).find(v=>Math.abs(z-v)<half);
   if(vx!=null&&hz!=null){ const turn=CAR_V.includes(vx)&&CAR_H.includes(hz); return [`Persimpangan ${ROAD_NAMES_H[hz]} × ${ROAD_NAMES_V[vx]}`,turn?'Lampu lalu lintas & penyeberang · boleh lurus, belok kiri/kanan, putar balik':'Lampu lalu lintas & penyeberang · boleh lurus atau putar balik']; }
   if(hz!=null) return [ROAD_NAMES_H[hz],CAR_H.includes(hz)?'Jalan kota · 2 lajur · lalu lintas umum':'Jalan kota · akses kawasan gudang'];
@@ -914,16 +915,16 @@ function updateRoute(){
   const xB=t.xfer&&Store.get('sites',t.xfer), gEnd=B=>{ const g=siteGate(B); return {x:B.ox+g.xc,z:B.oz+yardZ(B)}; };
   if(t.state==='transfer'&&xB){ if(t.path) push(t.path,t.s+2); routeEnd={...gEnd(xB),text:`Ke ${xB.name}`,sub:`antar-gudang · ${t.cargo.filter(Boolean).length} palet`}; drawRoute(pts,site); return; }
   if(xB&&['docked','pull','close'].includes(t.state)){ const P=siteTripPath(site,t,xB); if(P) push(P,0); routeEnd={...gEnd(xB),text:`Ke ${xB.name}`,sub:'antar-gudang · check-in di gerbang'}; drawRoute(pts,site); return; }
-  const facD=t.state==='factory'&&t.fac&&factoryOf()&&factoryOf().docks.find(d=>d.code===t.fac); if(facD) push(factoryExitPath(site,facD),0);
-  const fromTxt=t.fromFac||facD?{x:FACTORY_CONFIG.dockX,z:(FACTORY_CONFIG.z0+FACTORY_CONFIG.z1)/2,text:`Dari ${FACTORY_CONFIG.name}`,sub:facD?'sedang dimuat · lalu masuk Tol Jagorawi':'via Tol Jagorawi'}:null;
-  if(t.queued&&['factory','inbound','toll_in','approach','gate','yard_wait'].includes(t.state)){ if(t.path) push(t.path,t.s+2); if(t.state==='factory'||t.state==='inbound'||t.state==='toll_in') push(approachPath(site,gatePseudo(site)),0);
+  const facD=t.state==='factory'&&t.fac&&factoryOf()&&factoryOf().docks.find(d=>d.code===t.fac); if(facD) push(factoryRoutePath(site,facD,(!t.queued&&t.bay)||gatePseudo(site)),0);
+  const fromTxt=t.fromFac||facD?{x:FACTORY_CONFIG.dockX,z:(FACTORY_CONFIG.z0+FACTORY_CONFIG.z1)/2,text:`Dari ${FACTORY_CONFIG.name}`,sub:facD?'sedang dimuat · lalu lewat jalan penghubung':'via jalan penghubung'}:null;
+  if(t.queued&&['factory','inbound','toll_in','approach','gate','yard_wait'].includes(t.state)){ if(t.path) push(t.path,t.s+2); if(t.state==='inbound'||t.state==='toll_in') push(approachPath(site,gatePseudo(site)),0);
     const g=siteGate(site); routeEnd={x:site.ox+g.headX,z:site.oz+yardZ(site),text:`Area tunggu ${site.name}`,sub:t.xferFrom?`dari ${Store.get('sites',t.xferFrom).name} · ${qText(t)}`:qText(t)}; drawRoute(pts,site); return; }
   if(['factory','inbound','toll_in','approach','gate','prep','reverse'].includes(t.state)&&t.bay){
     if(t.path) push(t.path,t.s+2);
-    if(t.state==='factory'||t.state==='inbound'||t.state==='toll_in') push(approachPath(site,t.bay),0);
+    if(t.state==='inbound'||t.state==='toll_in') push(approachPath(site,t.bay),0);
     if(t.state!=='reverse') push(reversePath(site,t.bay),0);
     destRing.position.set(t.bay.x+site.ox,0.15,site.zDock+site.oz); destRing.visible=true;
-    if(fromTxt&&(t.state==='factory'||t.state==='inbound')) routeEnd=fromTxt; else if(t.state==='inbound') routeEnd={x:HWY.xToll,z:ZHW,text:`Dari ${t.place}`,sub:'keluar Gerbang Tol Jagorawi'};
+    if(fromTxt&&(t.state==='factory'||t.state==='approach')) routeEnd=fromTxt; else if(t.state==='inbound') routeEnd={x:HWY.xToll,z:ZHW,text:`Dari ${t.place}`,sub:'keluar Gerbang Tol Jagorawi'};
   } else if(['to_store','store_prep','store_reverse'].includes(t.state)){
     const st=Store.get('stores',t.dest); if(t.path) push(t.path,t.s+2); if(t.state==='to_store') push(storeReversePath(site,st),0);
     routeEnd={x:st.ox+st.bays[0].x,z:st.oz+st.zDock,text:`Bongkar di ${st.name}`,sub:`${t.cargo.filter(Boolean).length} palet · lalu ambil retur`};

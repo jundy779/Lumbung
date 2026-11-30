@@ -1,5 +1,27 @@
 # Changelog
 
+## v55 · 30 Nov 2026
+Fokus rilis ini: tata jalan yang sesuai aturan jalan tol di Indonesia, dan mobil kota ikut lewat Jl. Lingkar Utara dan Tol Jagorawi.
+
+**Kenapa**
+- PP 23/2024 tentang Jalan Tol mensyaratkan jalan tol tanpa persimpangan sebidang, dan tol hanya disambung ke jalan umum lewat jalan penghubung.
+- Persimpangan berlampu merah di Jl. Lingkar Utara itu sah karena jalannya arteri, bukan tol. Masalahnya, arteri itu menyambung lurus dari tol dengan pagar besi seperti jalan bebas hambatan, jadi terlihat seperti tol yang punya lampu merah.
+- Ada juga pelanggaran beneran: truk pabrik pemasok masuk ke badan tol lewat celah guardrail.
+
+**Jalan**
+- Jl. Lingkar Utara sekarang jelas jalan kota: trotoar berkerb dan lampu jalan di kedua sisi, menggantikan pagar besi. Trotoar terputus di mulut persimpangan.
+- Celah guardrail pabrik dihapus, guardrail tol utuh di kedua sisi.
+- Jalan penghubung pabrik (non-tol) baru: dari halaman pabrik ke barat sejajar tol (tidak menyentuh badan tol), lalu simpang tiga di Jl. Lingkar Utara dengan garis henti dan papan "Jl. Penghubung Pabrik · Bukan jalan tol".
+- Gerbang Tol Jagorawi: lajur dalam (segaris arteri) sekarang Gol I untuk mobil, lajur tengah (segaris lajur kiri tol) Gol II–V untuk truk, lajur luar tutup. Palang lajur mobil ikut naik setelah mobil tap kartu.
+- Tooltip jalan: tol "tanpa persimpangan sebidang", arteri "lampu merah & trotoar", tooltip baru untuk jalan penghubung.
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- 24 mobil kota sekarang lewat Jl. Lingkar Utara dan Tol Jagorawi. Mereka berhenti di lampu merah arteri dan tap kartu ±2 dtk di gardu Gol I sebelum palang naik.
+- Mobil dan truk di arteri sekarang saling melihat dan antre satu sama lain. Dulu tidak perlu, karena mobil tidak pernah ada di jalan itu.
+- Truk masuk dan keluar gardu lewat lajur tengah, lalu pindah ke lajur arteri di depan corong gerbang. Arah keluar kota: truk dan mobil hanya berpisah lajur, tidak saling potong. Arah masuk kota: satu-satunya titik gabung ada tepat setelah gardu, dan dipakai bergantian (satu jenis kendaraan pada satu waktu). Kendaraan yang masih terhalang di depan titik gabung (misalnya sedang tap kartu, atau ada mobil di depannya) tidak memegang giliran, supaya tidak saling kunci.
+- Truk pabrik keluar lewat jalan penghubung, menunggu giliran di simpang tiga, lalu langsung menuju gudang tanpa lewat gardu tol.
+- Perbaikan yang ikut terungkap: mobil yang "terlanjur jalan" saat kuning tapi akhirnya berhenti sebelum garis kini kembali mengikuti lampu. Mobil yang menunggu ruang kosong di seberang persimpangan juga keluar dari antrean. Dulu mobil dari utara di x=250 bisa menahan mobil arteri satu fase hijau penuh (±34 dtk).
+
 ## v54.1 · 30 Nov 2026
 Benda bulat sekarang benar-benar bulat. Hanya tampilan, sidik jari simulasi 22 skenario regresi sama dengan v54.
 

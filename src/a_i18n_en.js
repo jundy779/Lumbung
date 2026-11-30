@@ -274,6 +274,10 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v55: jalan penghubung pabrik, mobil di arteri & tol */
+  'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
+  'Jl. Penghubung Pabrik':'Factory Link Road','Bukan jalan tol':'Not a toll road','Jalan non-tol ke {0}':'Non-toll road to {0}','simpang tiga di Jl. Lingkar Utara':'T-junction on Jl. Lingkar Utara',
+  'lalu lewat jalan penghubung':'then via the link road','via jalan penghubung':'via the link road',
   /* v54: jalan tol vs jalan biasa */
   'berbayar':'paid','truk di lajur kiri':'trucks keep left','bayar kartu uang elektronik':'pay by e-money card','Jalan arteri (bukan tol)':'Arterial road (not a toll road)',
   'Gardu tol otomatis':'Automatic toll booths','tap kartu uang elektronik':'tap an e-money card','lajur tengah Gol II–V untuk truk':'centre lanes Class II–V for trucks','lajur luar Gol I':'outer lanes Class I',
