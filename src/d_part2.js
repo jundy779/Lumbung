@@ -196,6 +196,14 @@ function buildSiteView(s){
     for(let k=0;k<3;k++) TP.add(gCyl(0.05,0.1,8),0xFFFFFF,LX-2.5,1.11,LZ+0.5+k*0.18);
     TP.add(gCyl(0.16,0.42,12),0x7FC4F0,LX-2.62,1.27,LZ+0.25); TP.add(gCyl(0.24,0.12,12),0x5A6178,LX+2.7,0.06,LZ-1.4); TP.add(gSph(0.42,10),0x5FB880,LX+2.7,0.55,LZ-1.4);
     decal(g,storeSign('Pos Sopir','#2E5BFF'),2.0,0.32,LX,2.5,LZ+1.84);
+    /* v59: kantor admin (dua loket surat jalan menghadap jalur pejalan kaki, petugas di balik kaca) */
+    if(L.adm){ const A=L.adm, xe=A.wall, xw=xe-3.0, z0=A.z[0]-0.6, z1=A.z[1]+0.6, zc=(z0+z1)/2, H=2.75;
+      ST.box(3.5,0.04,z1-z0+0.5,0.1,0xE7EBF7,(xe+xw)/2+0.25,0.1,zc);
+      TP.box(3.0,H,z1-z0,0.06,0xF4F6FB,(xe+xw)/2,H/2+0.1,zc); TP.box(3.3,0.22,z1-z0+0.35,0.05,0x2E5BFF,(xe+xw)/2,H+0.2,zc);
+      for(const zw of A.z){ TP.box(0.05,0.9,0.78,0,0x9DBBFF,xe+0.01,1.45,zw); TP.box(0.3,0.05,0.86,0.02,0x9C6B3E,xe+0.14,0.98,zw); TP.box(0.07,0.06,0.9,0.02,0x5A6178,xe+0.03,1.92,zw);
+        TP.box(0.26,0.42,0.36,0.05,0x2E5BFF,xe-0.55,1.06,zw); TP.add(gSph(0.12,10),0xC98F65,xe-0.55,1.42,zw); TP.box(0.5,0.05,0.7,0.02,0xD9DEEE,xe-0.32,0.88,zw); }
+      TP.box(0.06,2.0,0.8,0.02,0x5A6178,xe+0.01,1.05,z0+0.05); kBack(kSign(g,'Kantor Admin','Surat jalan · Dokumen',xe+0.03,H-0.35,zc,Math.PI/2,1.9,0.55,'#2E5BFF'),1.9,0.55);
+      BB.add(3.5,z1-z0+0.6,(xe+xw)/2,zc,0.07,true); }
     BB.add(7.4,5.2,LX,LZ,0.07,true);
     const wz=s.walkZ, x0=s.walkX, x1=Math.max(...bxs)+3; for(let x=x0;x<x1;x+=1.4){ LN.box(0.8,0.01,0.1,0,0xFFFFFF,x+0.4,0.1,wz-0.75); LN.box(0.8,0.01,0.1,0,0xFFFFFF,x+0.4,0.1,wz+0.75); }
     for(let z=L.entry.z;z<wz;z+=1.4){ LN.box(0.1,0.01,0.8,0,0xFFFFFF,x0-0.75,0.1,z+0.4); LN.box(0.1,0.01,0.8,0,0xFFFFFF,x0+0.75,0.1,z+0.4); } }

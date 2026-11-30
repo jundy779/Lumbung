@@ -101,7 +101,7 @@ const link=(id,txt)=>`<span class="linkbtn" data-sel="${esc(id)}">${esc(txt)}</s
 const dot=c=>`<i class="cdot" style="background:${cssColor(c)}"></i>`;
 function crewLabel(t){ const d=t.crew; if(t.state==='away') return '—'; if(!d||!d.on) return 'di kabin';
   if(d.task==='door') return d.phase==='door'?(t.wantDoors?'membuka':'menutup')+' pintu belakang':d.phase==='toCab'||d.phase==='in'?'kembali ke kabin':'menuju pintu belakang';
-  if(d.task==='rest'){ if(d.phase==='out'||d.phase==='toLounge') return 'menuju Pos Sopir'; if(d.phase==='lounge') return ({sit:'istirahat',sitchat:'ngobrol',chat:'ngobrol dengan sopir lain',phone:'menelepon',drink:'ngopi'}[d.pose]||'istirahat')+' di Pos Sopir'; return 'kembali ke truk'; }
+  if(d.task==='rest'){ if(d.phase==='admin') return 'menyerahkan surat jalan di kantor admin'; if(d.phase==='out'||d.phase==='toLounge') return d.admDone===false?'menuju kantor admin':'menuju Pos Sopir'; if(d.phase==='lounge') return ({sit:'istirahat',sitchat:'ngobrol',chat:'ngobrol dengan sopir lain',phone:'menelepon',drink:'ngopi'}[d.pose]||'istirahat')+' di Pos Sopir'; return 'kembali ke truk'; }
   if(d.task==='wait') return d.phase==='waiting'?'menunggu di samping truk':d.phase==='back'||d.phase==='in'?'kembali ke kabin':'turun dari kabin';
   return 'di luar kabin'; }
 const truckEta=t=>t.state==='factory'?Math.max(2,Math.ceil((Math.max(0,t.wait)/60+340/(9*WX.speed)/60)*4)+1):t.state==='away'?Math.max(2,Math.ceil(t.wait/20/WX.arrive)+2):['inbound','toll_in','approach','transfer'].includes(t.state)&&t.path?Math.max(1,Math.ceil((t.path.len-t.s)/(9*WX.speed)/60*4)):0;

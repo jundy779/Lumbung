@@ -522,10 +522,12 @@ function crewStartRest(site,t){
   const pairWanted=free.filter(i=>{ const sp=L.spots[i]; return sp.pair!=null&&L.spots[sp.pair].who; });
   const pickI=pairWanted.length&&RAND()<0.75?pick(pairWanted):pick(free), sp=L.spots[pickI]; sp.who=t.id;
   const d=crewOut(t); d.task='rest'; d.phase='out'; d.spot=pickI; d.safe=true; t.circ=truckCirc(t);
-  const front=cabL(t,-1.62,3.95);
-  d.route=[front,{x:front.x,z:site.walkZ},{x:site.walkX,z:site.walkZ},L.entry,{x:sp.x,z:sp.z}];
+  const front=cabL(t,-1.62,3.95), A=L.adm, ai=A?A.who.findIndex(w=>!w):-1; if(ai>=0) A.who[ai]=t.id; d.adm=ai; d.admDone=ai<0;
+  /* v59: lewat loket kantor admin dulu (serahkan surat jalan), lalu ke Pos Sopir. Dua loket penuh = langsung istirahat */
+  d.route=[front,{x:front.x,z:site.walkZ},{x:site.walkX,z:site.walkZ},...(ai>=0?[{x:A.x,z:A.z[ai]}]:[L.entry,{x:sp.x,z:sp.z}])];
   return true; }
-function crewStartReturn(site,t){ const d=crewOf(t), L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null;
+const admFree=(L,t,d)=>{ const A=L&&L.adm; if(A&&d.adm>=0&&A.who[d.adm]===t.id) A.who[d.adm]=null; d.adm=-1; };
+function crewStartReturn(site,t){ const d=crewOf(t), L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null; admFree(L,t,d);
   const front=cabL(t,-1.62,3.95); d.phase='toTruck'; d.pose=null; d.act=null;
   d.route=[L.entry,{x:site.walkX,z:site.walkZ},{x:front.x,z:site.walkZ},front,cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
 function crewStartWait(t){ const d=crewOut(t); d.task='wait'; d.phase='out'; d.safe=false; d.route=[tLocal(t,-2.4,2.9)]; }
@@ -549,7 +551,9 @@ function crewTick(site,t,dt){
   if(d.task==='rest'){ const L=site.lounge;
     switch(d.phase){
       case 'out': if(crewExit(t,d,dt)) d.phase='toLounge'; break;
-      case 'toLounge': if(crewWalk(site,t,d,dt)){ d.phase='lounge'; const sp=L.spots[d.spot]; d.h=sp.face; d.act=sp.kind; } break;
+      case 'toLounge': if(crewWalk(site,t,d,dt)){ if(!d.admDone){ d.phase='admin'; d.timer=7+(strHash(t.id)%50)/10; d.h=L.adm.face; } else { d.phase='lounge'; const sp=L.spots[d.spot]; d.h=sp.face; d.act=sp.kind; } } break;
+      case 'admin': { const A=L.adm; d.x=A.x; d.z=A.z[d.adm]; d.h=A.face; d.act='admin'; d.timer-=dt; d.pose=d.timer>2.5?'clipboard':'point';   /* serahkan surat jalan, tunggu cap & tanda tangan */
+        if(d.timer<=0){ admFree(L,t,d); d.admDone=true; d.pose=null; d.act=null; const sp=L.spots[d.spot]; d.route=[L.entry,{x:sp.x,z:sp.z}]; d.phase='toLounge'; } break; }
       case 'lounge': { const sp=L.spots[d.spot]; d.x=sp.x; d.z=sp.z; d.h=sp.face; const mate=sp.pair!=null&&L.spots[sp.pair].who&&site.trucks.some(o=>o.id===L.spots[sp.pair].who&&o.crew&&o.crew.phase==='lounge');
         d.pose=sp.kind==='bench'?'sit':sp.kind==='stool'?(mate?'sitchat':'sit'):sp.kind==='counter'?'drink':(mate?'chat':'phone'); d.act=sp.kind==='stand'&&!mate?'phone':sp.kind; break; }
       case 'toTruck': if(crewWalk(site,t,d,dt)){ d.phase='in'; } break;
@@ -566,7 +570,7 @@ function crewDockLife(site,t){ /* dipanggil selama truk docked di gudang */
   const d=crewOf(t), left=t.total-t.done;
   if(t.restPlan&&d.inCab&&left>=2&&t.done/Math.max(1,t.total)<0.6){ if(crewStartRest(site,t)) t.restPlan=false; }
   if(d.task==='rest'&&d.phase==='lounge'&&(left<=1||t.done/Math.max(1,t.total)>=0.8)) crewStartReturn(site,t);
-  if(d.task==='rest'&&(d.phase==='toLounge'||d.phase==='out')&&left<=0){ const L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null; d.phase='toTruck'; d.route=[cabL(t,-1.62,3.95),cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
+  if(d.task==='rest'&&(d.phase==='toLounge'||d.phase==='out'||d.phase==='admin')&&left<=0){ const L=site.lounge, sp=L.spots[d.spot]; if(sp&&sp.who===t.id) sp.who=null; admFree(L,t,d); d.pose=null; d.act=null; d.phase='toTruck'; d.route=[cabL(t,-1.62,3.95),cabL(t,CAB_DOOR.x,CAB_DOOR.z)]; }
   return d.inCab;
 }
 function crewStoreLife(t){ const d=crewOf(t), fin=t.done>=t.total&&t.pending===0&&!t.assigned;

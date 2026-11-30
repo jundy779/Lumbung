@@ -2,9 +2,14 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 58.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 59.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v59 (30 Nov 2026), kantor admin gudang (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
+- b_layout `lounge.adm={x:walkX−0,3, z:[fz+8,45, fz+9,55], face:−π/2, wall:walkX−0,9, who:[null,null]}` (dua loket di sisi barat jalur pejalan kaki vertikal `walkX`, antara `walkZ` dan `lounge.entry`).
+- c_sim `crewStartRest`: memesan loket kosong (`d.adm`, `d.admDone`), rute berhenti di loket; `crewTick` fase `admin` (timer `7+(strHash(id)%50)/10`, tanpa RAND; pose `clipboard` lalu `point`), lalu rute `L.entry → kursi`. `admFree(L,t,d)` dipanggil saat selesai, di `crewStartReturn`, dan di jalan pintas `crewDockLife` (fase `admin` ikut dibatalkan bila muatan habis).
+- d_part2: bangunan Kantor Admin di blok Pos Sopir (`L.adm.wall`, lebar 3 m, dua jendela + meja loket + petugas statis di balik kaca, papan `kSign`). e_ui `crewLabel`: 'menuju kantor admin' / 'menyerahkan surat jalan di kantor admin'. i18n blok "v59".
 
 **Perubahan v58 (30 Nov 2026), Mode Ringan untuk HP RAM 2–4 GB (hanya tampilan, sidik jari 22 skenario regresi sama dengan v57)**:
 - a_core (sebelum `LOOK`): `LIGHT={pref:'auto'|'on'|'off', on}`. Urutan: `?ringan=1|0` > `localStorage['lumbung.light']` (`'1'`/`'0'`, dihapus = otomatis) > `navigator.deviceMemory ≤ 4`. Dibaca sekali saat startup; tombol `[data-light]` di menu Waktu & Cuaca (di bawah Gaya peta, status di `.lnote`) menyimpan lalu memuat ulang.

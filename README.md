@@ -376,6 +376,7 @@ Sejak v45:
 - [x] Simpang Susun Citeureup: pintu keluar & pintu masuk tol di tengah ruas, tanpa persimpangan sebidang · v57
 - [x] Motor dilarang masuk tol · v57
 - [x] Mode Ringan untuk HP RAM 2–4 GB (otomatis, bisa diatur di menu Waktu & Cuaca) · v58
+- [x] Kantor admin gudang: sopir menyerahkan surat jalan sebelum istirahat · v59
 - [ ] Bongkar manual oleh kuli untuk muatan curah/karung, kantor admin gudang, ruang loker
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru

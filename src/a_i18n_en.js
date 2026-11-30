@@ -274,6 +274,8 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v59: kantor admin gudang */
+  'menyerahkan surat jalan di kantor admin':'handing in the delivery note at the admin office','menuju kantor admin':'heading to the admin office','Kantor Admin':'Admin Office','Surat jalan · Dokumen':'Delivery notes · Documents','Loket':'Counter',
   /* v58: Mode Ringan */
   'Mode ringan':'Lite mode','Nyala':'On','Mati':'Off','Sedang nyala':'Currently on','Sedang mati':'Currently off','RAM perangkat ±{0} GB':'Device RAM ±{0} GB',
   'Nyala sendiri di perangkat dengan RAM 4 GB atau kurang':'Turns on by itself on devices with 4 GB of RAM or less',

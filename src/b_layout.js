@@ -88,7 +88,9 @@ function createSite(C,idx){
       {x:LX-1.6,z:LZ-1.15,face:0,kind:'bench'},{x:LX-0.5,z:LZ-1.15,face:0,kind:'bench'},{x:LX+0.6,z:LZ-1.15,face:0,kind:'bench'},
       {x:LX-0.75,z:LZ+0.55,face:Math.PI/2,kind:'stool',pair:4},{x:LX+0.75,z:LZ+0.55,face:-Math.PI/2,kind:'stool',pair:3},
       {x:LX-1.85,z:LZ+1.55,face:-Math.PI/2,kind:'counter'},{x:LX-1.85,z:LZ+0.75,face:-Math.PI/2,kind:'counter'},
-      {x:LX+1.05,z:LZ+2.75,face:-Math.PI/2,kind:'stand',pair:8},{x:LX-0.05,z:LZ+2.75,face:Math.PI/2,kind:'stand',pair:7}]}); }
+      {x:LX+1.05,z:LZ+2.75,face:-Math.PI/2,kind:'stand',pair:8},{x:LX-0.05,z:LZ+2.75,face:Math.PI/2,kind:'stand',pair:7}],
+    /* v59: kantor admin di selatan Pos Sopir, dua loket menghadap jalur pejalan kaki (sopir menyerahkan surat jalan sebelum istirahat) */
+    adm:{x:s.walkX-0.3,z:[fz+8.45,fz+9.55],face:-Math.PI/2,wall:s.walkX-0.9,who:[null,null]}}); }
   /* QC hold pallets */
   for(let i=0;i<2;i++){ const p=newPallet(s,R,i?'crate':'white',2,{type:'hold',id:s.id,index:i},{hold:true}); p.holdPos={x:W/2+3.0+i*1.6,z:fz+3.6+i*0.6}; s.holds.push(p); }
   if(RACK_PROF.has(s.profile)) buildRacks(s); else if(s.profile==='crossdock') buildXd(s); else if(s.profile==='robotic') buildGtp(s);

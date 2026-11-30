@@ -1,5 +1,17 @@
 # Changelog
 
+## v59 · 30 Nov 2026
+Fokus rilis ini: kantor admin di tiap gudang, dari backlog "kantor admin gudang". Sopir sekarang menyerahkan surat jalan dulu sebelum istirahat.
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Sopir yang turun untuk istirahat saat truknya dibongkar/dimuat lewat dulu ke loket kantor admin, berdiri ±7–12 detik menyerahkan surat jalan, lalu lanjut ke Pos Sopir.
+- Ada dua loket. Kalau keduanya sedang dipakai, sopir langsung ke Pos Sopir.
+- Kalau muatan selesai saat sopir masih di loket atau masih di jalan, loket dilepas dan sopir kembali ke truk.
+
+**Tampilan & bahasa**
+- Kantor Admin kecil di selatan Pos Sopir. Dua loket berkaca menghadap jalur pejalan kaki, lengkap dengan meja loket, petugas di balik kaca, pintu, dan papan "Kantor Admin · Surat jalan · Dokumen".
+- Status sopir di panel truk: "menuju kantor admin" dan "menyerahkan surat jalan di kantor admin". Teks baru sudah punya terjemahan bahasa Inggris.
+
 ## v58 · 30 Nov 2026
 Fokus rilis ini: Mode Ringan supaya Lumbung tetap jalan di HP dengan RAM 2–4 GB. Hanya tampilan: simulasi dan sidik jari regresi tidak berubah.
 
