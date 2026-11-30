@@ -314,8 +314,8 @@ function bindEntities(){
   for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId||p.kp) tagRef(m.g,'people',p.id);
     View.people.set(p.id,{rig:m,phase:p.look.seed,ww:0,poseT:0,lx:p.pos.x,lz:p.pos.z,lh:p.heading}); }
   const CP=carPools(Store.tables.cars.size), CV=cityVehPools(Store.tables.cars.size); View.motos=new Map(); View.cveh=new Map();
-  for(const c of Store.all('cars')){ if(strHash(c.id)%5===0&&View.motos.size<MOTO.max){ View.motos.set(c.id,MOTO.alloc()); continue; }
-    const ty=vehType(c.id), hx='#'+new THREE.Color(c.color).getHexString();
+  for(const c of Store.all('cars')){ if(c.two&&strHash(c.id)%5===0&&View.motos.size<MOTO.max){ View.motos.set(c.id,MOTO.alloc()); continue; }
+    const ty0=vehType(c.id), ty=ty0==='motor'&&!c.two?'mpv':ty0, hx='#'+new THREE.Color(c.color).getHexString();   /* v57: mobil yang lajur asalnya tol tidak pernah motor */
     if(ty==='sedan'){ const i=CP.body.alloc(); CP.detail.alloc(); CP.body.color(i,hx); View.cars.set(c.id,i); continue; }   /* v52: ragam kendaraan kota */
     const P=CV[ty], i=P.body.alloc(); P.detail.alloc(); const h=strHash(c.id+'#warna');
     P.body.color(i,ty==='angkot'?ANGKOT_COL[h%ANGKOT_COL.length]:ty==='motor'?MOTOR_COL[h%MOTOR_COL.length]:ty==='pickup'?['#E9EDF4','#1B2340','#8B1E1E','#4B5563'][h%4]:hx); View.cveh.set(c.id,{P,i,ty}); }
@@ -490,9 +490,9 @@ function syncView(dt,now){
     S.m.visible=n>0; if(n){ S.m.material.opacity=0.28*any; S.update(n); } }
   if(View.gates) for(const G of View.gates){ const tg=G.site.tgate; if(tg) G.piv.rotation.x=tg.armT*1.35; }
   for(const b of View.barriers){ let want=0;
-    if(b.car){ for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0||Math.abs(c.z-b.z)>1.4||Math.abs(c.x-b.x)>6.5) continue; if(c.paidB||c.v>0.5){ want=1; break; } } }   /* v55: palang lajur mobil terbuka setelah tap kartu */
+    if(b.car){ const zx=b.ax==='z'; for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0||Math.abs((zx?c.x:c.z)-(zx?b.x:b.z))>1.4||Math.abs((zx?c.z:c.x)-(zx?b.z:b.x))>6.5) continue; if(c.paidB||c.v>0.5){ want=1; break; } } }   /* v55: palang lajur mobil terbuka setelah tap kartu */
     else for(const t of Store.tables.trucks.values()){ if(!t.solid) continue; const s=t.site; if(Math.hypot(t.pos.x+s.ox-b.x,t.pos.z+s.oz-b.z)<9&&(t.state==='toll_in'||t.state==='toll_out'||t.v>0.5)){ want=1; break; } }
-    b.open+=(want-b.open)*Math.min(1,dt*3); b.piv.rotation.x=-b.dir*b.open*1.35; }
+    b.open+=(want-b.open)*Math.min(1,dt*3); if(b.ax==='z') b.piv.rotation.z=b.dir*b.open*1.35; else b.piv.rotation.x=-b.dir*b.open*1.35; }   /* v57: palang lajur sumbu z (gardu Citeureup) berputar di sumbu z */
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
   const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
     if(!off){ _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); }

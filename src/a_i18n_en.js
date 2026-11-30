@@ -274,6 +274,16 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v57: Simpang Susun Citeureup (pintu keluar & pintu masuk tol) */
+  'Gerbang Tol Citeureup':'Citeureup Toll Gate','GERBANG TOL CITEUREUP':'CITEUREUP TOLL GATE','Gardu keluar & gardu masuk':'Exit & entry booths','Gardu keluar':'Exit booth','Gardu masuk':'Entry booth',
+  'Jl. Raya Citeureup':'Jl. Raya Citeureup','Jalan lokal, bukan tol':'Local road, not a toll road','ke pintu keluar & pintu masuk Tol Jagorawi':'to the Jagorawi Toll Road exit & entrance',
+  'Pintu keluar Citeureup':'Citeureup exit','Pintu masuk Citeureup':'Citeureup entrance','Simpang Susun Citeureup':'Citeureup Interchange','Simpang susun tanpa persimpangan sebidang':'Grade-separated interchange',
+  'lajur perlambatan di kiri, lalu belok ke gardu keluar':'deceleration lane on the left, then a curve to the exit booth','Dari gardu masuk':'From the entry booth',
+  'lajur percepatan di kiri, bergabung bila lajur tol kosong':'acceleration lane on the left, merges when the toll lane is clear',
+  'Pintu keluar & pintu masuk Tol Jagorawi arah Jakarta':'Jagorawi Toll Road exit & entrance, Jakarta-bound','tidak memotong badan tol':'never crosses the toll carriageway',
+  'Jalan lokal':'Local road','bukan tol':'not a toll road','lajur perlambatan di kiri':'deceleration lane on the left','lalu belok ke gardu keluar':'then a curve to the exit booth',
+  'lajur percepatan di kiri':'acceleration lane on the left','bergabung bila lajur tol kosong':'merges when the toll lane is clear',
+  'Lajur kiri':'Left lane','KELUAR':'EXIT','Citeureup':'Citeureup','Arah Jakarta':'Towards Jakarta','Keluar tol':'Toll exit','Lajur percepatan':'Acceleration lane','Beri jalan':'Give way',
   /* v56: tooltip jalan (dulu belum ikut uji bahasa) & persimpangan Jl. Lingkar Utara */
   'garis ganda':'double line','dilarang menyalip':'no overtaking','Persimpangan Jl. Lingkar Utara × {0}':'Jl. Lingkar Utara × {0} junction','Persimpangan {0} × {1}':'{0} × {1} junction',
   'Lampu lalu lintas':'Traffic lights','Lampu lalu lintas & penyeberang':'Traffic & pedestrian lights','boleh lurus':'straight ahead allowed','belok kiri/kanan':'left/right turns',

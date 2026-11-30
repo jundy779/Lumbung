@@ -843,7 +843,14 @@ function hoverInfo(r){ if(!r) return null; switch(r.kind){
   case 'store': return [r.name,`${r.type} · tujuan pengiriman`];
   default: return null; } }
 /* v38: info jalan saat kursor di atas aspal (membedakan jalan tol, arteri, dan jalan kota) */
+/* v57: jarak titik ke ramp simpang susun (polyline RAMPS) */
+function rampDist(r,x,z){ const p=r.P.p; let m=Infinity; for(let i=0;i<p.length-1;i++){ const a=p[i], b=p[i+1], dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz||1, t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1); m=Math.min(m,Math.hypot(a.x+dx*t-x,a.z+dz*t-z)); } return m; }
 function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0=HWY.xToll-16;
+  /* v57: Simpang Susun Citeureup */
+  if(z<ZHW-7.95&&x>RAMP.xD-14&&x<RAMP.xM+20&&RAMPS.length){ if(Math.abs(x-RAMP.x)<8&&Math.abs(z-RAMP.zB)<12) return ['Gerbang Tol Citeureup','Gardu keluar & gardu masuk · tap kartu uang elektronik'];
+    if(Math.abs(x-RAMP.x)<4.6&&z<RAMP.zA-RAMP.R) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · ke pintu keluar & pintu masuk Tol Jagorawi'];
+    const k=[0,1].find(i=>rampDist(RAMPS[i],x,z)<2.6); if(k!=null) return k===0?['Pintu keluar Citeureup','Simpang susun tanpa persimpangan sebidang · lajur perlambatan di kiri, lalu belok ke gardu keluar']:['Pintu masuk Citeureup','Dari gardu masuk · lajur percepatan di kiri, bergabung bila lajur tol kosong'];
+    if(Math.abs(x-RAMP.x)<24&&z>RAMP.zA-RAMP.R) return ['Simpang Susun Citeureup','Pintu keluar & pintu masuk Tol Jagorawi arah Jakarta · tidak memotong badan tol']; }
   if(Math.abs(z-ZHW)<13.4&&x>HWY.xToll-40){ if(x<HWY.xToll+28) return ['Gerbang Tol Jagorawi','Gardu tol otomatis · tap kartu uang elektronik · lajur dalam Gol I untuk mobil · lajur tengah Gol II–V untuk truk'];
     if(Math.abs(z-ZHW)<11.2) return ['Tol Jagorawi','Jalan tol berbayar · beton 2×2 lajur, median · tanpa persimpangan sebidang · truk di lajur kiri, 60–80 km/j']; }
   if((x>LINK.x-3.6&&x<FACTORY_CONFIG.exitX-6&&Math.abs(z-LINK.z)<3.6)||(Math.abs(x-LINK.x)<3.6&&z>ZHW+ROAD/2&&z<LINK.z)) return ['Jl. Penghubung Pabrik',`Jalan non-tol ke ${FACTORY_CONFIG.name} · simpang tiga di Jl. Lingkar Utara`];
@@ -1402,7 +1409,7 @@ async function runLangTest(){
     q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
     for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114]]; for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });

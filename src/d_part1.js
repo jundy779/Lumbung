@@ -744,21 +744,23 @@ function buildCityView(){
       const nearCut=(x,s)=>cuts(s).some(([a,b])=>x>a-3&&x<b+3);
       for(const s of [-1,1]) for(let x=XW+10;x<XA-4;x+=30){ if(nearCut(x,s)) continue; const z=ZHW+s*(SW0+SWW-0.4);
         SH.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); SH.add(gR(0.08,0.08,1.5,0.02),0x8E97AC,x,6.1,z-s*0.7); SH.add(gR(0.5,0.14,0.28,0.05),0x5A6178,x,6.02,z-s*1.4); View.lampPts.push([x,5.9,z-s*1.4]); } }
-    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j)); if(s>0&&Math.abs(x-LINK.x)<7) continue;
+    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j)); if(s>0&&Math.abs(x-LINK.x)<7) continue; if(s<0&&x>RAMP.xD-14&&x<RAMP.xM+18) continue;   /* v57: simpang susun */
       if(LOOK.real){ realTree(SH,x,z,0.85,hsh(x,z,5)<0.35?1:0); continue; } SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
     const RMT=themedMat('--road-toll',{roughness:.88}), JC=LK(0x5D6890,0x83878C);
     /* v54: Jalan tol = perkerasan beton (rigid), 2×2 lajur 3,6 m + bahu luar 2,65 m, median beton, guardrail, lampu median.
        Sambungan melintang tiap 5 m memberi tekstur pelat beton yang membedakannya dari aspal jalan biasa. */
     { const x0=XB, x1=660, len=x1-x0, cx=(x0+x1)/2;
       const tm=new THREE.Mesh(gR(len,0.04,TH*2,0),RMT); tm.position.set(cx,0.021,ZHW); tm.receiveShadow=true; g.add(tm);
-      for(const s of [-1,1]){ L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.95); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.75);
+      for(const s of [-1,1]){ /* v57: garis tepi utara terputus (putus-putus tebal) di mulut pintu keluar & pintu masuk */
+        if(s<0){ const gap=[[RAMP.xD-2,RAMP.x-RAMP.R-6],[RAMP.xS-2,RAMP.xM+2]]; let xa=x0; for(const [a,b] of gap){ L.box(a-xa,0.01,0.16,0,W,(xa+a)/2,0.046,ZHW-7.95); for(let x=a+1;x<b-1;x+=4) L.box(2.0,0.01,0.3,0,W,x+1,0.046,ZHW-7.95); xa=b; } L.box(x1-xa,0.01,0.16,0,W,(xa+x1)/2,0.046,ZHW-7.95); }
+        else L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.95); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.75);
         for(let x=x0+4;x<x1-4;x+=9) L.box(4.0,0.01,0.15,0,W,x+2,0.046,ZHW+s*4.35);
         for(let x=x0+2.5;x<x1;x+=5) L.box(0.05,0.008,TH-0.75,0,JC,x,0.043,ZHW+s*(0.75+TH)/2); }
       SH.add(gR(len+14,0.7,0.5,0.08),0xE4E8F2,cx-7,0.37,ZHW); SH.add(gR(len+14,0.08,0.22,0.03),0xA8B1C9,cx-7,0.74,ZHW);
       /* v55: guardrail utuh di kedua sisi (celah pabrik v51 dihapus: jalan tol tidak boleh punya akses langsung, pabrik lewat jalan penghubung) */
-      const GA=0, GB=0, inGap=()=>false, GR=TH+0.5;
+      const GA=0, GB=0, inGap=(x,s)=>s<0&&x>RAMP.xD-12&&x<RAMP.xM+16, GR=TH+0.5;   /* v57: sisi utara di simpang susun memakai guardrail sendiri (lihat blok simpang susun) */
       for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) if(!inGap(x,s)) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*GR);
-      for(const s of [-1,1]) for(const [a,b] of [[x0,x1]]){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*(GR+0.05)); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*(GR+0.05)); }
+      for(const s of [-1,1]) for(const [a,b] of (s<0?[[x0,RAMP.xD-12],[RAMP.xM+16,x1]]:[[x0,x1]])){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*(GR+0.05)); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*(GR+0.05)); }
       /* patok pengarah putih bermata merah di bahu jalan */
       for(let x=x0+10;x<x1;x+=20) for(const s of [-1,1]) if(!inGap(x,s)){ SH.add(gR(0.1,0.85,0.1,0.02),0xF4F6FB,x,0.45,ZHW+s*(TH-0.25)); SH.add(gR(0.11,0.12,0.11,0.01),0xE5484D,x,0.78,ZHW+s*(TH-0.25)); }
       for(let x=x0+14;x<x1-6;x+=32){ SH.add(gCyl(0.12,7.2,8),0x9AA3BA,x,3.6,ZHW); for(const s of [-1,1]){ SH.add(gR(0.1,0.1,2.4,0),0x9AA3BA,x,7.05,ZHW+s*1.2); SH.add(gR(0.42,0.14,0.7,0.05),0x5A6178,x,6.98,ZHW+s*2.4); View.lampPts.push([x,6.8,ZHW+s*2.4]); } }
@@ -816,6 +818,48 @@ function buildCityView(){
       L.box(LW*2-0.6,0.01,0.4,0,W,LINK.x,0.046,zn+1.1);   /* garis henti di mulut simpang */
       const P=new Parts(); P.add(gCyl(0.06,2.4,8),0x9AA3BA,LINK.x+LW+1.2,1.2,zn+5.5); g.add(P.build(.6));
       kBack(kSign(g,'Jl. Penghubung Pabrik','Bukan jalan tol',LINK.x+LW+1.2,2.75,zn+5.5,0,3.4,1.1,'#0E7C4A'),3.4,1.1); }
+    /* v57: Simpang Susun Citeureup. Ramp beton digambar mengikuti jalur RAMPS (c_sim) supaya mobil selalu tepat di atas perkerasannya.
+       Bagian ramp yang masih di badan tol tertutup permukaan tol (sedikit lebih rendah), di luar itu ramp punya marka tepi & guardrail sendiri. */
+    { const RX=RAMP.x, zc=RAMP.zA-RAMP.R, zB=RAMP.zB, PV=new Parts(), RP=new Parts(), U=gR(1,0.04,1,0);
+      const along=(r,s0,s1,step,fn)=>{ const P=r.P; for(let s=s0;s<s1;s+=step){ const a=samplePath(P,s), b=samplePath(P,Math.min(s+step,P.len)); const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l>0.01) fn((a.x+b.x)/2,(a.z+b.z)/2,h,l,s); } P.ci=0; };
+      const off=(x,z,h,o)=>[x+Math.cos(h)*o,z-Math.sin(h)*o];   /* o>0 = sisi kiri arah jalan */
+      for(const r of RAMPS){
+        along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z<zc-0.5) return; PV.add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); });
+        /* marka tepi putih di luar badan tol */
+        along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z>ZHW-8.4||z<zc-0.5) return; for(const o of [-1.8,1.8]){ const [px,pz]=off(x,z,h,o); L.box(0.13,0.01,l+0.05,0,W,px,0.046,pz,h); } });
+        /* guardrail di sisi luar (kiri arah jalan = sisi lahan): lajur perlambatan/percepatan + lengkung */
+        along(r,0,r.P.len,4,(x,z,h,l)=>{ const zz=z; if(zz>ZHW-8.6||zz<zc+0.5) return; const [px,pz]=off(x,z,h,2.75); RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,px,0.38,pz); RP.add(gR(0.08,0.3,l+0.1,0.03),0xC7CFE6,px,0.62,pz,h); }); }
+      { const m=new THREE.Mesh(PV.geometry(),RMT); m.receiveShadow=true; g.add(m); }
+      /* guardrail tepi tol: sebelum lajur perlambatan, di antara dua ramp (pulau rumput simpang susun), dan setelah lajur percepatan */
+      for(const [a,b] of [[RAMP.xD-12,482],[RX-12,RX+12],[600,RAMP.xM+16]]){ for(let x=a;x<=b;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW-TH-0.5); RP.add(gR(b-a+0.6,0.3,0.08,0.03),0xC7CFE6,(a+b)/2,0.62,ZHW-TH-0.45); }
+      /* jalan lokal ke Citeureup (aspal, dua arah) + pelataran gardu beton */
+      const zP0=zB+12, zP1=zB-12; strip(RX-4.4,RX+4.4,-660,zc-0.2);
+      { const m=new THREE.Mesh(gR(16,0.04,24,0),RMT); m.position.set(RX,0.024,zB); m.receiveShadow=true; g.add(m); }
+      for(let z=zP1-3;z>-660;z-=6) L.box(0.13,0.01,2.6,0,W,RX,0.045,z-1.3);
+      for(const sx of [-1,1]){ L.box(0.13,0.01,(zc-0.2)-(-660),0,W,RX+sx*4.05,0.045,(zc-0.2-660)/2); }
+      L.box(3.6,0.01,0.4,0,W,RX-2.2,0.046,zB-0.3); L.box(3.6,0.01,0.4,0,W,RX+2.2,0.046,zB+0.3);   /* garis henti gardu */
+      /* pulau gardu, kios pembaca kartu (sisi kanan pengemudi = pulau tengah), atap, palang */
+      RP.add(gR(1.4,0.22,22,0.1),0xE4E8F2,RX,0.11,zB); for(const e of [-1,1]) for(let i=0;i<4;i++) RP.add(gR(1.42,0.24,0.42,0.02),i%2?0x23262E:0xF2C230,RX,0.12,zB+e*(10.8-i*0.42));
+      for(const [kz,sd] of [[zB+0.8,-1],[zB-0.8,1]]){ RP.add(gR(0.9,2.2,1.0,0.12),0xF4F6FB,RX,1.32,kz); RP.add(gR(0.92,0.5,1.02,0.06),0x2E5BFF,RX,2.2,kz); RP.add(gR(0.12,0.42,0.34,0.04),0x23262E,RX+sd*0.5,1.35,kz); RP.add(gR(0.13,0.12,0.26,0.02),0x46C08A,RX+sd*0.5,1.62,kz); }
+      RP.add(gR(14,0.6,8.4,0.2),0x2E5BFF,RX,6.5,zB); RP.add(gR(13.6,0.16,8.0,0.06),0xF4F6FB,RX,6.14,zB);
+      for(const e of [-1,1]) for(const x of [RX,RX-6.6,RX+6.6]) RP.add(gR(0.42,6.0,0.42,0.1),0xE6EBF6,x,3.1,zB+e*3.6);
+      for(const [lx,bz,dir] of [[RX-2.2,zB-0.6,-1],[RX+2.2,zB+0.6,1]]){ const bx=RX+dir*0.8;
+        RP.add(gR(0.3,1.0,0.3,0.06),0xF2C230,bx,0.6,bz); const piv=new THREE.Group(); piv.position.set(bx,1.0,bz); g.add(piv);
+        const P=new Parts(); for(let k=0;k<4;k++) P.add(gR(0.8,0.1,0.1,0),k%2?0xE5484D:0xFFFFFF,dir*(0.4+k*0.8),0,0); piv.add(P.build(.5));
+        View.barriers.push({piv,x:lx,z:bz,open:0,dir,car:true,ax:'z'}); }
+      /* lampu jalan di jalan lokal */
+      for(let z=zP1-14;z>-600;z-=30) for(const sx of [-1,1]){ const x=RX+sx*5.4; RP.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); RP.add(gR(1.5,0.08,0.08,0.02),0x8E97AC,x-sx*0.7,6.1,z); RP.add(gR(0.28,0.14,0.5,0.05),0x5A6178,x-sx*1.4,6.02,z); View.lampPts.push([x-sx*1.4,5.9,z]); }
+      if(LOOK.real) realTree(RP,RX,ZHW-TH-5.5,0.8,0); else { RP.add(gCyl(0.11,1.0,6),0xB58B63,RX,0.55,ZHW-TH-5.5); RP.add(gSph(1,10),0x5FB880,RX,1.9,ZHW-TH-5.5,0,0.95,1.2,0.95); }
+      g.add(RP.build(.6));
+      for(const [ry,fz] of [[0,zB+4.25],[Math.PI,zB-4.25]]) kBack(kSign(g,'GERBANG TOL CITEUREUP',null,RX,6.5,fz,ry,13.4,0.58,'#2E5BFF'),13.4,0.58);
+      kBack(kSign(g,'Gardu keluar',null,RX-2.2,5.75,zB+4.27,0,2.9,0.5,'#1D4ED8'),2.9,0.5); kBack(kSign(g,'Gardu masuk',null,RX+2.2,5.75,zB-4.27,Math.PI,2.9,0.5,'#1D4ED8'),2.9,0.5);
+      const P2=new Parts(), sgn=(t,sub,x,z,ry,bg,w=3.6,h=1.5)=>{ P2.add(gCyl(0.06,2.0,6),0x9AA3BA,x,1.0,z); kBack(kSign(g,t,sub,x,2.7,z,ry,w,h,bg),w,h); };
+      sgn('Pintu keluar Citeureup','Lajur kiri · 50 m',RAMP.xD-45,ZHW-TH-0.9,-Math.PI/2,'#0E7C4A',4.2);
+      sgn('KELUAR','Citeureup',RAMP.xD+14,ZHW-TH-2.6,-Math.PI/2,'#0E7C4A',2.8,1.3);
+      sgn('Masuk Tol Jagorawi','Arah Jakarta',RX+6.4,zB-30,Math.PI,'#0E7C4A');
+      sgn('Jl. Raya Citeureup','Keluar tol',RX-6.4,zB-28,0,'#0E7C4A');
+      sgn('Lajur percepatan','Beri jalan',RAMP.xS-10,ZHW-TH-2.6,-Math.PI/2,'#1D4ED8',3.2,1.3);
+      g.add(P2.build(.6)); }
     /* rambu (v54) */
     { const post=(x,z,h)=>{ const P=new Parts(); P.add(gCyl(0.06,h,6),0x9AA3BA,x,h/2,z); g.add(P.build(.6)); };
       const speed=(lines)=>canvasTex(256,320,(c,w,h)=>{ c.fillStyle='#FFFFFF'; c.fillRect(0,0,w,h); c.strokeStyle='#23262E'; c.lineWidth=6; c.strokeRect(3,3,w-6,h-6); c.textAlign='center'; c.textBaseline='middle';
@@ -832,7 +876,7 @@ function buildCityView(){
       const sg=(t,sub,x,z,ry,bg,w=3.6,h=1.5)=>{ kBack(kSign(g,t,sub,x,2.7,z,ry,w,h,bg),w,h); post(x,z,2.0); };
       sg('Awal Jalan Tol','Tol Jagorawi',xt+38,zn,E,'#0E7C4A');
       sg('Akhir Jalan Tol','Jl. Lingkar Utara',xt+132,zs,Wd,'#0E7C4A');
-      sg('Truk & bus','Gunakan lajur kiri',xt+110,zn,E,'#1D4ED8'); sg('Truk & bus','Gunakan lajur kiri',560,zs,Wd,'#1D4ED8');
+      sg('Truk & bus','Gunakan lajur kiri',xt+100,zn,E,'#1D4ED8'); sg('Truk & bus','Gunakan lajur kiri',560,zs,Wd,'#1D4ED8');
       sg('Siapkan kartu uang elektronik','Gerbang tol 50 m',xt+56,zs,Wd,'#1D4ED8',4.2); sg('Siapkan kartu uang elektronik','Masuk Tol Jagorawi',xt-50,cz-RW/2-1.6,E,'#1D4ED8',4.2); }
   }
   /* marka & rambu: garis stop, panah lajur, papan nama jalan, batas kecepatan, jalur truk */
@@ -848,7 +892,7 @@ function buildCityView(){
       const A={W:{dx:-1,dz:0,lz:-2.2,ry:0},E:{dx:1,dz:0,lz:2.2,ry:Math.PI},N:{dx:0,dz:-1,lx:2.2,ry:-Math.PI/2},S:{dx:0,dz:1,lx:-2.2,ry:Math.PI/2}};
       for(const d of ['W','E','N','S']){ if(!has(sd.x,sd.z,d)) continue; const a=A[d];
         /* v38: di persimpangan tempat mobil boleh belok, panah lajur menunjukkan lurus + belok kiri + belok kanan */
-        const turn=CAR_V.includes(sd.x)&&CAR_H.includes(sd.z);
+        const turn=CAR_V.includes(sd.x)&&(CAR_H.includes(sd.z)||sd.z===ZHW);   /* v57: juga persimpangan Jl. Lingkar Utara × x ±250 (belok sejak v56) */
         if(a.dx){ const x=sd.x+a.dx*off, z=sd.z+a.lz; MK.box(0.4,0.012,4.0,0,0xFFFFFF,x,0.047,z); for(const k of [5,14]) MK.add(arrow,0xFFFFFF,x+a.dx*k,0.047,z,a.ry);
           if(turn) for(const sgn of [-1,1]) MK.add(arrow,0xFFFFFF,x+a.dx*5.7,0.047,z+sgn*0.85,a.ry+sgn*0.8,0.7,1,0.7); }
         else { const z=sd.z+a.dz*off, x=sd.x+a.lx; MK.box(4.0,0.012,0.4,0,0xFFFFFF,x,0.047,z); for(const k of [5,14]) MK.add(arrow,0xFFFFFF,x,0.047,z+a.dz*k,a.ry);
@@ -906,6 +950,8 @@ function outskirtsBlocked(x,z,m=0){
   if(Math.abs(z-ZHW)<15+m&&x>-300) return true;                                 /* Jalan Lingkar Utara & tol */
   if(x>296-m&&x<370+m&&Math.abs(z-ZHW)<30+m) return true;                       /* gerbang tol */
   if(x>636-m&&x<722+m&&z>-156-m&&z<-96+m) return true;                         /* v51: pabrik pemasok */
+  if(x>RAMP.xD-16-m&&x<RAMP.xM+20+m&&z<ZHW-6&&z>RAMP.zA-RAMP.R-6-m) return true;   /* v57: simpang susun Citeureup */
+  if(Math.abs(x-RAMP.x)<10+m&&z<ZHW) return true;                                /* v57: jalan lokal Citeureup */
   if(x>LINK.x-6-m&&x<650+m&&Math.abs(z-LINK.z)<6+m) return true;               /* v55: jalan penghubung pabrik */
   if(Math.abs(x-LINK.x)<6+m&&z>ZHW&&z<LINK.z+6+m) return true;
   if(x>-266&&x<266&&z>ZHW&&z<-120) return Math.abs(((x+50)%100+100)%100-50)>38-m?true:false; /* penghubung ke Jalan Lingkar */

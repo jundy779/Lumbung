@@ -1,5 +1,27 @@
 # Changelog
 
+## v57 · 30 Nov 2026
+Fokus rilis ini: Tol Jagorawi punya pintu keluar dan pintu masuk di tengah ruas, lewat simpang susun, bukan persimpangan sebidang.
+
+**Kenapa**
+- Sampai v56 mobil hanya bisa keluar tol lewat gerbang di ujung ruas. Tol sungguhan punya pintu keluar/masuk di tengah ruas, dan aturannya (PP 23/2024) sambungan ke jalan umum harus tidak sebidang.
+
+**Jalan & simulasi (sidik jari regresi dicatat ulang)**
+- Simpang Susun Citeureup di sisi utara tol (x ≈ 450–630). Pintu keluar: mobil tol arah timur pindah ke lajur perlambatan di kiri, belok ke jalan lokal, lalu berhenti dan tap kartu di gardu keluar. Pintu masuk: dari jalan lokal ke gardu masuk, belok ke lajur percepatan, lalu bergabung ke tol.
+- Sekitar 35% mobil tol arah timur keluar di Citeureup. Mobil hanya mulai menyimpang bila lajur kiri (lajur truk) kosong di sekitarnya, kalau tidak batal dan lurus. Jarak aman ke truk di belakang dihitung dari kecepatan truk, karena truk tol (70 km/j) jauh lebih cepat dari mobil yang sedang pindah lajur.
+- Mobil di lajur percepatan hanya bergabung bila ada celah di lajur truk dan lajur mobil, juga dihitung dari kecepatan kendaraan di belakang. Versi awal v57 memakai jarak tetap dan regresi menangkap dua tabrakan truk–mobil saat bergabung (`13 7 pagi`, `15 5 pagi`). Kalau belum ada, mobil menunggu di ujung lajur percepatan.
+- Di ruas bersama, mobil ramp, mobil tol, dan truk hanya memperhatikan kendaraan yang ada di depannya. Jadi mereka tidak bisa saling menunggu.
+- Mobil yang keluar di Citeureup muncul lagi di pintu masuk setelah 6–20 detik, jadi jumlah mobil tetap. Ada 4 mobil warga Citeureup tambahan yang mulai dari jalan lokal.
+- Motor (kurir dan motor warga) sekarang dilarang masuk tol. Di persimpangan arteri terakhir sebelum gerbang tol (x 250), motor arah timur wajib belok, dan motor dari jalan kota tidak belok ke arah tol. Mobil yang lajur asalnya tol tidak pernah tampil sebagai motor. Dulu motor bisa terlihat melaju di jalan tol.
+
+**Tampilan & bahasa**
+- Ramp beton mengikuti jalur simulasi persis, dengan marka tepi, guardrail di sisi lahan, dan pulau rumput di antara dua ramp. Garis tepi tol jadi putus-putus tebal di mulut ramp.
+- Gerbang Tol Citeureup: pulau gardu, kios pembaca kartu di sisi kanan pengemudi, atap, dan palang yang terbuka setelah mobil tap kartu.
+- Jalan lokal Jl. Raya Citeureup ke utara, dengan lampu jalan.
+- Rambu "Pintu keluar Citeureup", "KELUAR", "Lajur percepatan · Beri jalan", "Masuk Tol Jagorawi", dan "Jl. Raya Citeureup".
+- Panah belok (lurus, kiri, kanan) di keempat mulut persimpangan Jl. Lingkar Utara × x ±250.
+- Tooltip baru untuk simpang susun, kedua ramp, gerbang tol, dan jalan lokal. Semua teks baru sudah punya terjemahan bahasa Inggris.
+
 ## v56 · 30 Nov 2026
 Fokus rilis ini: mobil di Jl. Lingkar Utara tidak lagi cuma lurus, tapi bisa masuk dan keluar jalan kota.
 

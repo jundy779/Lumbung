@@ -18,6 +18,10 @@ const ZHW=(GRID.z0-0.5)*PZ-ROAD/2-40, HWY={zE:ZHW-2.2,zW:ZHW+2.2,xToll:330,xEnd:
 /* v55: jalan penghubung pabrik pemasok (bukan jalan tol): dari halaman pabrik ke barat di z LINK.z, lalu ke utara masuk
    Jl. Lingkar Utara (simpang tiga di arteri, node eksklusif MF). Jalan tol tidak boleh punya akses langsung/persimpangan sebidang (PP 23/2024). */
 const LINK={x:280,z:-138};
+/* v57: Simpang Susun Citeureup (setengah, sisi utara tol, tanpa persimpangan sebidang): pintu keluar dari tol arah timur lewat lajur perlambatan
+   di kiri (zA), belok kiri ke jalan lokal x≈RAMP.x ke utara, dan pintu masuk dari jalan lokal ke selatan lalu lajur percepatan, menyatu ke tol arah timur.
+   Gardu keluar & gardu masuk berdampingan di jalan lokal (zB). xD = titik mulai menyimpang dari lajur mobil, xM = titik bergabung kembali ke lajur mobil. */
+const RAMP={x:525,zA:ZHW-9.75,R:24,zB:-216,zN:-440,xD:450,xS:590,xM:630,dec:4};
 /* pindah lajur halus (kurva S) dari (xa,za) ke (xb,zb), tanpa titik awal */
 function laneShift(xa,za,xb,zb,n=14){ const o=[]; for(let i=1;i<=n;i++){ const u=i/n, k=u*u*(3-2*u); o.push({x:lerp(xa,xb,u),z:lerp(za,zb,k)}); } return o; }
 /* ---------- paths ---------- */
@@ -182,7 +186,7 @@ function lookAheadTruck(t,site){
     if(Math.hypot(o.pos.x+os.ox-wx,o.pos.z+os.oz-wz)>D+9) continue; if(own0.length&&overlapC(own0,o.cwW,0)) continue; near.push(o); }
   for(const o of site.trucks){ const c=o.crew; if(o===t||!c||!c.on) continue; const px=c.x+site.ox, pz=c.z+site.oz; if(Math.hypot(px-wx,pz-wz)>D+6) continue; near.push({cwW:[{x:px,z:pz,r:0.45}],walker:true}); }
   /* v55: mobil di Jl. Lingkar Utara & tol memakai lajur yang sama dengan truk */
-  if(Math.abs(wz-ZHW)<20) for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0||!LANES[c.lane]||!LANES[c.lane].hw) continue; if(Math.abs(c.x-wx)>D+9||Math.abs(c.z-wz)>D+9) continue; near.push({cwW:carCircW(c)}); }
+  if(Math.abs(wz-ZHW)<20) for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0||!(c.ramp||(LANES[c.lane]&&LANES[c.lane].hw))) continue; if(Math.abs(c.x-wx)>D+9||Math.abs(c.z-wz)>D+9) continue; near.push({cwW:carCircW(c)}); }
   if(!near.length) return Infinity;
   const ci=t.path.ci;
   for(let d=0.35;d<=D+1e-6;d+=0.35){ const p=samplePath(t.path,t.s+d), h=t.rev?Math.atan2(-p.tx,-p.tz):Math.atan2(p.tx,p.tz);
@@ -1440,6 +1444,69 @@ function simSite(site,dt){
 const siteAt=(gx,gz)=>SITE_CONFIG.findIndex(s=>s.gx===gx&&s.gz===gz);
 const CAR_H=[-114,-38,190], CAR_V=[-250,250];
 const LANES=[];
+/* v57: jalur ramp simpang susun (koordinat dunia). RAMPS[0] = pintu keluar, RAMPS[1] = pintu masuk. HWL = indeks lajur mobil tol arah timur. */
+const RAMPS=[]; let HWL=-1; const TOLL_LAST_X=Math.max(...CAR_V);
+function initRamps(){ RAMPS.length=0; HWL=LANES.findIndex(L=>L.hw&&L.dir>0);
+  const {x,zA,R,zB,zN,xD,xS,xM}=RAMP, xo=x-2.2, xi=x+2.2, zc=zA-R, zL=ZHW-2.2;
+  const arc=(f)=>{ const o=[]; for(let i=1;i<=20;i++) o.push(f(i/20*Math.PI/2)); return o; };
+  /* keluar: lajur mobil → menyeberang lajur kiri → lajur perlambatan → belok kiri (R 24 m) → jalan lokal ke utara */
+  const out=[{x:xD,z:zL},...laneShift(xD,zL,xo-R-4,zA,22),{x:xo-R,z:zA},...arc(a=>({x:xo-R+Math.sin(a)*R,z:zc+Math.cos(a)*R})),{x:xo,z:zN}];
+  /* masuk: jalan lokal ke selatan → belok kiri → lajur percepatan → menyeberang lajur kiri → lajur mobil */
+  const inn=[{x:xi,z:zN},{x:xi,z:zc},...arc(a=>({x:xi+R-Math.cos(a)*R,z:zc+Math.sin(a)*R})),{x:xS,z:zA},...laneShift(xS,zA,xM,zL,18)];
+  for(const [k,pts] of [[0,out],[1,inn]]){ const P=finalize(pts), r={k,P,len:P.len};
+    /* gardu di ruas lurus jalan lokal (zB): s dihitung dari ujung ruas lurus */
+    r.booth=k===0?P.len-(zB-zN):(zB-zN); if(k===1) r.sM=P.L[pts.findIndex(q=>q.x===xS&&q.z===zA)]; RAMPS.push(r); }
+  /* 4 mobil warga Citeureup: mulai dari jalan lokal (menunggu masuk tol), setelah itu ikut lajur tol arah timur seperti mobil lain */
+  const Rr=rng(5757); for(let i=0;i<4;i++) Store.add('cars',{kind:'car',rank:Rr(),id:'CAR-CT-'+i,lane:-1,home:HWL,p:0,v:0,vmax:7+Rr()*3,wait:3+i*11+Rr()*6,x:xi,z:zN,heading:Math.PI,presence:0,active:false,
+    color:pick([0xF3F5FB,0x9AA4C2,0x1B2340,0xE0573B,0x2E5BFF],Rr)}); }
+const rampCars=k=>Store.all('cars').filter(c=>c.ramp&&c.ramp.k===k);
+/* v57: aturan siapa mengalah di ruas bersama (semua bergerak ke +x): kendaraan hanya memperhatikan lawan yang pusatnya ada di depannya (x lebih besar),
+   jadi mobil ramp & mobil/truk di lajur tol tidak bisa saling menunggu. Ambang 0,5 m sama di kedua arah. */
+function rampSweep(r,c,HWT,L10,D){ const obs=[];
+  for(const t of HWT) for(const q of t.cwW) if(q.x>=c.x+0.5&&q.x<c.x+D+6&&q.z<ZHW-0.4&&q.z>ZHW-13) obs.push(q);
+  for(const o of Store.tables.cars.values()){ if(o===c||!o.active||o.wait>0) continue; const on=o.lane===HWL||(o.ramp&&o.ramp.k===r.k); if(!on||o.x<c.x+0.5||o.x>c.x+D+6||o.z<ZHW-13||o.z>ZHW) continue;
+    if(o.ramp&&o.ramp.k===r.k) continue; /* sesama ramp: diatur lewat urutan s */ for(const q of carCircW(o)) obs.push(q); }
+  if(!obs.length) return Infinity; const ci=r.P.ci;
+  for(let d=0.5;d<=D;d+=0.5){ const p=samplePath(r.P,c.ramp.s+d), h=Math.atan2(p.tx,p.tz), sx=Math.sin(h), sz=Math.cos(h);
+    for(const o of [-1.3,0,1.3]){ const cx=p.x+sx*o, cz=p.z+sz*o; for(const q of obs) if(Math.hypot(q.x-cx,q.z-cz)<q.r+1.05){ r.P.ci=ci; return d-1.6; } } }
+  r.P.ci=ci; return Infinity; }
+/* boleh mulai menyimpang ke pintu keluar: lajur kiri (truk) kosong di sekitar, dan antrean ramp tidak sampai ke mulut */
+/* truk di belakang dihitung dengan kecepatannya (truk tol 14 m/s jauh lebih cepat dari mobil yang sedang pindah lajur ±5 dtk) */
+function rampDivertOk(c,HWT){ for(const t of HWT) for(const q of t.cwW) if(q.z<ZHW-3.4&&q.z>ZHW-8.8&&q.x>c.x-(10+t.v*3.2)&&q.x<c.x+30) return false;
+  return !rampCars(0).some(o=>o.ramp.s<(c.x-RAMP.xD)+9); }
+/* boleh bergabung dari lajur percepatan: lajur kiri & lajur mobil punya celah */
+function rampMergeOk(c,HWT){ for(const t of HWT) for(const q of t.cwW) if(q.z<ZHW-0.4&&q.z>ZHW-8.8&&q.x>c.x-(12+t.v*4)&&q.x<c.x+34) return false;
+  for(const o of Store.tables.cars.values()) if(o.lane===HWL&&o.active&&o.wait<=0&&o.x>c.x-(8+o.v*2)&&o.x<c.x+26) return false;
+  return true; }
+/* v57: mobil di lajur tol arah timur memperhatikan mobil ramp yang ada di depannya dan masih di pita lajurnya (sedang menyimpang/bergabung) */
+function rampBlock(L,c){ let b=Infinity;
+  for(const o of Store.tables.cars.values()){ if(!o.ramp||!o.active||o.wait>0||o.x<c.x-0.5) continue;
+    for(const q of carCircW(o)){ if(Math.abs(q.z-L.c)>q.r+1.0) continue; b=Math.min(b,(q.x-c.x)-q.r-2.1-1.6); } }
+  return b; }
+function stepRamps(dt,HWT){
+  const L10=LANES[HWL];
+  for(const c of Store.tables.cars.values()){ if(c.lane!==-1||c.ramp) continue;
+    /* sudah keluar tol di ujung jalan lokal: tunggu, lalu muncul lagi di pintu masuk (jumlah mobil tetap) */
+    c.active=false; c.wait-=dt; if(c.wait>0) continue;
+    if(rampCars(1).some(o=>o.ramp.s<12)){ c.wait=0.8; continue; }
+    c.ramp={k:1,s:0,go:false}; c.wait=0; c.v=5; c.paidB=false; c.bT=0; c.xr=0; c.tt=traffic.t; }
+  for(const r of RAMPS){ const rc=rampCars(r.k).sort((a,b)=>b.ramp.s-a.ramp.s);
+    rc.forEach((c,i)=>{ if(c.tt===traffic.t) return; c.tt=traffic.t; const R=c.ramp; let block=Infinity;
+      const lead=rc[i-1]; if(lead&&lead.ramp&&lead.ramp.k===r.k) block=lead.ramp.s-R.s-6.2;
+      /* gardu keluar / masuk: berhenti di garis, tap kartu ±2,2 dtk */
+      if(!c.paidB){ const d=r.booth-(R.s+2.1); if(d>-0.5){ block=Math.min(block,d); if(d<0.8&&c.v<0.3){ c.bT=(c.bT||0)+dt; if(c.bT>2.2){ c.paidB=true; c.bT=0; } } } else c.paidB=true; }
+      /* ujung lajur percepatan: bergabung hanya bila ada celah, kalau tidak tunggu di ujungnya */
+      if(r.k===1&&!R.go){ const d=r.sM-(R.s+2.1); if(d<c.v*c.v/(2*5)+1.5){ if(rampMergeOk(c,HWT)) R.go=true; else block=Math.min(block,Math.max(0,d)); } }
+      if(c.z>ZHW-14){ const D=Math.min(32,c.v*c.v/(2*5)+9); block=Math.min(block,rampSweep(r,c,HWT,L10,D)); }
+      const vm=Math.min(c.vmax,8.5)*WX.speed, allow=Math.min(vm,Math.sqrt(2*5*Math.max(0,block-0.3)));
+      if(allow<c.v) c.v=Math.max(allow,c.v-8*dt); else c.v=Math.min(allow,c.v+2.6*dt);
+      R.s+=c.v*dt;
+      if(R.s>=r.len){
+        if(r.k===0){ c.ramp=null; c.lane=-1; c.wait=6+RAND()*14; c.active=false; return; }
+        /* selesai bergabung: kembali jadi mobil lajur tol arah timur */
+        c.ramp=null; c.lane=HWL; c.p=(r.P.p[r.P.p.length-1].x-L10.a)*L10.dir; c.plan=null; c.plans={}; c.paidB=true; c.xr=0; c.tw=0; c.commit=null; return; }
+      const q=samplePath(r.P,R.s); c.x=q.x; c.z=q.z; c.heading=Math.atan2(q.tx,q.tz); c.active=true;
+      c.presence=clamp(r.k===0?(r.len-R.s)/60:R.s/60,0,1); }); } }
 function sigState(sig,ax,t){
   if(WX.flash) return 'F';
   if(sig.z===ZHW){ const u=((t+sig.off)%30+30)%30; /* jalan lingkar = jalan utama: hijau panjang + gelombang hijau */
@@ -1469,7 +1536,9 @@ function initTraffic(){
     const n=Math.round(L.len/80);
     for(let i=0;i<n;i++) Store.add('cars',{kind:'car',rank:R(),id:'CAR-'+li+'-'+i,lane:li,home:li,p:clearOfJunctions(L,(i+R()*0.5)/n*L.len),v:6,vmax:7+R()*3,wait:0,x:0,z:0,heading:0,presence:1,active:true,
       color:pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B,0x17A090,0x1B2340,0xF3F5FB],R)}); });
-  initTurns();
+  /* v57: kendaraan roda dua (kurir & motor warga; sama dengan pilihan tampilan di bindEntities) dilarang masuk tol: mobil yang lajur asalnya tol tidak pernah motor */
+  for(const c of Store.tables.cars.values()) hidden(c,'two',(strHash(c.id)%5===0||strHash(c.id+'#jenis')%100<16)&&!LANES[c.home].hw);
+  initTurns(); initRamps();
 }
 function exitRoom(L,cs,i,jc){
   let stopAt=Infinity;
@@ -1503,7 +1572,10 @@ function initTurns(){ LANES.forEach((L,li)=>{ L.idx=li; const h=laneH(L);
 /* rencana gerak di persimpangan: diundi sekali saat mobil mendekat (RAND supaya bisa diulang dengan seed) */
 /* rencana disimpan per persimpangan (bukan satu slot), supaya rencana persimpangan yang sedang dilalui tidak tertimpa rencana persimpangan berikutnya */
 function carPlan(c,jc){ if(!c.plans) hidden(c,'plans',{}); if(!('plan' in c)) hidden(c,'plan',null); const id=jc.j.id; let k=c.plans[id];
-  if(k==null){ const o=jc.opts||{}, r=RAND(), HJ=String(id)[0]==='H'; k='S'; if(o.L!=null&&o.R!=null){ k=HJ?(r<0.16?'L':r<0.32?'R':'S'):r<0.24?'L':r<0.46?'R':r<0.52&&o.U!=null?'U':'S'; } else if(o.U!=null&&r<0.035) k='U'; c.plans[id]=k; }
+  if(k==null){ const o=jc.opts||{}, r=RAND(), HJ=String(id)[0]==='H'; k='S'; if(o.L!=null&&o.R!=null){ k=HJ?(r<0.16?'L':r<0.32?'R':'S'):r<0.24?'L':r<0.46?'R':r<0.52&&o.U!=null?'U':'S'; } else if(o.U!=null&&r<0.035) k='U';
+    /* v57: motor tidak boleh masuk tol: di persimpangan arteri terakhir sebelum gerbang tol, motor di lajur arah timur wajib belok dan motor dari jalan kota tidak belok ke arah tol */
+    if(c.two&&HJ&&jc.j.x===TOLL_LAST_X&&o.L!=null){ if(c.lane===HWL) k=r<0.5?'L':'R'; else if(o[k]===HWL) k='S'; }
+    c.plans[id]=k; }
   c.plan={jid:id,k}; return c.plan; }
 const TURN_V={L:4.4,R:5.2,U:3.2};
 function planMove(L,c,jc,k){ const h=laneH(L); if(k==='S') return {mov:'S'+L.ax+(L.dir>0?'+':'-'),hOut:h,li:L.idx,vT2:0};
@@ -1551,7 +1623,7 @@ function pedCanStart(j,side){ const ph=pedPhase(j.sig,ZEB_AX[side]); if(!ph.star
   for(const [o,m] of j.occ) if(movSides(m).includes(side)) return false;
   const R=zebraRect(j,side); for(const c of Store.tables.cars.values()){ if(!c.active||c.wait>0) continue; if(c.x>R.x0-3&&c.x<R.x1+3&&c.z>R.z0-3&&c.z<R.z1+3) return false;
     /* mobil yang sudah melaju dekat persimpangan dan akan melewati zebra ini didahulukan (tidak sempat mengerem); mobil yang berhenti/lambat yang mengalah */
-    if(c.turn||c.v<=2) continue; const L=LANES[c.lane], jc=L.juncs.find(x=>x.j===j); if(!jc) continue; const d=jc.pIn-(c.p+2.1); if(d<-1||d>16) continue;
+    if(c.turn||c.v<=2||!LANES[c.lane]) continue; const L=LANES[c.lane], jc=L.juncs.find(x=>x.j===j); if(!jc) continue; const d=jc.pIn-(c.p+2.1); if(d<-1||d>16) continue;
     const k=(c.plans&&c.plans[j.id])||'S'; if(movSides(planMove(L,c,jc,k).mov).includes(side)) return false; }
   return true; }
 /* v55: jarak bebas mobil di lajur hw terhadap truk di depannya pada lajur yang sama (lingkaran badan truk, dunia) */
@@ -1569,13 +1641,13 @@ function stepTraffic(dt){
     const cs=cars.filter(c=>c.lane===li).sort((a,b)=>b.p-a.p);
     cs.forEach((c,i)=>{
       if(c.tt===traffic.t) return; c.tt=traffic.t; /* mobil yang baru pindah lajur tidak dijalankan dua kali dalam satu langkah */
-      if(c.wait>0){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.wait-=dt; c.active=false; if(c.wait<=0){ const hl=c.home??li, busy=cars.some(o=>o!==c&&o.lane===hl&&o.wait<=0&&o.p<16); if(busy) c.wait=0.8; else if((c.rank??0)>WX.density) c.wait=2+RAND()*4; else { c.lane=hl; c.p=0; c.v=5; c.plan=null; if(c.plans) c.plans={}; c.paidB=false; c.bT=0; } } return; }
+      if(c.wait>0){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.wait-=dt; c.active=false; if(c.wait<=0){ const hl=c.home??li, busy=cars.some(o=>o!==c&&o.lane===hl&&o.wait<=0&&o.p<16); if(busy) c.wait=0.8; else if((c.rank??0)>WX.density) c.wait=2+RAND()*4; else { c.lane=hl; c.p=0; c.v=5; c.plan=null; if(c.plans) c.plans={}; c.paidB=false; c.bT=0; c.xr=undefined; } } return; }
       if(c.turn){ stepTurn(c,dt); return; }
       let block=Infinity, sigStop=false; const redSigs=new Set(); /* lampu yang mengharuskan mobil ini berhenti (per persimpangan, bukan global) */
       const lead=cs.slice(0,i).reverse().find(o=>o.wait<=0);
       /* badan masih di persimpangan / zebra seberang → boleh merapat lebih dekat ke mobil depan supaya persimpangan & zebra cepat bersih */
       if(lead){ const inBox=L.juncs.some(jc=>c.p+2.1>jc.pIn&&c.p-2.1<jc.pOut+2.6); block=Math.min(block,lead.p-c.p-(inBox?4.4:6.2)); }
-      if(L.hw){ block=Math.min(block,hwTruckBlock(L,c,HWT));
+      if(L.hw){ block=Math.min(block,hwTruckBlock(L,c,HWT)); if(li===HWL) block=Math.min(block,rampBlock(L,c));
         /* gardu tol: berhenti di garis, tap kartu ±2,2 dtk, palang naik, lalu jalan (mobil yang muncul setelah garis dianggap sudah bayar) */
         if(L.booth!=null&&!c.paidB){ const d=L.booth-(c.p+2.1); if(d>-0.5){ block=Math.min(block,d); if(d<0.8&&c.v<0.3){ c.bT=(c.bT||0)+dt; if(c.bT>2.2){ c.paidB=true; c.bT=0; } } } else c.paidB=true; } }
       for(const s of L.stops){ const line=s.p-s.off, d=line-(c.p+2.1); if(d<-0.5||d>45){ if(c.commit===s&&d<-0.5) c.commit=null; continue; } const st=L.ax==='x'?s.sig.stateH:s.sig.stateV;
@@ -1602,7 +1674,7 @@ function stepTraffic(dt){
         let exitOk=pl.k==='S'?exitRoom(L,cs,i,jc):laneRoomAfter(mv.li,jc.j,c); if(!exitOk&&pl.k==='S'&&c.v>4&&d<c.v*c.v/16) exitOk=true; /* sudah tidak sempat berhenti sebelum garis: ikut masuk, jangan berhenti di zebra */
         /* v55: menunggu ruang di seberang = keluar dari antrean, supaya tidak menahan arah lain yang sedang hijau (dulu mobil dari utara di x=250 menahan mobil Jl. Lingkar Utara satu fase penuh) */
         /* v56: menunggu belok > 5 dtk karena jalan tujuan penuh → batal belok, lurus saja (dulu menahan seluruh lajur Jl. Lingkar Utara, termasuk truk, > 2 mnt) */
-        if(!exitOk&&pl.k!=='S'&&c.v<0.5&&d<1.5){ c.tw=(c.tw||0)+dt; if(c.tw>5){ c.plans[jc.j.id]='S'; c.tw=0; } } else if(exitOk) c.tw=0;
+        if(!exitOk&&pl.k!=='S'&&c.v<0.5&&d<1.5){ c.tw=(c.tw||0)+dt; if(c.tw>5){ c.plans[jc.j.id]=c.two&&li===HWL&&String(jc.j.id)[0]==='H'?(pl.k==='L'?'R':'L'):'S'; c.tw=0; } } else if(exitOk) c.tw=0;
         if(!exitOk&&!jc.j.occ.has(c)){ jDequeue(c); block=Math.min(block,d); }
         else if(!jRequest(jc.j,c,mv.mov,exitOk)){ block=Math.min(block,d); }
         break;
@@ -1614,8 +1686,12 @@ function stepTraffic(dt){
       const coord=L.a+L.dir*c.p; c.x=L.ax==='x'?coord:L.c; c.z=L.ax==='x'?L.c:coord;
       c.heading=L.ax==='x'?(L.dir>0?Math.PI/2:-Math.PI/2):(L.dir>0?0:Math.PI);
       c.active=true; c.presence=clamp(Math.min(c.p,L.len-c.p)/90,0,1);
+      /* v57: ±35% mobil tol arah timur keluar di Simpang Susun Citeureup (diundi sekali sebelum pintu keluar); batal bila lajur kiri tidak kosong */
+      if(li===HWL&&RAMPS.length){ if(c.xr===undefined&&c.x>RAMP.xD-50&&c.x<RAMP.xD-10) c.xr=RAND()<0.35?1:0;
+        if(c.xr===1&&c.x>=RAMP.xD){ c.xr=0; if(rampDivertOk(c,HWT)){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.lane=-1; c.ramp={k:0,s:c.x-RAMP.xD}; c.paidB=false; c.bT=0; } } }
     });
   });
+  stepRamps(dt,HWT);
 }
 const city={people:[],bays:[],holds:[]};
 /* v42.1: tangga Stasiun Cibinong (KRL layang, lihat buildRailView: tangga x 62..82 di kedua ujung, kolom 2,6 m di ujung atas) turun ke trotoar.
