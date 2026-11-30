@@ -372,6 +372,7 @@ Sejak v45:
 - [x] Gerak tubuh realistis: langkah per anak tangga, naik kabin tiga titik tumpu, picker membungkuk dan membawa kardus, operator forklift istirahat ke kantin · v53
 - [x] Jalan tol beda jelas dengan jalan biasa: tol beton 2×2 lajur, gerbang tol otomatis 3 lajur per arah, rambu, truk di lajur kiri · v54
 - [x] Tata jalan sesuai aturan tol: arteri jadi jalan kota (trotoar, lampu jalan), jalan penghubung pabrik non-tol, mobil kota lewat arteri & tol dengan tap kartu di gardu · v55
+- [x] Mobil di Jl. Lingkar Utara bisa belok masuk/keluar jalan kota di persimpangan x ±250 · v56
 - [ ] Bongkar manual oleh kuli untuk muatan curah/karung, kantor admin gudang, ruang loker
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru

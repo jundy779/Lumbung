@@ -2,9 +2,15 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 55.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 56.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v56 (30 Nov 2026), mobil arteri belok masuk/keluar jalan kota (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
+- c_sim `initTurns`: node `H` yang x-nya ada di `CAR_V` (±250) mendapat `jc.opts` L/R (tanpa U: garis ganda); node `H` lain & node `ex` tetap tanpa opsi. `carPlan`: di node `H` peluang L 16%, R 16%, sisanya lurus.
+- `laneRoomAfter`: lajur tujuan `hw` ditolak bila lingkaran badan truk ada di pita lajur dari `pIn−2` sampai `pOut+14`. `stepTurn` selesai di lajur `hw` → `c.paidB=false` (mobil dari jalan kota tetap tap kartu di gardu).
+- `stepTraffic`: `c.tw` = lama menunggu belok tanpa ruang di garis; > 5 dtk → `c.plans[jid]='S'` (berlaku di semua persimpangan). Tanpa ini satu mobil yang menunggu belok kanan ke x=250 selatan (antrean sampai z −114) menahan lajur timur arteri & truk `depart` > 2 mnt.
+- e_ui: `roadInfo` punya cabang persimpangan Jl. Lingkar Utara; `runLangTest` langkah `jalan` memanggil `roadInfo` di titik contoh (dulu tooltip jalan tidak pernah diuji bahasa). ±17 entri i18n blok "v56".
 
 **Perubahan v55 (30 Nov 2026), tata jalan sesuai aturan tol + mobil di arteri & tol (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - Aturan dunia nyata: PP 23/2024 Pasal 7 = jalan tol tanpa persimpangan sebidang, disambung ke jalan umum lewat jalan penghubung. Jl. Lingkar Utara (x < `xToll−40`) adalah arteri, jadi persimpangan berlampu di sana sah. **Jangan menambah akses/persimpangan ke ruas tol (x ≥ `xToll+28`).**

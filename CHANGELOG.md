@@ -1,5 +1,18 @@
 # Changelog
 
+## v56 · 30 Nov 2026
+Fokus rilis ini: mobil di Jl. Lingkar Utara tidak lagi cuma lurus, tapi bisa masuk dan keluar jalan kota.
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Di dua persimpangan arteri yang punya lajur mobil utara–selatan (x ±250), mobil boleh belok kiri atau kanan. Belok masuk ke arteri juga boleh. Putar balik tidak boleh, karena arteri bergaris ganda.
+- Mobil yang belok masuk ke arteri dari jalan kota dianggap belum bayar tol, jadi tetap tap kartu di gardu bila menuju tol.
+- Mobil hanya belok masuk ke arteri bila mulut persimpangan dan 14 m sesudahnya bebas dari badan truk.
+- Mobil yang sudah 5 detik menunggu belok karena jalan tujuannya penuh akan batal belok dan lurus saja. Dulu satu mobil yang menunggu belok ke jalan penuh bisa menahan seluruh lajur arteri, termasuk truk, lebih dari 2 menit (ketahuan saat menguji fitur ini).
+
+**Tampilan & bahasa**
+- Tooltip baru untuk persimpangan di Jl. Lingkar Utara (boleh belok kiri/kanan, tanpa putar balik).
+- Tooltip jalan sekarang ikut diuji bahasa Inggris. Ternyata 15 teks tooltip jalan sejak v38 belum punya terjemahan, sekarang sudah.
+
 ## v55 · 30 Nov 2026
 Fokus rilis ini: tata jalan yang sesuai aturan jalan tol di Indonesia, dan mobil kota ikut lewat Jl. Lingkar Utara dan Tol Jagorawi.
 

@@ -274,6 +274,11 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v56: tooltip jalan (dulu belum ikut uji bahasa) & persimpangan Jl. Lingkar Utara */
+  'garis ganda':'double line','dilarang menyalip':'no overtaking','Persimpangan Jl. Lingkar Utara × {0}':'Jl. Lingkar Utara × {0} junction','Persimpangan {0} × {1}':'{0} × {1} junction',
+  'Lampu lalu lintas':'Traffic lights','Lampu lalu lintas & penyeberang':'Traffic & pedestrian lights','boleh lurus':'straight ahead allowed','belok kiri/kanan':'left/right turns',
+  'tanpa putar balik':'no U-turns','putar balik':'U-turns','boleh lurus atau putar balik':'straight ahead or U-turn','akses kawasan gudang':'warehouse district access',
+  'lalu lintas umum':'general traffic','Jalan akses tol':'Toll access road','menuju Jl. Lingkar Utara':'towards Jl. Lingkar Utara','jalan akses kawasan gudang':'warehouse district access road',
   /* v55: jalan penghubung pabrik, mobil di arteri & tol */
   'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
   'Jl. Penghubung Pabrik':'Factory Link Road','Bukan jalan tol':'Not a toll road','Jalan non-tol ke {0}':'Non-toll road to {0}','simpang tiga di Jl. Lingkar Utara':'T-junction on Jl. Lingkar Utara',
