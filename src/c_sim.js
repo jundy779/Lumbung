@@ -1415,6 +1415,23 @@ function kuliTick(s,dt){ const K=s.kl; if(!K) return; const G=s.kg;
   for(const p of K.crew){ const x=p.pos.x, z=p.pos.z;
     if(x>s.xs1+0.05&&Math.abs(x-G.sx)<0.8&&z>G.zBot-0.1&&z<G.zTop+0.3){ const f=clamp((z-(s.zE-1.72))/1.26,0,1); p.y=GY+(PH-GY)*f; p.kl.st=f>0.02&&f<0.98&&p.v>0.05?(Math.cos(p.heading)>0?1:-1):0; }
     else { p.y=(x<=s.xs1+0.1&&z>s.fz-0.6)?PH:GY; p.kl.st=0; } } }
+/* ---------- v61: ruang loker ----------
+   Bangunan kecil di halaman belakang timur (antara gedung dan kantin, di sisi barat jalur pejalan kaki walkX). Pekerja darat yang punya kursi
+   kantin (operator gudang ×2, QC) berganti seragam di sini saat serah terima shift: jalan lewat lajur kantin, masuk, menunggu sampai semua
+   yang berganti sudah di dalam, lalu keluar bergiliran 3 dtk (tidak berpapasan di pintu), dan kembali ke pos lewat rute yang sama. */
+function lockerGeo(s){ if(s.lk) return s.lk; const X=s.W/2, fz=s.fz;
+  hidden(s,'lk',{x0:X+5.2,x1:X+8.8,z0:-fz-6.4,z1:-fz-2.8,door:{x:X+7.0,z:-fz-2.25},front:{x:X+7.0,z:-fz-1.4},
+    spots:[{x:X+6.1,z:-fz-4.3},{x:X+7.9,z:-fz-4.3},{x:X+7.0,z:-fz-5.5}],want:new Set(),in:new Set(),t0:null,tAll:null,swaps:0}); return s.lk; }
+function lockerVia(s,p){ const v=lunchVia(s,p).slice(0,-2), C=canteen(s), L=lockerGeo(s); v.push({x:C.lane,z:L.front.z},L.front,L.door); return v; }
+function lockerPlan(s,p,want){ const L=lockerGeo(s), via=lockerVia(s,p), k=L.want.size; L.want.add(p); hidden(p,'lkI',k); const sp=L.spots[k%L.spots.length];
+  p.act=[]; walkTo(p,via,'Ke ruang loker'); walkTo(p,[sp],'Masuk ruang loker');
+  p.act.push({t:'do',fn:()=>{ L.in.add(p); if(L.t0==null) L.t0=s.t||0; if(L.in.size>=L.want.size) L.tAll=s.t||0; }});
+  p.act.push({t:'until',pose:null,label:'Ganti seragam di loker',fn:()=>{ const t=s.t||0; return (L.tAll!=null&&t-L.tAll>=10+3*p.lkI)||t-L.t0>90+3*p.lkI; }});
+  p.act.push({t:'do',fn:()=>{ swapShift(p,want); L.swaps++; }});
+  walkTo(p,[L.door,L.front],'Keluar ruang loker');
+  p.act.push({t:'do',fn:()=>{ L.in.delete(p); L.want.delete(p); if(!L.want.size){ L.t0=null; L.tAll=null; } }});
+  walkTo(p,via.slice(0,-2).reverse(),'Kembali ke pos');
+  p.act.push({t:'do',fn:()=>{ p.shifting=false; }}); }
 /* ---------- shift kerja: pagi 06.00–18.00, malam 18.00–06.00 ---------- */
 const shiftAt=h=>(h>=6&&h<18)?'pagi':'malam';
 function swapShift(p,sh){ p.shiftNow=sh; p.name=p.names[sh]; p.shift=SHIFTS[sh].label.replace('Shift ','')+' '+SHIFTS[sh].hours; Object.assign(p.look,p.uniform[sh]); p.look.skin=p.skins[sh]; p.look.ver=(p.look.ver||0)+1; }
@@ -1424,6 +1441,7 @@ function shiftTick(site,dt){
     if(first){ for(const p of site.people) swapShift(p,want); for(const f of site.forks){ f.shiftNow=want; } return; }
     logEvent(site,`Pergantian shift · ${SHIFTS[want].label} (${SHIFTS[want].hours}) mulai bertugas`,'#7C3AED'); }
   for(const p of site.people){ if(p.shiftNow===want||p.shifting||p.plan==='orderpick'||p.plan==='sortind'||p.plan==='sortsack'||p.plan==='kuli') continue; p.shifting=true;
+    if(p.lunchSeat!=null&&site.kind==='site'){ lockerPlan(site,p,want); continue; }   /* v61 */
     const gi=site.people.filter(q=>q.plan==='patrol').indexOf(p), spot={x:site.gate.x+0.2*gi,z:site.gate.z-gi*1.4};
     let via=[]; if(p.plan==='patrol'){ const R=p.route, from=p.rd>0?p.ri-1:p.ri, C=[]; for(let i=Math.min(from,R.length-1);i>=0;i--) C.push(R[i]);
       let prev={x:p.pos.x,z:p.pos.z}; for(let k=0;k<C.length;k++){ via.push(laneTarget(prev,C[k],C[k+1]||spot)); prev=C[k]; } }

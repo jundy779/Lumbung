@@ -257,7 +257,7 @@ function populateSite(s){
   /* v39: jadwal makan (kursi kantin & gelombang) + petugas kantin */
   for(const [p,seat,wave] of [[pk1,0,0],[qc,5,0],[pk2,2,1]]){ hidden(p,'lunchSeat',seat); hidden(p,'lunchWave',wave); }
   { const C=canteen(s); personRecord(s,R,'Petugas kantin',{plan:'canteen',y:GY,start:{x:C.staff[0].x,z:C.staff[0].z,h:Math.PI/2},look:{vest:0xF4F6FB,hat:0xE5484D}}); }
-  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s); cleanCrew(s); kuliCrew(s);
+  rackCrew(s); xdCrew(s); gtpCrew(s); sortCrew(s); cleanCrew(s); kuliCrew(s); if(s.kind==='site') lockerGeo(s);
 }
 const SHIFT_UNIFORM={
   'Petugas keamanan':{pagi:{vest:0x2E5BFF,hat:0xFFFFFF},malam:{vest:0x1E2A55,hat:0x2E5BFF}},

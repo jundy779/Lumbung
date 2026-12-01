@@ -1,5 +1,19 @@
 # Changelog
 
+## v61 · 1 Des 2026
+Fokus rilis ini: ruang loker gudang, dari backlog "ruang loker gudang".
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Tiap gudang punya ruang loker kecil di timur gedung, di antara gedung dan kantin, pintunya menghadap jalur pejalan kaki staf.
+- Saat ganti shift (06.00 dan 18.00), operator gudang dan petugas QC tidak lagi berganti seragam di tempat. Mereka berjalan ke ruang loker, masuk, ganti seragam di dalam, lalu keluar sebagai petugas shift berikutnya dan kembali ke posnya. Satpam, supervisor, dan petugas lain tetap serah terima di posnya seperti sebelumnya.
+- Petugas keluar dari loker bergiliran: mereka menunggu sampai semua rekan yang ikut ganti shift sudah masuk, lalu keluar satu per satu dengan jeda beberapa detik supaya tidak berdesakan di pintu. Ada batas waktu supaya tidak ada yang tertahan di dalam bila rekannya terlambat.
+
+**Tampilan & bahasa**
+- Bangunan ruang loker: dinding putih dengan plint dan lis atap biru, pintu terbuka, jendela, deret loker yang terlihat dari jendela, bangku lepas sepatu, rak sepatu, dan papan nama "Ruang Loker".
+- Staf yang datang dan pulang naik motor kini berjalan ke pintu ruang loker, bukan ke pintu staf di sisi gedung.
+- Panel gudang punya baris "Ruang loker" saat ada yang ganti seragam, dan panel pekerja menampilkan status "Ganti shift". Ada shot sinematik baru di depan ruang loker. Data mentah gudang menambah `locker` (jumlah yang sedang ganti, total ganti seragam).
+- Semua teks baru punya terjemahan Inggris.
+
 ## v60 · 30 Nov 2026
 Fokus rilis ini: kuli angkut yang membongkar karung dengan tangan, dari backlog "bongkar manual oleh kuli untuk muatan curah/karung".
 

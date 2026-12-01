@@ -275,6 +275,11 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v61: ruang loker (serah terima shift) */
+  'Ke ruang loker':'To the locker room','Masuk ruang loker':'Entering the locker room','Ganti seragam di loker':'Changing uniform at the lockers','Keluar ruang loker':'Leaving the locker room','Kembali ke pos':'Back to post',
+  'Ruang Loker':'Locker Room','Ganti seragam':'Change uniform','Ruang loker':'Locker room','Ganti shift':'Shift change',
+  '{0} dari {1} pekerja ganti seragam di ruang loker':'{0} of {1} workers changing uniform in the locker room','{0} pekerja menuju ruang loker untuk serah terima shift':'{0} workers heading to the locker room for shift handover',
+  'Ganti seragam di ruang loker':'Changing uniforms in the locker room','{0} dari {1} pekerja di dalam':'{0} of {1} workers inside',
   /* v60: kuli angkut (bongkar karung manual) */
   'Kuli angkut':'Porter','Truk bak kayu (karung)':'Wooden open-bed truck (sacks)','Bak kayu':'Open bed','Dibongkar kuli':'Unloaded by porters','Karung 50 kg':'50 kg sacks','karung':'sacks',
   'Pos Kuli Angkut':"Porters' Post",'Bongkar karung manual':'Manual sack unloading','Menuju dock':'Heading to the dock','Menunggu forklift lewat':'Waiting for forklifts to pass','Naik ke bak {0}':'Climbing onto {0}',

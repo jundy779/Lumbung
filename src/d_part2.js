@@ -11,7 +11,7 @@ const FLAT=[0.45,0.5];
 const LOTS=new Map();
 function staffLot(s){ let L=LOTS.get(s.id); if(L) return L; const X=s.W/2, fz=s.fz, zi0=s.bounds.zi0, CZ=-fz-9.5, GX=X+17.8, rows=[CZ-4.8,CZ-7.0], slots=[];
   for(const rz of rows) for(let i=0;i<4;i++) slots.push({x:X+12.2+i*1.2,z:rz,h:-Math.PI/2});
-  L={X,fz,CZ,GX,zg:zi0+0.3,rows,slots,out:{x:GX,z:zi0-2.6},door:{x:X-2.0,z:-fz-0.35},walkX:X+9.6,walkZ:-fz-1.4,ojol:{x:X+20.6,z:CZ+0.4}}; LOTS.set(s.id,L); return L; }
+  L={X,fz,CZ,GX,zg:zi0+0.3,rows,slots,out:{x:GX,z:zi0-2.6},door:{x:X-2.0,z:-fz-0.35},walkX:X+9.6,walkZ:-fz-1.4,ojol:{x:X+20.6,z:CZ+0.4},lk:s.lk?s.lk.door:null};   /* v61: pengendara masuk ruang loker */ LOTS.set(s.id,L); return L; }
 /* v44: bekas ban & noda oli di halaman gudang (gaya realistis). Jejak mundur di depan tiap bay, jejak lalu-lalang di lajur halaman,
    noda oli tempat truk biasa berhenti. Satu mesh per jenis per gudang, tekstur gelap transparan di atas apron (polygonOffset, tanpa z-fight) */
 const TIRE_TEX=(()=>{ const t=canvasTex(32,256,(x,w,h)=>{ x.clearRect(0,0,w,h); const r=rng(77); for(let i=0;i<900;i++){ const px=4+r()*24, py=r()*h, a=0.03+r()*0.08; x.fillStyle=`rgba(20,18,16,${a})`; x.fillRect(px,py,1+r()*2,2+r()*7); } }); t.wrapT=THREE.RepeatWrapping; return t; })();
@@ -304,6 +304,7 @@ function buildSiteView(s){
   BB.build(g); if(LOOK.real) groundDecals(g,s);
   siteSafety(s,g,shell);   /* v52 */
   if(s.kl) kuliPost(s,g);   /* v60 */
+  if(s.lk) lockerRoom(s,g);   /* v61 */
 }
 
 /* ---------- binding: record → objek 3D ---------- */
@@ -810,7 +811,7 @@ function smMove(o,route,v,dt){ const g=route[0]; if(!g) return true; const dx=g.
   const sp=Math.max(0.9,Math.min(v,left*1.6))*dt; if(d<=sp){ o.x=g.x; o.z=g.z; route.shift(); } else { o.x+=dx/d*sp; o.z+=dz/d*sp; o.hw=Math.atan2(dx,dz); }
   o.h=lerpAngle(o.h,o.hw??o.h,Math.min(1,dt*7)); o.v=sp/Math.max(dt,1e-4); return !route.length; }
 function smArrivePath(L,b){ return [{x:L.GX,z:L.zg+0.4},{x:L.GX,z:b.slot.z},{x:b.slot.x,z:b.slot.z}]; }
-function smWalkPath(L,b){ return [{x:b.slot.x+0.15,z:b.slot.z+0.75},{x:L.walkX,z:b.slot.z+0.75},{x:L.walkX,z:L.walkZ},{x:L.door.x,z:L.walkZ},{x:L.door.x,z:L.door.z}]; }
+function smWalkPath(L,b){ const D=L.lk||L.door; return [{x:b.slot.x+0.15,z:b.slot.z+0.75},{x:L.walkX,z:b.slot.z+0.75},{x:L.walkX,z:L.walkZ},{x:D.x,z:L.walkZ},{x:D.x,z:D.z}]; }
 function smFreeRig(S){ return S.rigs.find(r=>!r.busy); }
 function smDrawPerson(R,o,y,pose,dt,seated){ animPerson({pos:{x:o.x,z:o.z},y,heading:o.h,v:seated?0:o.v,pose,look:R.look},R,dt); updatePerson(R.rig,true);
   if(seated){ const b=palletPools().blob; b.set(R.rig.blobI,_hide); b.set(R.rig.blobI2,_hide); } }
@@ -1814,6 +1815,21 @@ function kuliPost(s,g){ const G=s.kg, P=new Parts(), x0=G.seats[0].x, x1=G.seats
   const m=P.build(.7); m.castShadow=!LOWP; m.receiveShadow=true; g.add(m);
   kSign(g,'Pos Kuli Angkut','Bongkar karung manual',cx,1.55,bz-0.27,0,1.4,0.5,'#9C4A2F');
   { const B=new Parts(); for(const dx of [-0.6,0.6]) B.box(0.06,1.3,0.06,0.01,0x6E4A2A,cx+dx,0.65,bz-0.3); const bm=B.build(.7); g.add(bm); } }
+/* v61: ruang loker (bangunan beratap, pintu di sisi selatan menghadap jalur pejalan kaki staf) */
+function lockerRoom(s,g){ const L=s.lk, P=new Parts(), G=new Parts(), cx=(L.x0+L.x1)/2, cz=(L.z0+L.z1)/2, W=L.x1-L.x0, D=L.z1-L.z0, H=2.8, WL=0xE9ECF1, TR=0x2E5BE6, y=GY;
+  P.box(W+0.2,0.14,D+0.2,0.03,0xC4CAD4,cx,y+0.07,cz);
+  P.box(W,H,0.14,0.02,WL,cx,y+H/2,L.z0); P.box(0.14,H,D,0.02,WL,L.x0,y+H/2,cz); P.box(0.14,H,D,0.02,WL,L.x1,y+H/2,cz);
+  const dl=L.door.x-0.6-L.x0, dr=L.x1-(L.door.x+0.6); P.box(dl,H,0.14,0.02,WL,L.x0+dl/2,y+H/2,L.z1); P.box(dr,H,0.14,0.02,WL,L.x1-dr/2,y+H/2,L.z1); P.box(1.2,H-2.25,0.14,0.02,WL,L.door.x,y+2.25+(H-2.25)/2,L.z1);
+  P.box(W+0.24,0.2,0.18,0.02,TR,cx,y+0.25,L.z1+0.02); P.box(0.18,0.2,D,0.02,TR,L.x1+0.02,y+0.25,cz);   /* plint biru */
+  P.box(W+0.6,0.16,D+0.6,0.04,0x8E98AA,cx,y+H+0.08,cz); P.box(W+0.62,0.12,0.06,0.02,TR,cx,y+H+0.02,L.z1+0.31);
+  P.box(0.06,2.2,1.0,0.01,0x5B6B85,L.door.x-0.57,y+1.1,L.z1-0.52);   /* daun pintu terbuka ke dalam */
+  P.box(1.1,2.25,0.05,0.01,0x1F2635,L.door.x,y+1.12,L.z1-0.4);   /* ruang dalam gelap terlihat dari pintu */
+  for(const k of [0,1,2,3]) P.box(0.42,1.85,0.36,0.02,k%2?0x7F8EA8:0x6B7B96,L.x0+0.5+k*0.46,y+0.95,L.z0+0.27);   /* deret loker (terlihat lewat jendela) */
+  P.box(1.5,0.06,0.36,0.02,0x9B6B3D,L.door.x+1.25,y+0.45,L.z1+0.5); for(const dx of [-0.6,0.6]) P.box(0.06,0.42,0.3,0.01,0x6E4A2A,L.door.x+1.25+dx,y+0.22,L.z1+0.5);   /* bangku lepas sepatu */
+  P.box(0.9,0.5,0.24,0.02,0x5A4632,L.door.x-1.3,y+0.25,L.z1+0.32);   /* rak sepatu */
+  for(const [x,z,ry] of [[L.x0+0.9,L.z1+0.075,0],[L.x1+0.075,cz,Math.PI/2]]) G.box(1.0,0.55,0.03,0.01,0x9EC9F0,x,y+1.75,z,ry);
+  const m=P.build(.75); m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); const gm=G.build(.2); gloss(gm.material,0.1,0.9); g.add(gm);
+  kSign(g,'Ruang Loker','Ganti seragam',cx,y+H+0.62,L.z1+0.34,0,1.7,0.52,'#2E5BE6'); }
 function syncKuli(){ for(const s of Store.all('sites')){ const K=s.kl; if(!K) continue;
     if(!View.kuli) hidden(View,'kuli',new Map()); let v=View.kuli.get(s.id);
     if(!v){ v={pool:new InstPool(SACK_G(),stdMat(.92),2*KULI_N+4,{color:true,cast:!LOWP}),n:0}; View.kuli.set(s.id,v); }
