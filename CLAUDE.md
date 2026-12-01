@@ -2,9 +2,11 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 63.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 64.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v64 (1 Des 2026), pintasan keyboard lengkap (hanya UI, sidik jari tidak berubah)**: e_ui blok "v64" setelah penangan keydown tur. `?` (di penangan capture tur) → `openKeys()`/`closeKeys()` panel `#keys` (dibuat sekali di body, isi dari `KEY_GROUPS`, `<kbd>` di `[data-noi18n]`). Penangan capture kedua memblok semua tombol kecuali `?` selama panel terbuka (Esc tutup, Tab berputar). Penangan utama: `1`–`9` → `switchSite`, `0` → `#home`, `+`/`=`/`-`/`_` → `zoomTo`, panah → `keyPan` (hanya bila fokus di body/kanvas), `c` saat sinematik → `stopCine`, `u`/`x` → `lpRun`, huruf lain lewat `KEY_BTN` → `.click()` tombolnya (lewati bila `disabled` atau `!offsetParent`). Dilewati saat Ctrl/Meta/Alt, input fokus, `TOUR.on`, `RP.on`, `PHOTO.on`, `SIM_PAUSED`. **Pintasan baru: tambahkan ke `KEY_BTN` + `KEY_GROUPS` + entri EN, dan jangan pakai huruf yang sudah dipakai (`/ ? m p` juga dipakai penangan lama).** `runLangTest` membuka panel pintasan.
 
 **Perubahan v63 (1 Des 2026), laporan per gudang PDF & Excel (hanya membaca Store, sidik jari 22 skenario regresi sama dengan v62.1)**:
 - build.mjs: `e_report.js` dirakit di antara `d_part2.js` dan `e_ui.js` (e_ui menutup `<script>`, jadi file baru harus sebelum e_ui).

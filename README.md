@@ -266,9 +266,9 @@ Panduan lengkap — termasuk Cloudflare Pages dan Nginx — ada di [`CARA-DEPLOY
 
 | Aksi | Cara |
 |---|---|
-| Geser peta | Seret dengan mouse / satu jari |
+| Geser peta | Seret dengan mouse / satu jari, atau tombol panah |
 | Zoom | Scroll / cubit dua jari, atau tombol `+` `−` |
-| Putar kamera | Tombol putar di kontrol peta |
+| Putar kamera | Tombol putar di kontrol peta, atau `Q` / `E` |
 | Pilih objek | Klik truk, forklift, pekerja, dock, palet, gudang, atau toko |
 | Info cepat | Arahkan kursor ke objek |
 | Cari | Tekan `/` lalu ketik ID truk, forklift, palet, atau lokasi |
@@ -280,6 +280,7 @@ Panduan lengkap — termasuk Cloudflare Pages dan Nginx — ada di [`CARA-DEPLOY
 | Mode sinematik | Tombol kamera di kontrol peta |
 | Tabel data | Tombol **Tabel** di bar atas |
 | Bahasa | Tombol **EN/ID** di kontrol peta, atau `?lang=en` / `?lang=id` |
+| Pintasan keyboard | Tekan `?` untuk daftar lengkap: `1`–`5` pindah gudang, `I` masuk gudang, `U`/`X` unduh laporan PDF/Excel, `B` bersih, `C` sinematik, `R` putar ulang, `T` tabel, `D` tema, `N` notifikasi, `W` cuaca, `H` tampilan awal |
 
 ---
 
@@ -386,6 +387,7 @@ Sejak v45:
 - [x] Ruang loker gudang: operator & QC ganti seragam di loker saat serah terima shift · v61
 - [x] Kendaraan yang benar-benar mampir ke SPBU: belok dari lalu lintas, antre di pompa, isi BBM, lalu kembali ke jalan · v62
 - [x] Laporan per gudang: PDF A4 siap cetak & Excel bergaya (7 lembar, filter, format bersyarat, rumus) · v63
+- [x] Pintasan keyboard lengkap + panel daftar pintasan (`?`) · v64
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v64 · 1 Des 2026
+Fokus rilis ini: pintasan keyboard lengkap, dari backlog "pintasan keyboard lengkap". Hanya tampilan, simulasi tidak berubah.
+
+- Peta bisa dikendalikan tanpa mouse: panah untuk menggeser peta (mengikuti arah kamera), `+`/`−` untuk zoom, `Q`/`E` untuk memutar, `H` atau `0` kembali ke tampilan awal, `1`–`5` langsung pindah ke gudang.
+- Tombol huruf untuk fitur yang sering dipakai: `I` masuk/keluar gudang, `U` unduh laporan PDF gudang aktif, `X` unduh laporan Excel, `B` tampilan bersih, `C` mode sinematik, `R` putar ulang, `T` peta/tabel, `D` tema gelap/terang, `N` notifikasi, `W` waktu & cuaca. Pintasan lama (`/`, `M`, `P`, `Esc`) tetap.
+- Tombol `?` sekarang membuka panel **Pintasan keyboard** berisi semua tombol, termasuk tombol khusus saat putar ulang. Dari panel itu tur perkenalan tetap bisa dimulai. Panel juga ada di menu Waktu & cuaca (disembunyikan di layar sentuh).
+- Pintasan tidak aktif saat mengetik di kolom isian, saat tur, mode foto, atau putar ulang (yang punya tombolnya sendiri), dan hanya menekan tombol yang memang terlihat di layar. Panel bisa ditutup dengan `Esc`, fokus keyboard tetap di dalam panel, lalu kembali ke tempat semula.
+- Tombol di kontrol peta diberi atribut `aria-keyshortcuts` untuk pembaca layar. Uji bahasa Inggris kini juga membuka panel pintasan.
+
 ## v63 · 1 Des 2026
 Fokus rilis ini: laporan per gudang yang bisa diunduh sebagai PDF dan Excel, dari backlog "laporan/ekspor". Hanya membaca data, jadi simulasi tidak berubah (sidik jari 22 skenario regresi sama dengan v62.1).
 

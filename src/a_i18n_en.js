@@ -275,6 +275,15 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v64: pintasan keyboard */
+  'Pintasan keyboard':'Keyboard shortcuts','Kendalikan peta tanpa mouse (?)':'Control the map without a mouse (?)','Kenali bagian-bagian layar dalam {0} menit':'Get to know the screen in {0} minute',
+  'Tur bisa diulang kapan saja dari menu Waktu & cuaca. Tekan ? untuk melihat semua pintasan keyboard. Selamat bekerja, semoga truknya tidak ada yang mogok.':'You can replay the tour anytime from the Time & weather menu. Press ? to see every keyboard shortcut. Have a good shift, and may no truck break down.',
+  'Tur bisa diulang kapan saja dari menu Waktu & cuaca. Selamat bekerja, semoga truknya tidak ada yang mogok.':'You can replay the tour anytime from the Time & weather menu. Have a good shift, and may no truck break down.',
+  'Peta':'Map','Tampilan':'View','Panel':'Panels','Saat putar ulang':'During replay','Geser peta':'Pan the map','Perbesar / perkecil':'Zoom in / out','Putar kamera ke kiri / kanan':'Rotate the camera left / right',
+  'Pindah ke gudang ke-{0} sampai ke-{1}':'Jump to warehouse {0} to {1}','Masuk / keluar gudang':'Enter / leave the warehouse',
+  'Unduh laporan PDF gudang ini':'Download this warehouse PDF report','Unduh laporan Excel gudang ini':'Download this warehouse Excel report','Peta 3D / tabel data':'3D map / data table',
+  'Cari':'Search','Tutup panel atau batalkan pilihan':'Close a panel or clear the selection','Buka daftar ini':'Open this list','Jeda / lanjut':'Pause / resume','Mundur / maju {0} detik':'Back / forward {0} seconds',
+  'Keluar dari putar ulang':'Leave replay','Pintasan tidak aktif saat mengetik di kolom isian.':'Shortcuts are off while typing in a text field.','Mulai tur perkenalan':'Start the intro tour',
   /* v63: laporan gudang PDF & Excel */
   'Laporan':'Report','data simulasi':'simulated data','Kritis':'Critical','Waspada':'Warning','Info':'Info','Unduh PDF':'Download PDF','siap cetak':'print-ready','Unduh Excel':'Download Excel','{0} lembar':'{0} sheets','bisa difilter':'filterable',
   'Laporan PDF {0} diunduh':'PDF report {0} downloaded','{0} halaman':'{0} pages','Laporan Excel {0} diunduh':'Excel report {0} downloaded','Laporan gagal dibuat. Coba lagi.':'The report could not be created. Please try again.',

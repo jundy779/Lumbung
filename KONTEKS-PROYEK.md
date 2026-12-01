@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v64):** pintasan keyboard lengkap (hanya UI). e_ui blok "v64" setelah penangan tur: `KEY_GROUPS` (isi panel), `KEY_BTN` (huruf → selektor tombol yang di-`click()`, hanya bila terlihat dan tidak disabled), `openKeys`/`closeKeys` (panel `#keys`, dialog modal, Tab berputar di dalam, Esc menutup, fokus dikembalikan), `keyPan` (panah relatif `cam.theta`), `lpRun(kind,btn)` (dipakai klik `[data-rpt]` dan `U`/`X`). `?` di penangan tur capture kini membuka panel (dulu langsung tur). Penangan capture terpisah memblok tombol lain selama panel terbuka. Pintasan dilewati saat INPUT/TEXTAREA/SELECT fokus, Ctrl/Meta/Alt, `TOUR.on`, `RP.on`, `PHOTO.on`, `SIM_PAUSED`. CSS `#keys …`, baris menu `.keysrow` disembunyikan di `pointer:coarse`. i18n blok "v64".
+
 **Selesai (v63):** laporan per gudang PDF & Excel (hanya membaca Store, sidik jari tetap). File baru `src/e_report.js` (dirakit sebelum `e_ui.js`): `lpData(s)` satu sumber data laporan, `lpPdf(D)` penulis PDF 1.4 (Helvetica WinAnsi + tabel lebar huruf `LP_HW/LP_HB`, logo JPEG dari kanvas, tabel dengan pindah halaman & kepala diulang, kaki halaman), `lpZip` (zip tanpa kompresi + CRC32), `lpStyles`/`lpSheet`/`lpXlsx(D)` (7 lembar, gaya sel, merge, freeze, autofilter, data bar, skala warna, rumus, logo PNG, Print_Titles), `lpDownload`, `lpBlock` (bagian Laporan di panel gudang, tombol `[data-rpt]`), uji `?ujilaporan` (`runReportTest`, `window.__ujilaporan`). Teks lewat `T()`; angka diformat id-ID lalu diubah `T()`.
 
 **Selesai (v62):** kendaraan mampir SPBU. c_sim blok "v62" (sebelum `simCity`): `SPBU` (koordinat dunia dari `KAMPUNG`: `zr` jalan z 38, `xIn`/`xOut` mulut masuk/keluar, `zE`/`zP`/`zS`/`zW`, `pumps[5]`, `go`, `cars`, `exitBy`, `prox`), `initSpbu()` (akhir `initTraffic`, dua lajur pendek `sp:'in'|'out'` di z 40,2 / 35,8 + opsi belok di persimpangan (250,38)), `spEnter`, `spPath`, `spGateOk`, `stepSpbu` (fase in → fuel → out → gate → merge), `spBlock`. `carPlan` khusus persimpangan itu, `lookAheadTruck` & walker `loop` melihat kendaraan SPBU, pemeriksa ke-31 `spbu`. Berikutnya: simpang susun arah Jakarta.
@@ -431,7 +433,7 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Belum dikerjakan (urutan disarankan):**
 
-1. Ide lain: pintasan keyboard lengkap, bloom, laporan berkala terjadwal (riwayat harian butuh penyimpanan).
+1. Ide lain: riwayat harian & laporan berkala (ringkasan per hari disimpan di browser, perbandingan dengan kemarin / 7 hari), bloom lampu malam.
 2. Jangka panjang: integrasi data nyata / Toko Live FUSIONIFY BOT; migrasi ke TypeScript + Three.js terbaru.
 
 **Batasan yang diketahui:** data masih simulasi; laporan "beberapa glitch" belum terdiagnosis (butuh rekaman layar).
