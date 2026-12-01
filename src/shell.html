@@ -548,6 +548,13 @@ body.cine .vignette{background:radial-gradient(120% 90% at 50% 45%,transparent 5
 .klg i.xdo{background:var(--orange,#F97316)} .klg i.xdt{background:#14B8A6} .klg i.xdb{background:color-mix(in srgb,var(--ink-3) 70%,transparent)}
 .klg i.rk0{background:color-mix(in srgb,var(--ink-3) 25%,transparent)} .klg i.rk1{background:var(--blue)} .klg i.rkp{background:var(--green)} .klg i.rkr{background:var(--amber)}
 .rkopen{margin-top:8px;width:100%}
+/* v63: tombol laporan gudang */
+.rptbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px}
+.rptbtns .dopt{width:100%}
+.rptbtns .dopt b{display:flex;align-items:center;gap:6px}
+.rptbtns .dopt b::before{content:"PDF";flex:none;font-size:8.5px;font-weight:800;letter-spacing:.03em;line-height:1;color:#fff;background:var(--red);border-radius:4px;padding:3px 4px}
+.rptbtns .dopt[data-rpt="xlsx"] b::before{content:"XLSX";background:var(--green)}
+.dopt.busy{opacity:.6;cursor:progress}
 .rknote{text-align:left;padding:2px 2px 6px;line-height:1.45}
 /* v50 · sorter paket: isi karung per tujuan */
 .bar.r{background:color-mix(in srgb,var(--red) 18%,transparent)}.bar.r i{background:var(--red)}

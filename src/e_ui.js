@@ -145,6 +145,7 @@ function renderDetail(){
         <div class="stat"><small>Keluar hari ini</small><b>${s.outToday} <span>truk</span></b></div>
         <div class="stat"><small>Put-away hari ini</small><b>${s.putToday} <span>palet</span></b></div>
       </div>
+      ${lpBlock(s)}
       ${kpiBlock(s)}
       ${rackBlock(s)}
       ${dockBlock(s)}
@@ -908,6 +909,10 @@ function enterInside(s){ if(!s||s.kind!=='site') return; if(cine.on) stopCine();
 function exitInside(){ const s=INV.site; if(!s) return; INV.site=null; cine.phiBack=true; document.body.classList.remove('inside');
   const b=$('#insideBtn'); if(b){ b.setAttribute('aria-pressed','false'); b.title=b.ariaLabel='Masuk ke dalam gudang'; }
   flyTo(new THREE.Vector3(s.ox,0,s.oz+s.fz*0.4),1.5,0.9); refreshUI(true); }
+/* v63: unduh laporan gudang (PDF / Excel) dari panel gudang */
+document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-rpt]'); if(!b||b.disabled) return; const s=S_(); if(!s) return; const kind=b.dataset.rpt==='pdf'?'pdf':'xlsx';
+  b.disabled=true; b.classList.add('busy'); setTimeout(()=>{ try{ const r=lpDownload(s,kind); showToast(kind==='pdf'?`Laporan PDF ${s.id} diunduh · ${r.pages} halaman`:`Laporan Excel ${s.id} diunduh · ${r.sheets} lembar`,'#178A55'); }
+    catch(err){ console.error(err); showToast('Laporan gagal dibuat. Coba lagi.','#C93C3C'); } finally{ b.disabled=false; b.classList.remove('busy'); } },30); });
 document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-inside]'); if(!b) return; const s=S_(); if(!s) return;
   if(INV.site===s) exitInside(); else enterInside(s); });
 $('#insideBtn').onclick=e=>{ e.stopPropagation(); if(INV.site) exitInside(); else enterInside(S_()); };
@@ -1101,6 +1106,7 @@ async function runXssTest(){
     <div class="sta"><button data-st="close" class="pri">Tutup</button></div>`;
   box.onclick=e=>{ if(e.target.closest('[data-st]')) box.remove(); }; }
 if(QS.has('ujixss')) setTimeout(runXssTest,600);
+if(QS.has('ujilaporan')) setTimeout(runReportTest,600);   /* v63 */
 
 /* ---------- v35: garis waktu & putar ulang ----------
    Perekam membaca Store setiap 0,5 dtk waktu simulasi (tidak menulis apa pun, jadi simulasi & sidik jari seed tidak berubah).
@@ -1304,7 +1310,7 @@ function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) retu
   else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
   else PERF.fast=0;
   window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x}; }
-if(window.__L) Object.assign(window.__L,{PERF,perfTick,SPBU});
+if(window.__L) Object.assign(window.__L,{PERF,perfTick,SPBU,lpBuild,lpData,runReportTest});
 function frame(now){
   { const nx=PERF.drawn+1000/60; if(!SIM_PAUSED&&now<nx-2){ requestAnimationFrame(frame); return; } PERF.drawn=Math.max(nx,now-1000/60); } /* jadwal 60 fps: di layar 90/120 Hz sebagian frame dilewati dengan jarak rata */
   const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++; perfTick(rdt);
@@ -1399,7 +1405,7 @@ addEventListener('keydown',e=>{ const ae=document.activeElement;
     else if(e.key==='Tab'){ const bs=[...TOUR.el.querySelectorAll('button')].filter(b=>!b.hidden); const k=bs.indexOf(ae); e.preventDefault(); bs[(k+(e.shiftKey?-1:1)+bs.length)%bs.length].focus(); } return; }
   if(e.key==='?'&&ae!==q&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))){ e.preventDefault(); startTour(); } },true); /* capture: selama tur, pintasan lain (P, M, /) tidak ikut jalan */
 /* pengunjung pertama: tur dibuka otomatis setelah dunia siap (tidak saat uji mandiri, putar ulang, atau mode foto) */
-{ let seen=false; try{ seen=localStorage.getItem('lumbung.tour')==='1'; }catch(_){} if(!seen&&!QS.has('selftest')&&!QS.has('ujixss')&&!QS.has('ujibahasa')&&!QS.has('notour')) setTimeout(()=>{ if(!TOUR.on&&!PHOTO.on&&!RP.on&&!cine.on) startTour(); },1400); }
+{ let seen=false; try{ seen=localStorage.getItem('lumbung.tour')==='1'; }catch(_){} if(!seen&&!QS.has('selftest')&&!QS.has('ujixss')&&!QS.has('ujilaporan')&&!QS.has('ujibahasa')&&!QS.has('notour')) setTimeout(()=>{ if(!TOUR.on&&!PHOTO.on&&!RP.on&&!cine.on) startTour(); },1400); }
 /* ---------- v46: uji bahasa ?ujibahasa (mode EN) ----------
    Menjelajahi semua tampilan (semua gudang, semua entitas, tabel, menu, notifikasi, pencarian, tur, cuaca, mode jam,
    foto, sinematik) sambil simulasi berjalan 24 jam dalam mode Siklus cepat, lalu melaporkan teks yang belum punya
@@ -1421,7 +1427,8 @@ async function runLangTest(){
     for(const nt of ['alerts','events']) await step(tag+' notif '+nt,()=>{ notifTab=nt; renderNotif(); });
     for(const qq of ['','trk','gudang','forklift','palet','krm','pabrik','spbu','warung']) await step(tag+' cari '+qq,()=>{ q.value=qq; renderResults(); });
     q.value=''; await step(tag+' menu waktu',()=>{ $('#envMenu').hidden=false; renderEnvMenu(); }); $('#envMenu').hidden=true;
-    for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); }); };
+    for(const a of openAlerts()) await step(tag+' peringatan '+a.id,()=>{ renderNotif(); });
+    for(const st of SITES()) await step(tag+' laporan '+st.id,()=>{ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); }); };
   await pass('awal'); await tour();
   await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
@@ -1433,6 +1440,7 @@ async function runLangTest(){
       for(let i=0;i<SITES().length;i++){ switchSite(i); renderDetail(); for(const tb of ['dock','fork','truck']){ tab=tb; renderOps(); } } notifTab='events'; renderNotif(); notifTab='alerts'; renderNotif();
       /* teks sinematik: shot biasa + bingkai cerita tiap truk aktif (dulu hanya teruji bila kebetulan terpilih) */
       for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } for(const t of all('trucks')) if(t.state!=='away') for(const kind of ['arrive','x']) try{ const F=storyFrame({story:true,rec:t,kind,t:0,dock:0,orbit:0},0); if(F){ T(F.title); if(F.cap) T(F.cap); } }catch(_){}
+      if(k%900===0) for(const st of SITES()){ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); }
       for(const a of openAlerts()) for(const x of a.actions) if(x.id!=='ack'&&!/focus|look/.test(x.id)) try{ const r=runAlert(a.id,x.id); if(r&&r.msg) showToast(r.msg); }catch(_){}
       await new Promise(r=>setTimeout(r,0)); } }
   await pass('akhir');

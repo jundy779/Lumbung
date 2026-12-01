@@ -2,9 +2,17 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 62.1.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 63.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v63 (1 Des 2026), laporan per gudang PDF & Excel (hanya membaca Store, sidik jari 22 skenario regresi sama dengan v62.1)**:
+- build.mjs: `e_report.js` dirakit di antara `d_part2.js` dan `e_ui.js` (e_ui menutup `<script>`, jadi file baru harus sebelum e_ui).
+- `src/e_report.js`: `LP_C` (palet warna laporan), `lpData(s)` → `{name,type,address,shift,kpis[8],box1..3,dock,hours[24]{h,est,cur,avg,v[]},bays,trucks,inv,forks,alerts,events,seed}`. Memakai fungsi e_ui (`siteNumbers`, `truckStatus`, `forkStatus`, `dockStatus`) yang baru ada setelah startup, jadi hanya dipanggil saat klik/uji.
+- PDF: `lpWin` (teks → byte WinAnsi, `→`/`≥` diganti ASCII), `lpWid`/`lpCut`/`lpWrap` (lebar Helvetica dari `LP_HW`/`LP_HB`), `lpPdf(D)` (kepala biru + logo `lpLogoJpeg`, `sec(title,note,min)` mencegah judul yatim, `table()` dengan kolom `pill`/`prog`/`bar`/`dot`, kaki "Halaman X dari N" ditulis setelah tata letak). Koordinat dari atas (`Y=v=>H-v`).
+- XLSX: `lpZip` (store, CRC32), `lpStyles().st({font,fill,border,num,h,v,wrap,ind,shrink})` → indeks xf (cache JSON), `lpSheet` (set/fill/merge/ht/freeze/filter/cf/titles, urutan elemen worksheet sesuai skema), `lpXlsx(D)` 7 lembar. Rumus diberi nilai cache + `fullCalcOnLoad`.
+- e_ui: `lpBlock(s)` di panel gudang setelah grid statistik, klik `[data-rpt]` → `lpDownload` + toast, `?ujilaporan` → `runReportTest`, `runLangTest` membuat laporan semua gudang, `__L.lpBuild/lpData/runReportTest`. CSS `.rptbtns`. i18n blok "v63".
+- **Teks laporan baru wajib lewat `T()` dan punya entri EN**; jangan meng-`T()` ulang string yang sudah diterjemahkan (catatan bagian & sel memanggil `T()` sendiri).
 
 **Perubahan v62.1 (1 Des 2026), pallet jack cross-dock (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**: `xdGo` (c_sim) syarat keluar parkir `clear` kini memeriksa jack lain di lorong utara pada x `hx−3,6..hx+7` (dulu `hx−1,6`). Jack berputar di tempat (`rot` ke −π/2) di mulut parkir, dan aksi `rot` tidak memeriksa tabrakan, jadi ruang putarnya harus dijamin oleh syarat ini. Jangkauan jack dari pusat = 1,2 + 0,45 = 1,65 m (`JACK_CIRC`).
 

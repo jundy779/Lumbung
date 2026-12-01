@@ -1,5 +1,22 @@
 # Changelog
 
+## v63 · 1 Des 2026
+Fokus rilis ini: laporan per gudang yang bisa diunduh sebagai PDF dan Excel, dari backlog "laporan/ekspor". Hanya membaca data, jadi simulasi tidak berubah (sidik jari 22 skenario regresi sama dengan v62.1).
+
+**Laporan PDF**
+- Panel setiap gudang punya bagian **Laporan** dengan dua tombol: Unduh PDF dan Unduh Excel. Berkas langsung terunduh, tanpa server dan tanpa pustaka tambahan.
+- PDF A4 tegak, siap cetak: kepala biru dengan logo Lumbung, nama gudang, jenis, alamat, tanggal, jam simulasi, dan shift; catatan bahwa datanya simulasi; delapan kartu indikator (stok, bay sibuk, truk tiba & keluar, put-away, okupansi dock, tunggu di gerbang, tepat waktu bertanda perkiraan); tiga kotak kondisi saat ini (truk & gerbang, gudang, kinerja khas sesuai profil gudang); grafik okupansi dock 24 jam (jam terukur, perkiraan riwayat, dan jam berjalan dibedakan warnanya); tabel bay, truk aktif, inventaris, forklift, peringatan, dan kejadian terakhir.
+- Tabel yang panjang berlanjut ke halaman berikutnya dengan kepala kolom diulang. Judul bagian tidak pernah tertinggal sendirian di bawah halaman. Tiap halaman punya kaki "Halaman X dari N".
+
+**Laporan Excel (.xlsx)**
+- Tujuh lembar: Ringkasan (kepala dengan logo, kartu indikator, kondisi saat ini, peringatan), Dock, Dock per jam, Truk, Inventaris, Forklift, dan Kejadian.
+- Bergaya rapi: kepala tabel biru tua, baris selang-seling, status berwarna (hijau, kuning, merah, biru), kolom angka dengan format ribuan, persen, dan menit, baris kepala dibekukan, filter otomatis, data bar di progres truk dan stok, skala warna di peta okupansi per jam dan baterai forklift.
+- Total memakai rumus Excel sungguhan (SUM, SUBTOTAL, AVERAGE, progres = palet selesai / palet total), jadi tetap benar setelah difilter. Siap cetak lanskap muat selebar kertas, kepala tabel diulang di tiap halaman cetak.
+
+**Bahasa & uji**
+- Dalam mode English isi laporan ikut bahasa Inggris, termasuk nama berkas (`Lumbung_Report_…`).
+- Uji baru `?ujilaporan`: membuat PDF dan Excel tiap gudang, memeriksa struktur PDF (xref, offset objek), CRC tiap berkas di dalam zip, dan semua XML Excel; lalu sekali lagi dengan teks data berbahaya (tanda kurung, garis miring terbalik, `<`, `&`, kutip, karakter kontrol). Jadi uji ke-6 di `tests/uji-browser.mjs`. Uji bahasa juga membuat laporan semua gudang.
+
 ## v62.1 · 1 Des 2026
 Perbaikan pallet jack di Cross-Dock Sentul (sidik jari regresi dicatat ulang).
 

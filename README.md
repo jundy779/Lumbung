@@ -102,6 +102,9 @@ Pusat peringatan memantau operasi terus-menerus dan setiap peringatan punya **to
 
 Peringatan selesai otomatis saat kondisinya pulih, dan semuanya tercatat di riwayat.
 
+### 🧾 Laporan PDF & Excel per Gudang
+Dari panel gudang, unduh **laporan PDF A4** siap cetak (logo, kartu indikator, kondisi saat ini, grafik okupansi dock 24 jam, tabel bay, truk, inventaris, forklift, peringatan, kejadian) atau **workbook Excel** tujuh lembar yang bergaya rapi: kepala tabel berwarna, status berwarna, filter otomatis, baris kepala dibekukan, data bar & skala warna, rumus total, siap cetak lanskap. Dibuat langsung di browser tanpa server. Semua angka tetap data simulasi dan ditandai begitu di laporan.
+
 ### 📊 Panel & KPI
 Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suhu ruang 24 jam, waktu transit cross-dock, paket per jam, peta panas AGV, waktu truk di dock) yang dihitung langsung dari simulasi, **Analitik dock** (okupansi bay × 24 jam, waktu tunggu gerbang → dock, bay tersibuk, tabel per bay), panel detail per objek, pelacakan pengiriman, notifikasi toast, tooltip saat hover, mode gelap, dan tata letak responsif dari ponsel sampai layar lebar.
 
@@ -209,13 +212,14 @@ Lumbung/
 │   ├── c_sim.js       # simulator: truk, forklift, sopir, shift, persimpangan, rute, cuaca
 │   ├── d_part1.js     # model 3D, pool instancing, kota & jalan
 │   ├── d_part2.js     # bangunan gudang, sinkronisasi tampilan per frame
+│   ├── e_report.js    # laporan per gudang: penulis PDF & XLSX tanpa pustaka
 │   └── e_ui.js        # antarmuka, panel, KPI, interaksi
 ├── assets/            # logo Lumbung (og:image, apple-touch-icon), disalin ke public/assets saat build
 ├── tests/
 │   ├── headless-sim.mjs  # uji simulator tanpa browser: node tests/headless-sim.mjs 30
 │   ├── regresi.mjs       # 22 skenario paralel + sidik jari (npm run uji)
 │   ├── sidik-jari.json   # sidik jari tercatat tiap skenario
-│   └── uji-browser.mjs   # Chromium: halaman, ?selftest, ?ujixss, ?ujibahasa (npm run uji:browser)
+│   └── uji-browser.mjs   # Chromium: halaman, ?selftest, ?ujixss, ?ujibahasa, ?ujilaporan (npm run uji:browser)
 ├── .github/workflows/uji.yml  # uji otomatis di GitHub Actions
 ├── index.html         # hasil rakitan — file yang di-deploy
 ├── build.mjs          # merakit src/ → index.html
@@ -286,6 +290,7 @@ Simulator diuji otomatis dengan skenario 13 menit (siang, malam, dan siklus cepa
 - **Di browser:** buka `lumbung.fusionify.id/?selftest` (opsional `&menit=13&jam=malam&seed=7`, atau jam bebas seperti `&jam=11.9`). Simulasi dipercepat lalu muncul laporan 31 pemeriksaan keselamatan (termasuk validitas angka KPI, gerbang check-in, perpindahan truk antar-gudang, dan aturan lorong forklift dalam vs picker). Selama uji, "operator uji" otomatis ikut memindah bay, mengalihkan truk, dan mengirim antar-gudang.
 - **Uji XSS:** buka `lumbung.fusionify.id/?ujixss`. Semua teks data dikotori potongan HTML berbahaya lalu semua panel dirender; lulus bila tidak ada yang berubah jadi elemen hidup. Muat ulang tanpa `?ujixss` setelahnya.
 - **Uji bahasa:** buka `lumbung.fusionify.id/?lang=en&ujibahasa`. Semua gudang, entitas, tabel, menu, peringatan, tur, cuaca, dan jam dijelajahi otomatis dalam bahasa Inggris, lalu muncul daftar teks yang belum diterjemahkan. Lulus bila kosong.
+- **Uji laporan:** buka `lumbung.fusionify.id/?ujilaporan`. PDF dan Excel semua gudang dibuat lalu diperiksa strukturnya (xref PDF, CRC zip, semua XML), termasuk dengan teks data berbahaya. Hasil di konsol dan `window.__ujilaporan`.
 - **Di terminal:** `node tests/headless-sim.mjs 13 7 siang` (menit, seed, jam). Keluar dengan kode 1 bila ada pemeriksaan yang gagal, jadi bisa dipakai sebelum push.
 - **Regresi lengkap:** `npm run uji` menjalankan 22 skenario sekaligus dan membandingkan sidik jarinya dengan `tests/sidik-jari.json`. Kalau perilaku simulasi memang sengaja diubah, catat ulang dengan `node tests/regresi.mjs --perbarui`.
 - **Uji browser:** `npm i --no-save playwright && npx playwright install chromium`, lalu `npm run build && npm run uji:browser`.
@@ -380,6 +385,7 @@ Sejak v45:
 - [x] Kuli angkut: truk bak kayu membawa karung semen/beras, dua kuli memanggul karung ke palet di ujung bak, forklift memindah palet jadi ke staging · v60
 - [x] Ruang loker gudang: operator & QC ganti seragam di loker saat serah terima shift · v61
 - [x] Kendaraan yang benar-benar mampir ke SPBU: belok dari lalu lintas, antre di pompa, isi BBM, lalu kembali ke jalan · v62
+- [x] Laporan per gudang: PDF A4 siap cetak & Excel bergaya (7 lembar, filter, format bersyarat, rumus) · v63
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

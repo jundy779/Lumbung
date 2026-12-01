@@ -4,6 +4,7 @@
 //      sidik jarinya harus sama dengan tests/headless-sim.mjs untuk menit/seed/jam yang sama (harness = startup aplikasi)
 //   3. ?ujixss    : semua panel dirender dengan teks data berbahaya, tidak boleh ada HTML/skrip yang hidup
 //   4. ?lang=en&ujibahasa : semua tampilan dijelajahi dalam bahasa Inggris, tidak boleh ada teks yang belum diterjemahkan
+//   5. ?lang=en&ujilaporan : laporan PDF & Excel tiap gudang (struktur PDF/xref, CRC zip, semua XML valid, teks data berbahaya, terjemahan)
 //
 // Pemakaian (Playwright tidak masuk package.json supaya aplikasi tetap tanpa dependensi):
 //   npm i --no-save playwright && npx playwright install chromium
@@ -69,6 +70,10 @@ await uji('uji XSS', '/?ujixss&notour',
 await uji('bahasa Inggris lengkap', `/?lang=en&ujibahasa&menit=${process.env.MENIT_BAHASA || 3}`,
   () => window.__ujibahasa,
   () => { const r = window.__ujibahasa; return { pass: r.pass, tampilan: r.views, belumDiterjemahkan: r.miss.length, contoh: r.miss.slice(0, 8).map(m => m.contoh), galat: r.galat }; }, 1_500_000);
+
+await uji('laporan PDF & Excel', '/?lang=en&ujilaporan&notour',
+  () => window.__ujilaporan,
+  () => { const r = window.__ujilaporan; return { pass: r.pass, gudang: r.sites.map(x => `${x.id} ${x.pages} hlm ${x.pdfKB}/${x.xlsxKB} KB${x.pdfOk && x.xlsxOk ? '' : ' ' + [...x.pdfErr, ...x.xlsxErr].join(',')}`), dataBerbahaya: r.hostile && r.hostile.pdf.ok && r.hostile.xlsx.ok, belumDiterjemahkan: r.miss.map(m => m.contoh).slice(0, 8), galat: r.galat }; });
 
 await browser.close(); srv.close();
 const gagal = hasil.filter(h => !h.ok);

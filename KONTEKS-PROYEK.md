@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v63):** laporan per gudang PDF & Excel (hanya membaca Store, sidik jari tetap). File baru `src/e_report.js` (dirakit sebelum `e_ui.js`): `lpData(s)` satu sumber data laporan, `lpPdf(D)` penulis PDF 1.4 (Helvetica WinAnsi + tabel lebar huruf `LP_HW/LP_HB`, logo JPEG dari kanvas, tabel dengan pindah halaman & kepala diulang, kaki halaman), `lpZip` (zip tanpa kompresi + CRC32), `lpStyles`/`lpSheet`/`lpXlsx(D)` (7 lembar, gaya sel, merge, freeze, autofilter, data bar, skala warna, rumus, logo PNG, Print_Titles), `lpDownload`, `lpBlock` (bagian Laporan di panel gudang, tombol `[data-rpt]`), uji `?ujilaporan` (`runReportTest`, `window.__ujilaporan`). Teks lewat `T()`; angka diformat id-ID lalu diubah `T()`.
+
 **Selesai (v62):** kendaraan mampir SPBU. c_sim blok "v62" (sebelum `simCity`): `SPBU` (koordinat dunia dari `KAMPUNG`: `zr` jalan z 38, `xIn`/`xOut` mulut masuk/keluar, `zE`/`zP`/`zS`/`zW`, `pumps[5]`, `go`, `cars`, `exitBy`, `prox`), `initSpbu()` (akhir `initTraffic`, dua lajur pendek `sp:'in'|'out'` di z 40,2 / 35,8 + opsi belok di persimpangan (250,38)), `spEnter`, `spPath`, `spGateOk`, `stepSpbu` (fase in → fuel → out → gate → merge), `spBlock`. `carPlan` khusus persimpangan itu, `lookAheadTruck` & walker `loop` melihat kendaraan SPBU, pemeriksa ke-31 `spbu`. Berikutnya: simpang susun arah Jakarta.
 
 **Selesai (v61):** ruang loker gudang. c_sim blok "v61" (sebelum "shift kerja"): `lockerGeo(s)` → `s.lk={x0,x1,z0,z1,door,front,spots[3],want:Set,in:Set,t0,tAll,swaps}` (lokal site, x `W/2+5,2..8,8`, z `−fz−6,4..−2,8`, pintu selatan di `W/2+7`), `lockerVia` (rute `lunchVia` tanpa dua titik terakhir → lajur kantin → depan pintu), `lockerPlan` (`shiftTick`: orang dengan `lunchSeat` di gudang `kind:'site'` tidak `swapShift` di tempat; keluar bergiliran `10+3·lkI` dtk setelah semua masuk, batas `90+3·lkI` dtk). d_part2 `lockerRoom(s,g)` (tanpa R()), `staffLot().lk` → `smWalkPath` berakhir di pintu loker. e_ui `lockerInfo`, chip 'Ganti shift', shot `loker<site>`. `SCHEMA.sites.locker`. Berikutnya: kendaraan mampir SPBU (butuh lajur mobil baru di blok kampung), simpang susun arah Jakarta.
@@ -429,7 +431,7 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Belum dikerjakan (urutan disarankan):**
 
-1. Ide lain: laporan/ekspor, pintasan keyboard lengkap, bloom.
+1. Ide lain: pintasan keyboard lengkap, bloom, laporan berkala terjadwal (riwayat harian butuh penyimpanan).
 2. Jangka panjang: integrasi data nyata / Toko Live FUSIONIFY BOT; migrasi ke TypeScript + Three.js terbaru.
 
 **Batasan yang diketahui:** data masih simulasi; laporan "beberapa glitch" belum terdiagnosis (butuh rekaman layar).
