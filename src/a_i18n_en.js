@@ -355,6 +355,13 @@ Object.assign(I18N_EN,{
   'Jalan lokal':'Local road','bukan tol':'not a toll road','lajur perlambatan di kiri':'deceleration lane on the left','lalu belok ke gardu keluar':'then a curve to the exit booth',
   'lajur percepatan di kiri':'acceleration lane on the left','bergabung bila lajur tol kosong':'merges when the toll lane is clear',
   'Lajur kiri':'Left lane','KELUAR':'EXIT','Citeureup':'Citeureup','Arah Jakarta':'Towards Jakarta','Keluar tol':'Toll exit','Lajur percepatan':'Acceleration lane','Beri jalan':'Give way',
+  /* v65: Simpang Susun Citeureup arah Bogor */
+  'Gerbang Tol Citeureup (arah Bogor)':'Citeureup Toll Gate (Bogor-bound)','Pintu keluar Citeureup (arah Bogor)':'Citeureup exit (Bogor-bound)','Pintu masuk Citeureup (arah Bogor)':'Citeureup entrance (Bogor-bound)',
+  'Arah Bogor':'Towards Bogor',
+  'Lajur perlambatan di kiri, lalu jembatan layang di atas tol ke gardu keluar':'Deceleration lane on the left, then a flyover above the toll road to the exit booth',
+  'jembatan layang di atas tol, lalu lajur percepatan di kiri':'flyover above the toll road, then an acceleration lane on the left',
+  'jembatan layang di atas tol':'flyover above the toll road','lalu lajur percepatan di kiri':'then an acceleration lane on the left',
+  'dari pintu keluar arah Bogor':'from the Bogor-bound exit','ke pintu masuk arah Bogor':'to the Bogor-bound entrance',
   /* v56: tooltip jalan (dulu belum ikut uji bahasa) & persimpangan Jl. Lingkar Utara */
   'garis ganda':'double line','dilarang menyalip':'no overtaking','Persimpangan Jl. Lingkar Utara × {0}':'Jl. Lingkar Utara × {0} junction','Persimpangan {0} × {1}':'{0} × {1} junction',
   'Lampu lalu lintas':'Traffic lights','Lampu lalu lintas & penyeberang':'Traffic & pedestrian lights','boleh lurus':'straight ahead allowed','belok kiri/kanan':'left/right turns',

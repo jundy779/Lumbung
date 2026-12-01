@@ -1,5 +1,17 @@
 # Changelog
 
+## v65 · 2 Des 2026
+Fokus rilis ini: Simpang Susun Citeureup untuk arah sebaliknya (arah Bogor), dari backlog. Simulasi berubah, jadi sidik jari regresi dicatat ulang (`tests/sidik-jari.json`).
+
+- Mobil di lajur tol arah barat (dari Jakarta, menuju Bogor) kini juga bisa keluar di Citeureup. Sekitar 30% mobil di lajur itu memutuskan keluar, pindah ke lajur perlambatan di sisi selatan, lalu naik **jembatan layang** yang melintas di atas badan tol ke gardu keluar dan jalan lokal di utara.
+- Arah sebaliknya juga ada: mobil dari Jl. Raya Citeureup tap kartu di gardu masuk, naik jembatan layang kedua di atas tol, turun ke lajur percepatan di sisi selatan, lalu bergabung bila lajur tol kosong. Tiga mobil Citeureup baru (`CAR-CW-0..2`) bergantian keluar masuk.
+- Ruas jembatan punya tinggi sungguhan (6 m di atas tol). Mobil di atas jembatan tidak dianggap bertabrakan dengan kendaraan di bawahnya, dan pemeriksa keselamatan ikut membedakan tinggi.
+- Sisi utara tetap bersih dari persimpangan sebidang: ramp selatan tidak menyentuh Jl. Penghubung Pabrik (z −138), dan dua ramp naik ke jembatan sebelum melintasi tol. Ini mengikuti aturan yang sama dengan v55/v57.
+- Tampilan: lantai jembatan beton dengan tembok pembatas, tiang penyangga yang menghindari badan tol dan jalan penghubung, timbunan berdinding di ujung tanjakan, dua jalan lokal baru (x 482 dan 610) dengan lampu jalan, gardu keluar & gardu masuk berkanopi dengan palang, rambu "Pintu keluar Citeureup", "KELUAR", "Masuk Tol Jagorawi · Arah Bogor", dan "Lajur percepatan". Guardrail selatan tol dibuka di mulut ramp, pohon & sawah tidak tumbuh di atas jalur baru.
+- Mobil yang naik/turun jembatan ikut miring sesuai tanjakan, lampu dan sorot lampunya ikut naik. Putar ulang merekam tinggi dan kemiringan mobil.
+- Perbaikan SPBU yang terungkap oleh urutan acak baru (seed `20 42 cycle`): petugas SPBU yang kembali ke pulau pompa memotong koridor keluar tepat di depan mobil yang melaju 15 km/j. Sekarang orang di sekitar SPBU tidak hanya melihat badan mobil, tetapi juga jalur sejauh jarak hentinya, jadi mereka menunggu mobil lewat dulu.
+- Tooltip jalan mengenali pintu keluar & pintu masuk arah Bogor, kedua gardu, dan Jl. Raya Citeureup yang baru. Teks barunya punya versi bahasa Inggris dan ikut diuji `?ujibahasa`.
+
 ## v64 · 1 Des 2026
 Fokus rilis ini: pintasan keyboard lengkap, dari backlog "pintasan keyboard lengkap". Hanya tampilan, simulasi tidak berubah.
 

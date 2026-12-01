@@ -1463,6 +1463,13 @@ Object.assign(I18N_EN,{
   'Jalan lokal':'Local road','bukan tol':'not a toll road','lajur perlambatan di kiri':'deceleration lane on the left','lalu belok ke gardu keluar':'then a curve to the exit booth',
   'lajur percepatan di kiri':'acceleration lane on the left','bergabung bila lajur tol kosong':'merges when the toll lane is clear',
   'Lajur kiri':'Left lane','KELUAR':'EXIT','Citeureup':'Citeureup','Arah Jakarta':'Towards Jakarta','Keluar tol':'Toll exit','Lajur percepatan':'Acceleration lane','Beri jalan':'Give way',
+  /* v65: Simpang Susun Citeureup arah Bogor */
+  'Gerbang Tol Citeureup (arah Bogor)':'Citeureup Toll Gate (Bogor-bound)','Pintu keluar Citeureup (arah Bogor)':'Citeureup exit (Bogor-bound)','Pintu masuk Citeureup (arah Bogor)':'Citeureup entrance (Bogor-bound)',
+  'Arah Bogor':'Towards Bogor',
+  'Lajur perlambatan di kiri, lalu jembatan layang di atas tol ke gardu keluar':'Deceleration lane on the left, then a flyover above the toll road to the exit booth',
+  'jembatan layang di atas tol, lalu lajur percepatan di kiri':'flyover above the toll road, then an acceleration lane on the left',
+  'jembatan layang di atas tol':'flyover above the toll road','lalu lajur percepatan di kiri':'then an acceleration lane on the left',
+  'dari pintu keluar arah Bogor':'from the Bogor-bound exit','ke pintu masuk arah Bogor':'to the Bogor-bound entrance',
   /* v56: tooltip jalan (dulu belum ikut uji bahasa) & persimpangan Jl. Lingkar Utara */
   'garis ganda':'double line','dilarang menyalip':'no overtaking','Persimpangan Jl. Lingkar Utara × {0}':'Jl. Lingkar Utara × {0} junction','Persimpangan {0} × {1}':'{0} × {1} junction',
   'Lampu lalu lintas':'Traffic lights','Lampu lalu lintas & penyeberang':'Traffic & pedestrian lights','boleh lurus':'straight ahead allowed','belok kiri/kanan':'left/right turns',
@@ -1834,6 +1841,11 @@ const LINK={x:280,z:-138};
    di kiri (zA), belok kiri ke jalan lokal x≈RAMP.x ke utara, dan pintu masuk dari jalan lokal ke selatan lalu lajur percepatan, menyatu ke tol arah timur.
    Gardu keluar & gardu masuk berdampingan di jalan lokal (zB). xD = titik mulai menyimpang dari lajur mobil, xM = titik bergabung kembali ke lajur mobil. */
 const RAMP={x:525,zA:ZHW-9.75,R:24,zB:-216,zN:-440,xD:450,xS:590,xM:630,dec:4};
+/* v65: Simpang Susun Citeureup arah Bogor (tol arah barat, dari Jakarta). Sisi selatan tol hanya 6,7 m sampai Jl. Penghubung Pabrik (z −138),
+   jadi lengkung ramp tidak muat di darat: pintu keluar & pintu masuk ada di sisi selatan (lajur kiri arah barat), lalu naik jembatan layang
+   (H m) yang menyeberangi tol ke dua jalan lokal baru di utara (x xN2 ke utara, x xN3 ke selatan). k2 = keluar, k3 = masuk.
+   zO = lajur perlambatan (segaris lajur perlambatan utara), zI = lajur percepatan (lebih ke selatan, di samping lajur perlambatan). */
+const RAMPW={zO:ZHW+9.75,zI:ZHW+13.5,R:24,H:6,xD:650,xG:586,xU:506,xN2:482,xN3:610,zB:-275,zN:-440,xM0:496,xM1:466,climb:80};
 /* pindah lajur halus (kurva S) dari (xa,za) ke (xb,zb), tanpa titik awal */
 function laneShift(xa,za,xb,zb,n=14){ const o=[]; for(let i=1;i<=n;i++){ const u=i/n, k=u*u*(3-2*u); o.push({x:lerp(xa,xb,u),z:lerp(za,zb,k)}); } return o; }
 /* ---------- paths ---------- */
@@ -1986,7 +1998,8 @@ function truckJunctionBlock(site,t){
 /* ---------- truk: deteksi tabrakan di koordinat dunia (lintas site) ---------- */
 const _ownW=[];
 function refreshTruckWorld(site){ for(const t of site.trucks){ if(!t.solid) continue; t.cwW=t.cwW||[]; circlesAt(t,t.pos.x+site.ox,t.pos.z+site.oz,t.heading,t.cwW); } }
-const carCircW=c=>[-1.3,0,1.3].map(o=>({x:c.x+Math.sin(c.heading)*o,z:c.z+Math.cos(c.heading)*o,r:0.95}));
+/* v65: mobil di jembatan layang (y > 2,2 m) tidak punya badan di permukaan jalan, jadi tidak menghalangi kendaraan di bawahnya */
+const carCircW=c=>(c.y||0)>2.2?[]:[-1.3,0,1.3].map(o=>({x:c.x+Math.sin(c.heading)*o,z:c.z+Math.cos(c.heading)*o,r:0.95}));
 const FOLLOW_GAP=2.2, TIGHT_STATES=['reverse','pull','store_reverse','store_pull'];
 function lookAheadTruck(t,site){
   if(!t.path) return Infinity;
@@ -3365,68 +3378,91 @@ const siteAt=(gx,gz)=>SITE_CONFIG.findIndex(s=>s.gx===gx&&s.gz===gz);
 const CAR_H=[-114,-38,190], CAR_V=[-250,250];
 const LANES=[];
 /* v57: jalur ramp simpang susun (koordinat dunia). RAMPS[0] = pintu keluar, RAMPS[1] = pintu masuk. HWL = indeks lajur mobil tol arah timur. */
-const RAMPS=[]; let HWL=-1; const TOLL_LAST_X=Math.max(...CAR_V);
-function initRamps(){ RAMPS.length=0; HWL=LANES.findIndex(L=>L.hw&&L.dir>0);
+const RAMPS=[]; let HWL=-1, HWW=-1; const TOLL_LAST_X=Math.max(...CAR_V);
+/* v65: data per ramp: dir = arah tol yang dilayani (+1 timur/arah Jakarta, −1 barat/arah Bogor), lane = lajur tol, exit = ramp keluar,
+   el = titik ketinggian [[s,y],...] (dihaluskan smoothstep antar-titik), band = pita z ruas bersama dengan tol (untuk sapuan). */
+const RAMP_SIDE=k=>k<2?1:-1;
+function initRamps(){ RAMPS.length=0; HWL=LANES.findIndex(L=>L.hw&&L.dir>0); HWW=LANES.findIndex(L=>L.hw&&L.dir<0);
   const {x,zA,R,zB,zN,xD,xS,xM}=RAMP, xo=x-2.2, xi=x+2.2, zc=zA-R, zL=ZHW-2.2;
   const arc=(f)=>{ const o=[]; for(let i=1;i<=20;i++) o.push(f(i/20*Math.PI/2)); return o; };
   /* keluar: lajur mobil → menyeberang lajur kiri → lajur perlambatan → belok kiri (R 24 m) → jalan lokal ke utara */
   const out=[{x:xD,z:zL},...laneShift(xD,zL,xo-R-4,zA,22),{x:xo-R,z:zA},...arc(a=>({x:xo-R+Math.sin(a)*R,z:zc+Math.cos(a)*R})),{x:xo,z:zN}];
   /* masuk: jalan lokal ke selatan → belok kiri → lajur percepatan → menyeberang lajur kiri → lajur mobil */
   const inn=[{x:xi,z:zN},{x:xi,z:zc},...arc(a=>({x:xi+R-Math.cos(a)*R,z:zc+Math.sin(a)*R})),{x:xS,z:zA},...laneShift(xS,zA,xM,zL,18)];
-  for(const [k,pts] of [[0,out],[1,inn]]){ const P=finalize(pts), r={k,P,len:P.len};
+  for(const [k,pts] of [[0,out],[1,inn]]){ const P=finalize(pts), r={k,P,len:P.len,dir:1,lane:HWL,exit:k===0,el:null,band:[ZHW-13,ZHW-0.4]};
     /* gardu di ruas lurus jalan lokal (zB): s dihitung dari ujung ruas lurus */
     r.booth=k===0?P.len-(zB-zN):(zB-zN); if(k===1) r.sM=P.L[pts.findIndex(q=>q.x===xS&&q.z===zA)]; RAMPS.push(r); }
+  /* v65: arah Bogor. k2 keluar: lajur mobil arah barat → lajur perlambatan (selatan) → naik → belok kanan di atas tol → turun ke jalan lokal x xN2 (utara).
+     k3 masuk: jalan lokal x xN3 ke selatan → naik → belok kanan di atas tol → turun di lajur percepatan zI → bergabung ke lajur mobil arah barat. */
+  { const W=RAMPW, zW=ZHW+2.2, H=W.H, c2z=W.zO-W.R, c3z=W.zI-W.R, zL2=c2z-W.climb, zL3=c3z-W.climb;
+    const m=(pts,q)=>pts.findIndex(o=>o===q);
+    const a2={x:W.xG,z:W.zO}, b2={x:W.xU,z:W.zO}, e2={x:W.xN2,z:c2z}, l2={x:W.xN2,z:zL2}, g2={x:W.xN2,z:W.zB};
+    const k2=[{x:W.xD,z:zW},...laneShift(W.xD,zW,W.xD-24,W.zO,22),a2,b2,...arc(a=>({x:W.xU-Math.sin(a)*W.R,z:c2z+Math.cos(a)*W.R})).slice(0,-1),e2,l2,g2,{x:W.xN2,z:W.zN}];
+    const g3={x:W.xN3,z:W.zB}, l3={x:W.xN3,z:zL3}, b3={x:W.xN3,z:c3z}, e3={x:W.xN3-W.R,z:W.zI}, a3={x:W.xU,z:W.zI}, m3={x:W.xM0,z:W.zI};
+    const k3=[{x:W.xN3,z:W.zN},g3,l3,b3,...arc(a=>({x:W.xN3-W.R+Math.cos(a)*W.R,z:c3z+Math.sin(a)*W.R})).slice(0,-1),e3,a3,m3,...laneShift(W.xM0,W.zI,W.xM1,zW,18)];
+    for(const [k,pts,el,booth] of [[2,k2,[[a2,0],[b2,H],[e2,H],[l2,0]],g2],[3,k3,[[l3,0],[b3,H],[e3,H],[a3,0]],g3]]){
+      const P=finalize(pts), r={k,P,len:P.len,dir:-1,lane:HWW,exit:k===2,band:[ZHW+0.4,ZHW+16]};
+      r.el=el.map(([q,y])=>[P.L[m(pts,q)],y]); r.booth=P.L[m(pts,booth)];
+      if(k===3) r.sM=P.L[m(pts,m3)]; RAMPS.push(r); } }
   /* 4 mobil warga Citeureup: mulai dari jalan lokal (menunggu masuk tol), setelah itu ikut lajur tol arah timur seperti mobil lain */
   const Rr=rng(5757); for(let i=0;i<4;i++) Store.add('cars',{kind:'car',rank:Rr(),id:'CAR-CT-'+i,lane:-1,home:HWL,p:0,v:0,vmax:7+Rr()*3,wait:3+i*11+Rr()*6,x:xi,z:zN,heading:Math.PI,presence:0,active:false,
-    color:pick([0xF3F5FB,0x9AA4C2,0x1B2340,0xE0573B,0x2E5BFF],Rr)}); }
+    color:pick([0xF3F5FB,0x9AA4C2,0x1B2340,0xE0573B,0x2E5BFF],Rr)});
+  /* v65: 3 mobil warga yang masuk tol arah Bogor dari jalan lokal baru (rw = siklus ramp arah barat) */
+  const Rw=rng(6565); for(let i=0;i<3;i++) Store.add('cars',{kind:'car',rank:Rw(),id:'CAR-CW-'+i,lane:-1,home:HWW,rw:true,p:0,v:0,vmax:7+Rw()*3,wait:5+i*13+Rw()*6,x:RAMPW.xN3,z:RAMPW.zN,heading:0,presence:0,active:false,
+    color:pick([0xF3F5FB,0x9AA4C2,0x1B2340,0xE0573B,0x2E5BFF],Rw)}); }
+/* ketinggian ramp di s (smoothstep antar-titik) + kemiringan dy/ds */
+function rampY(r,s){ const E=r.el; if(!E) return [0,0]; if(s<=E[0][0]) return [E[0][1],0]; for(let i=1;i<E.length;i++){ const [s0,y0]=E[i-1], [s1,y1]=E[i]; if(s<=s1){ if(s1-s0<1e-6||y0===y1) return [y1,0];
+      const u=(s-s0)/(s1-s0), k=u*u*(3-2*u), dk=6*u*(1-u)/(s1-s0); return [y0+(y1-y0)*k,(y1-y0)*dk]; } } return [E[E.length-1][1],0]; }
 const rampCars=k=>Store.all('cars').filter(c=>c.ramp&&c.ramp.k===k);
-/* v57: aturan siapa mengalah di ruas bersama (semua bergerak ke +x): kendaraan hanya memperhatikan lawan yang pusatnya ada di depannya (x lebih besar),
-   jadi mobil ramp & mobil/truk di lajur tol tidak bisa saling menunggu. Ambang 0,5 m sama di kedua arah. */
-function rampSweep(r,c,HWT,L10,D){ const obs=[];
-  for(const t of HWT) for(const q of t.cwW) if(q.x>=c.x+0.5&&q.x<c.x+D+6&&q.z<ZHW-0.4&&q.z>ZHW-13) obs.push(q);
-  for(const o of Store.tables.cars.values()){ if(o===c||!o.active||o.wait>0) continue; const on=o.lane===HWL||(o.ramp&&o.ramp.k===r.k); if(!on||o.x<c.x+0.5||o.x>c.x+D+6||o.z<ZHW-13||o.z>ZHW) continue;
-    if(o.ramp&&o.ramp.k===r.k) continue; /* sesama ramp: diatur lewat urutan s */ for(const q of carCircW(o)) obs.push(q); }
+const inBand=(r,z)=>z>r.band[0]&&z<r.band[1];
+/* v57: aturan siapa mengalah di ruas bersama: kendaraan hanya memperhatikan lawan yang pusatnya ada di depannya (searah r.dir),
+   jadi mobil ramp & mobil/truk di lajur tol tidak bisa saling menunggu. Ambang 0,5 m sama di kedua arah. v65: berlaku untuk dua arah. */
+function rampSweep(r,c,HWT,D){ const obs=[], d0=r.dir, ahead=q=>{ const d=(q.x-c.x)*d0; return d>=0.5&&d<D+6; };
+  for(const t of HWT) for(const q of t.cwW) if(ahead(q)&&inBand(r,q.z)) obs.push(q);
+  for(const o of Store.tables.cars.values()){ if(o===c||!o.active||o.wait>0||o.lane!==r.lane||!ahead(o)||!inBand(r,o.z)) continue; for(const q of carCircW(o)) obs.push(q); }
   if(!obs.length) return Infinity; const ci=r.P.ci;
   for(let d=0.5;d<=D;d+=0.5){ const p=samplePath(r.P,c.ramp.s+d), h=Math.atan2(p.tx,p.tz), sx=Math.sin(h), sz=Math.cos(h);
     for(const o of [-1.3,0,1.3]){ const cx=p.x+sx*o, cz=p.z+sz*o; for(const q of obs) if(Math.hypot(q.x-cx,q.z-cz)<q.r+1.05){ r.P.ci=ci; return d-1.6; } } }
   r.P.ci=ci; return Infinity; }
-/* boleh mulai menyimpang ke pintu keluar: lajur kiri (truk) kosong di sekitar, dan antrean ramp tidak sampai ke mulut */
-/* truk di belakang dihitung dengan kecepatannya (truk tol 14 m/s jauh lebih cepat dari mobil yang sedang pindah lajur ±5 dtk) */
-function rampDivertOk(c,HWT){ for(const t of HWT) for(const q of t.cwW) if(q.z<ZHW-3.4&&q.z>ZHW-8.8&&q.x>c.x-(10+t.v*3.2)&&q.x<c.x+30) return false;
-  return !rampCars(0).some(o=>o.ramp.s<(c.x-RAMP.xD)+9); }
+/* boleh mulai menyimpang ke pintu keluar: lajur kiri (truk) kosong di sekitar, dan antrean ramp tidak sampai ke mulut.
+   truk di belakang dihitung dengan kecepatannya (truk tol 14 m/s jauh lebih cepat dari mobil yang sedang pindah lajur ±5 dtk). sd = +1 sisi utara, −1 sisi selatan. */
+function rampDivertOk(c,HWT,k=0){ const r=RAMPS[k], d0=r.dir, xD=k===0?RAMP.xD:RAMPW.xD;
+  for(const t of HWT) for(const q of t.cwW){ const dz=(q.z-ZHW)*-d0, b=(c.x-q.x)*d0; if(dz>3.4&&dz<8.8&&b<10+t.v*3.2&&b>-30) return false; }
+  return !rampCars(k).some(o=>o.ramp.s<(c.x-xD)*d0+9); }
 /* boleh bergabung dari lajur percepatan: lajur kiri & lajur mobil punya celah */
-function rampMergeOk(c,HWT){ for(const t of HWT) for(const q of t.cwW) if(q.z<ZHW-0.4&&q.z>ZHW-8.8&&q.x>c.x-(12+t.v*4)&&q.x<c.x+34) return false;
-  for(const o of Store.tables.cars.values()) if(o.lane===HWL&&o.active&&o.wait<=0&&o.x>c.x-(8+o.v*2)&&o.x<c.x+26) return false;
+function rampMergeOk(c,HWT,k=1){ const d0=RAMPS[k].dir, lane=RAMPS[k].lane;
+  for(const t of HWT) for(const q of t.cwW){ const dz=(q.z-ZHW)*-d0, b=(c.x-q.x)*d0; if(dz>0.4&&dz<8.8&&b<12+t.v*4&&b>-34) return false; }
+  for(const o of Store.tables.cars.values()){ if(o.lane!==lane||!o.active||o.wait>0) continue; const b=(c.x-o.x)*d0; if(b<8+o.v*2&&b>-26) return false; }
   return true; }
-/* v57: mobil di lajur tol arah timur memperhatikan mobil ramp yang ada di depannya dan masih di pita lajurnya (sedang menyimpang/bergabung) */
+/* v57: mobil di lajur tol memperhatikan mobil ramp (searah) yang ada di depannya dan masih di pita lajurnya (sedang menyimpang/bergabung) */
 function rampBlock(L,c){ let b=Infinity;
-  for(const o of Store.tables.cars.values()){ if(!o.ramp||!o.active||o.wait>0||o.x<c.x-0.5) continue;
-    for(const q of carCircW(o)){ if(Math.abs(q.z-L.c)>q.r+1.0) continue; b=Math.min(b,(q.x-c.x)-q.r-2.1-1.6); } }
+  for(const o of Store.tables.cars.values()){ if(!o.ramp||!o.active||o.wait>0||RAMP_SIDE(o.ramp.k)!==L.dir||(o.x-c.x)*L.dir<-0.5) continue;
+    for(const q of carCircW(o)){ if(Math.abs(q.z-L.c)>q.r+1.0) continue; b=Math.min(b,(q.x-c.x)*L.dir-q.r-2.1-1.6); } }
   return b; }
 function stepRamps(dt,HWT){
-  const L10=LANES[HWL];
   for(const c of Store.tables.cars.values()){ if(c.lane!==-1||c.ramp||c.sp) continue;
-    /* sudah keluar tol di ujung jalan lokal: tunggu, lalu muncul lagi di pintu masuk (jumlah mobil tetap) */
-    c.active=false; c.wait-=dt; if(c.wait>0) continue;
-    if(rampCars(1).some(o=>o.ramp.s<12)){ c.wait=0.8; continue; }
-    c.ramp={k:1,s:0,go:false}; c.wait=0; c.v=5; c.paidB=false; c.bT=0; c.xr=0; c.tt=traffic.t; }
-  for(const r of RAMPS){ const rc=rampCars(r.k).sort((a,b)=>b.ramp.s-a.ramp.s);
+    /* sudah keluar tol di ujung jalan lokal: tunggu, lalu muncul lagi di pintu masuk (jumlah mobil tetap). v65: siklus arah Bogor (rw) masuk lewat k3 */
+    c.active=false; c.wait-=dt; if(c.wait>0) continue; const k=c.rw?3:1;
+    if(rampCars(k).some(o=>o.ramp.s<12)){ c.wait=0.8; continue; }
+    c.ramp={k,s:0,go:false}; c.wait=0; c.v=5; c.paidB=false; c.bT=0; c.xr=0; c.tt=traffic.t; }
+  for(const r of RAMPS){ const rc=rampCars(r.k).sort((a,b)=>b.ramp.s-a.ramp.s), L=LANES[r.lane];
     rc.forEach((c,i)=>{ if(c.tt===traffic.t) return; c.tt=traffic.t; const R=c.ramp; let block=Infinity;
       const lead=rc[i-1]; if(lead&&lead.ramp&&lead.ramp.k===r.k) block=lead.ramp.s-R.s-6.2;
       /* gardu keluar / masuk: berhenti di garis, tap kartu ±2,2 dtk */
       if(!c.paidB){ const d=r.booth-(R.s+2.1); if(d>-0.5){ block=Math.min(block,d); if(d<0.8&&c.v<0.3){ c.bT=(c.bT||0)+dt; if(c.bT>2.2){ c.paidB=true; c.bT=0; } } } else c.paidB=true; }
       /* ujung lajur percepatan: bergabung hanya bila ada celah, kalau tidak tunggu di ujungnya */
-      if(r.k===1&&!R.go){ const d=r.sM-(R.s+2.1); if(d<c.v*c.v/(2*5)+1.5){ if(rampMergeOk(c,HWT)) R.go=true; else block=Math.min(block,Math.max(0,d)); } }
-      if(c.z>ZHW-14){ const D=Math.min(32,c.v*c.v/(2*5)+9); block=Math.min(block,rampSweep(r,c,HWT,L10,D)); }
+      if(!r.exit&&!R.go){ const d=r.sM-(R.s+2.1); if(d<c.v*c.v/(2*5)+1.5){ if(rampMergeOk(c,HWT,r.k)) R.go=true; else block=Math.min(block,Math.max(0,d)); } }
+      if(r.dir>0?c.z>ZHW-14:(c.z>ZHW-2&&c.z<ZHW+16&&(c.y||0)<2.2)){ const D=Math.min(32,c.v*c.v/(2*5)+9); block=Math.min(block,rampSweep(r,c,HWT,D)); }
       const vm=Math.min(c.vmax,8.5)*WX.speed, allow=Math.min(vm,Math.sqrt(2*5*Math.max(0,block-0.3)));
       if(allow<c.v) c.v=Math.max(allow,c.v-8*dt); else c.v=Math.min(allow,c.v+2.6*dt);
       R.s+=c.v*dt;
-      if(R.s>=r.len){
-        if(r.k===0){ c.ramp=null; c.lane=-1; c.wait=6+RAND()*14; c.active=false; return; }
-        /* selesai bergabung: kembali jadi mobil lajur tol arah timur */
-        c.ramp=null; c.lane=HWL; c.p=(r.P.p[r.P.p.length-1].x-L10.a)*L10.dir; c.plan=null; c.plans={}; c.paidB=true; c.xr=0; c.tw=0; c.commit=null; return; }
-      const q=samplePath(r.P,R.s); c.x=q.x; c.z=q.z; c.heading=Math.atan2(q.tx,q.tz); c.active=true;
-      c.presence=clamp(r.k===0?(r.len-R.s)/60:R.s/60,0,1); }); } }
+      if(R.s>=r.len){ c.y=0; c.pitch=0;
+        if(r.exit){ c.ramp=null; c.lane=-1; c.rw=r.k===2; c.wait=6+RAND()*14; c.active=false; return; }
+        /* selesai bergabung: kembali jadi mobil lajur tol */
+        c.ramp=null; c.lane=r.lane; c.p=(r.P.p[r.P.p.length-1].x-L.a)*L.dir; c.plan=null; c.plans={}; c.paidB=true; c.xr=0; c.tw=0; c.commit=null; return; }
+      const q=samplePath(r.P,R.s), [y,dy]=rampY(r,R.s); c.x=q.x; c.z=q.z; c.heading=Math.atan2(q.tx,q.tz); c.active=true; c.y=y; c.pitch=-Math.atan(dy);
+      /* muncul/memudar di ujung jalan lokal; k2 meneruskan kemunculan mobil tol arah barat yang baru masuk peta (x 700) */
+      c.presence=clamp(r.exit?Math.min((r.len-R.s)/60,r.k===2?(700-RAMPW.xD+R.s)/90:1):R.s/60,0,1); }); } }
 function sigState(sig,ax,t){
   if(WX.flash) return 'F';
   if(sig.z===ZHW){ const u=((t+sig.off)%30+30)%30; /* jalan lingkar = jalan utama: hijau panjang + gelombang hijau */
@@ -3615,7 +3651,10 @@ function stepTraffic(dt){
       c.active=true; c.presence=L.sp?1:clamp(Math.min(c.p,L.len-c.p)/90,0,1);
       /* v57: ±35% mobil tol arah timur keluar di Simpang Susun Citeureup (diundi sekali sebelum pintu keluar); batal bila lajur kiri tidak kosong */
       if(li===HWL&&RAMPS.length){ if(c.xr===undefined&&c.x>RAMP.xD-50&&c.x<RAMP.xD-10) c.xr=RAND()<0.35?1:0;
-        if(c.xr===1&&c.x>=RAMP.xD){ c.xr=0; if(rampDivertOk(c,HWT)){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.lane=-1; c.ramp={k:0,s:c.x-RAMP.xD}; c.paidB=false; c.bT=0; } } }
+        if(c.xr===1&&c.x>=RAMP.xD){ c.xr=0; if(rampDivertOk(c,HWT,0)){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.lane=-1; c.ramp={k:0,s:c.x-RAMP.xD}; c.paidB=false; c.bT=0; } } }
+      /* v65: ±30% mobil tol arah barat (dari Jakarta) keluar di Citeureup arah Bogor, lewat jembatan layang ke jalan lokal utara */
+      if(li===HWW&&RAMPS.length>2){ if(c.xr===undefined&&c.x<RAMPW.xD+50&&c.x>RAMPW.xD+10) c.xr=RAND()<0.3?1:0;
+        if(c.xr===1&&c.x<=RAMPW.xD){ c.xr=0; if(rampDivertOk(c,HWT,2)){ if(c._jheld&&c._jheld.size) jReleaseAll(c); c.lane=-1; c.ramp={k:2,s:RAMPW.xD-c.x}; c.paidB=false; c.bT=0; } } }
     });
   });
   stepRamps(dt,HWT); stepSpbu(dt,cars);   /* v62 */
@@ -3774,6 +3813,9 @@ function stepSpbu(dt,cars){ const S=SPBU; if(S.li<0) return; S.prox.length=0;
     c.v=allow<c.v?Math.max(allow,c.v-7*dt):Math.min(allow,c.v+2.2*dt); R.s=Math.min(P.len,R.s+c.v*dt);
     const p=samplePath(P,R.s); c.x=p.x; c.z=p.z; c.heading=Math.atan2(p.tx,p.tz);
     pr.pos={x:c.x,z:c.z}; pr.cw=spCirc(c.x,c.z,c.heading); pr.walk=R.walk&&(R.ph==='merge'||(R.ph==='in'&&c.z<S.zr+9));
+    /* v65: proksi mobil yang melaju diperpanjang ke depan sepanjang jalurnya (±jarak henti), supaya petugas/warga tidak melangkah ke jalur mobil yang sedang mendekat.
+       Dulu proksi hanya badan mobil saat itu, jadi petugas SPBU yang berbelok memotong koridor keluar tertabrak mobil 4 m/s (seed 20 42 cycle v65) */
+    { const Rp=c.sp; if(Rp&&Rp.P&&c.v>0.3){ const ci=Rp.P.ci, A=Math.min(7,c.v*1.2+1.5); for(let o=1.0;o<=A+1e-6;o+=0.9){ if(Rp.s+1.3+o>Rp.P.len) break; const q=samplePath(Rp.P,Rp.s+1.3+o); pr.cw.push({x:q.x,z:q.z,r:0.95}); } Rp.P.ci=ci; } }
     R.w=c.v<0.05?(R.w||0)+dt:0;
     if(R.s>=P.len-0.2&&c.v<0.4){
       if(R.ph==='in'){ R.ph='fuel'; c.v=0; R.t=c.two?10+RAND()*10:18+RAND()*22; S.served++; S.liters+=c.two?3+Math.round(RAND()*3):20+Math.round(RAND()*25); }
@@ -4016,7 +4058,8 @@ function makeSafetyChecker(){
       if(Math.hypot(ax-bx,az-bz)>9) continue; if(overlapC(a.cwW,b.cwW,-0.25)) bad('truckTruck',`${a.id} × ${b.id} (${a.state}/${b.state})`); }
     /* mobil */
     const cars=[...Store.tables.cars.values()].filter(c=>c.active&&c.wait<=0), cc=cars.map(carCirc);
-    for(let i=0;i<cars.length;i++){ for(let j=i+1;j<cars.length;j++){ if(Math.abs(cars[i].x-cars[j].x)>5||Math.abs(cars[i].z-cars[j].z)>5) continue; if(overlapC(cc[i],cc[j],-0.25)) bad('carCar',`${cars[i].id} × ${cars[j].id}`); }
+    for(let i=0;i<cars.length;i++){ for(let j=i+1;j<cars.length;j++){ if(Math.abs(cars[i].x-cars[j].x)>5||Math.abs(cars[i].z-cars[j].z)>5||Math.abs((cars[i].y||0)-(cars[j].y||0))>2.2) continue; if(overlapC(cc[i],cc[j],-0.25)) bad('carCar',`${cars[i].id} × ${cars[j].id}`); }
+      if((cars[i].y||0)>2.2) continue;   /* v65: mobil di jembatan layang tidak bisa bertabrakan dengan truk di bawahnya */
       for(const t of solid){ const tx=t.pos.x+t.site.ox, tz=t.pos.z+t.site.oz; if(Math.abs(tx-cars[i].x)>7||Math.abs(tz-cars[i].z)>7) continue; if(overlapC(t.cwW,cc[i],-0.25)) bad('truckCar',`${t.id} × ${cars[i].id}`); } }
     /* v62: SPBU kampung: mobil yang mampir tidak boleh menyerempet orang, dan tidak tertahan > 3 menit (kecuali saat mengisi BBM) */
     for(const c of SPBU.cars){ if(c.sp.w>180) bad('spbu',`${c.id} tertahan di SPBU (${c.sp.ph})`); const k=spCirc(c.x,c.z,c.heading);
@@ -4917,7 +4960,7 @@ function buildCityView(){
       const nearCut=(x,s)=>cuts(s).some(([a,b])=>x>a-3&&x<b+3);
       for(const s of [-1,1]) for(let x=XW+10;x<XA-4;x+=30){ if(nearCut(x,s)) continue; const z=ZHW+s*(SW0+SWW-0.4);
         SH.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); SH.add(gR(0.08,0.08,1.5,0.02),0x8E97AC,x,6.1,z-s*0.7); SH.add(gR(0.5,0.14,0.28,0.05),0x5A6178,x,6.02,z-s*1.4); View.lampPts.push([x,5.9,z-s*1.4]); } }
-    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j)); if(s>0&&Math.abs(x-LINK.x)<7) continue; if(s<0&&x>RAMP.xD-14&&x<RAMP.xM+18) continue;   /* v57: simpang susun */
+    for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j)); if(s>0&&Math.abs(x-LINK.x)<7) continue; if(s<0&&x>RAMP.xD-14&&x<RAMP.xM+18) continue; if(s>0&&x>RAMPW.xM1-12&&x<RAMPW.xD+14) continue;   /* v57/v65: simpang susun */
       if(LOOK.real){ realTree(SH,x,z,0.85,hsh(x,z,5)<0.35?1:0); continue; } SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
     const RMT=themedMat('--road-toll',{roughness:.88}), JC=LK(0x5D6890,0x83878C);
     /* v54: Jalan tol = perkerasan beton (rigid), 2×2 lajur 3,6 m + bahu luar 2,65 m, median beton, guardrail, lampu median.
@@ -4926,14 +4969,15 @@ function buildCityView(){
       const tm=new THREE.Mesh(gR(len,0.04,TH*2,0),RMT); tm.position.set(cx,0.021,ZHW); tm.receiveShadow=true; g.add(tm);
       for(const s of [-1,1]){ /* v57: garis tepi utara terputus (putus-putus tebal) di mulut pintu keluar & pintu masuk */
         if(s<0){ const gap=[[RAMP.xD-2,RAMP.x-RAMP.R-6],[RAMP.xS-2,RAMP.xM+2]]; let xa=x0; for(const [a,b] of gap){ L.box(a-xa,0.01,0.16,0,W,(xa+a)/2,0.046,ZHW-7.95); for(let x=a+1;x<b-1;x+=4) L.box(2.0,0.01,0.3,0,W,x+1,0.046,ZHW-7.95); xa=b; } L.box(x1-xa,0.01,0.16,0,W,(xa+x1)/2,0.046,ZHW-7.95); }
-        else L.box(len,0.01,0.16,0,W,cx,0.046,ZHW+s*7.95); L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.75);
+        else { const gap=[[RAMPW.xM1-2,RAMPW.xM0+4],[RAMPW.xG,RAMPW.xD+2]]; let xa=x0; for(const [a,b] of gap){ L.box(a-xa,0.01,0.16,0,W,(xa+a)/2,0.046,ZHW+7.95); for(let x=a+1;x<b-1;x+=4) L.box(2.0,0.01,0.3,0,W,x+1,0.046,ZHW+7.95); xa=b; } L.box(x1-xa,0.01,0.16,0,W,(xa+x1)/2,0.046,ZHW+7.95); }   /* v65: mulut ramp arah Bogor */
+        L.box(len,0.01,0.12,0,Y,cx,0.046,ZHW+s*0.75);
         for(let x=x0+4;x<x1-4;x+=9) L.box(4.0,0.01,0.15,0,W,x+2,0.046,ZHW+s*4.35);
         for(let x=x0+2.5;x<x1;x+=5) L.box(0.05,0.008,TH-0.75,0,JC,x,0.043,ZHW+s*(0.75+TH)/2); }
       SH.add(gR(len+14,0.7,0.5,0.08),0xE4E8F2,cx-7,0.37,ZHW); SH.add(gR(len+14,0.08,0.22,0.03),0xA8B1C9,cx-7,0.74,ZHW);
       /* v55: guardrail utuh di kedua sisi (celah pabrik v51 dihapus: jalan tol tidak boleh punya akses langsung, pabrik lewat jalan penghubung) */
-      const GA=0, GB=0, inGap=(x,s)=>s<0&&x>RAMP.xD-12&&x<RAMP.xM+16, GR=TH+0.5;   /* v57: sisi utara di simpang susun memakai guardrail sendiri (lihat blok simpang susun) */
+      const GA=0, GB=0, inGap=(x,s)=>(s<0&&x>RAMP.xD-12&&x<RAMP.xM+16)||(s>0&&x>RAMPW.xM1-6&&x<RAMPW.xD+6), GR=TH+0.5;   /* v57: sisi utara di simpang susun memakai guardrail sendiri (lihat blok simpang susun) */
       for(let x=x0+3;x<x1;x+=4) for(const s of [-1,1]) if(!inGap(x,s)) SH.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW+s*GR);
-      for(const s of [-1,1]) for(const [a,b] of (s<0?[[x0,RAMP.xD-12],[RAMP.xM+16,x1]]:[[x0,x1]])){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*(GR+0.05)); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*(GR+0.05)); }
+      for(const s of [-1,1]) for(const [a,b] of (s<0?[[x0,RAMP.xD-12],[RAMP.xM+16,x1]]:[[x0,RAMPW.xM1-6],[RAMPW.xD+6,x1]])){ const l=b-a, c=(a+b)/2; SH.add(gR(l,0.3,0.08,0.03),0xC7CFE6,c,0.62,ZHW+s*(GR+0.05)); SH.add(gR(l,0.05,0.09,0.01),0xE8ECF6,c,0.74,ZHW+s*(GR+0.05)); }
       /* patok pengarah putih bermata merah di bahu jalan */
       for(let x=x0+10;x<x1;x+=20) for(const s of [-1,1]) if(!inGap(x,s)){ SH.add(gR(0.1,0.85,0.1,0.02),0xF4F6FB,x,0.45,ZHW+s*(TH-0.25)); SH.add(gR(0.11,0.12,0.11,0.01),0xE5484D,x,0.78,ZHW+s*(TH-0.25)); }
       for(let x=x0+14;x<x1-6;x+=32){ SH.add(gCyl(0.12,7.2,8),0x9AA3BA,x,3.6,ZHW); for(const s of [-1,1]){ SH.add(gR(0.1,0.1,2.4,0),0x9AA3BA,x,7.05,ZHW+s*1.2); SH.add(gR(0.42,0.14,0.7,0.05),0x5A6178,x,6.98,ZHW+s*2.4); View.lampPts.push([x,6.8,ZHW+s*2.4]); } }
@@ -4996,7 +5040,7 @@ function buildCityView(){
     { const RX=RAMP.x, zc=RAMP.zA-RAMP.R, zB=RAMP.zB, PV=new Parts(), RP=new Parts(), U=gR(1,0.04,1,0);
       const along=(r,s0,s1,step,fn)=>{ const P=r.P; for(let s=s0;s<s1;s+=step){ const a=samplePath(P,s), b=samplePath(P,Math.min(s+step,P.len)); const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l>0.01) fn((a.x+b.x)/2,(a.z+b.z)/2,h,l,s); } P.ci=0; };
       const off=(x,z,h,o)=>[x+Math.cos(h)*o,z-Math.sin(h)*o];   /* o>0 = sisi kiri arah jalan */
-      for(const r of RAMPS){
+      for(const r of RAMPS.slice(0,2)){
         along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z<zc-0.5) return; PV.add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); });
         /* marka tepi putih di luar badan tol */
         along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z>ZHW-8.4||z<zc-0.5) return; for(const o of [-1.8,1.8]){ const [px,pz]=off(x,z,h,o); L.box(0.13,0.01,l+0.05,0,W,px,0.046,pz,h); } });
@@ -5033,6 +5077,60 @@ function buildCityView(){
       sgn('Jl. Raya Citeureup','Keluar tol',RX-6.4,zB-28,0,'#0E7C4A');
       sgn('Lajur percepatan','Beri jalan',RAMP.xS-10,ZHW-TH-2.6,-Math.PI/2,'#1D4ED8',3.2,1.3);
       g.add(P2.build(.6)); }
+    /* v65: Simpang Susun Citeureup arah Bogor. Ramp selatan + dua jembatan layang beton di atas tol + dua jalan lokal & gardu di utara.
+       Bentuk mengikuti RAMPS[2..3] (jalur) dan rampY (tinggi) dari c_sim, jadi mobil selalu tepat di atas lantai jembatan. */
+    if(RAMPS.length>3){ const WR=RAMPW, PV=new Parts(), DT=new Parts(), DK=new Parts(), B1=gR(1,1,1,0), U=gR(1,0.04,1,0), CON=0xCDD1D8, CON2=0xB3B9C4, CAP=0xA4ABB8;
+      const off=(x,z,h,o)=>[x+Math.cos(h)*o,z-Math.sin(h)*o];
+      /* titik yang tidak boleh diberi tiang: badan tol, jalan penghubung pabrik, lajur ramp lain di permukaan tanah */
+      const near=(r,x,z,d,gnd)=>{ for(let s=0;s<r.len;s+=2){ const p=samplePath(r.P,s); if(gnd&&rampY(r,s)[0]>0.4) continue; if(Math.hypot(p.x-x,p.z-z)<d){ r.P.ci=0; return true; } } r.P.ci=0; return false; };
+      const blocked=(x,z,k)=>Math.abs(z-ZHW)<12.4||Math.abs(z-LINK.z)<4.4||RAMPS.some(r=>r.k!==k&&near(r,x,z,3.4,true));
+      for(const r of RAMPS.slice(2)){ const st=1.2; let lastP=-99;
+        for(let s=0;s<r.len-1e-6;s+=st){ const s1=Math.min(s+st,r.len), a=samplePath(r.P,s), b=samplePath(r.P,s1), ya=rampY(r,s)[0], yb=rampY(r,s1)[0], ym=(ya+yb)/2;
+          const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l<0.01) continue; const x=(a.x+b.x)/2, z=(a.z+b.z)/2, pit=-Math.atan2(yb-ya,l);
+          if(ym<0.03){ if(z>ZHW+7) PV.add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); continue; }   /* ruas darat di selatan tol; ruas darat utara = jalan lokal (strip) */
+          DT.addR(U,0xFFFFFF,x,ym+0.03,z,h,pit,4.3,1,l+0.06);                                  /* lantai jembatan (perkerasan) */
+          DK.addR(B1,CON,x,ym-0.36,z,h,pit,4.7,0.74,l+0.06);                                   /* pelat beton */
+          for(const o of [-2.2,2.2]){ const [px,pz]=off(x,z,h,o); DK.addR(B1,CON2,px,ym+0.4,pz,h,pit,0.3,0.86,l+0.06); }   /* tembok pembatas */
+          if(ym<2.6){ const hh=ym-0.73; if(hh>0.05) DK.addR(B1,CON2,x,hh/2,z,h,0,4.5,hh,l+0.06); }   /* timbunan berdinding di ujung tanjakan */
+          else if(s-lastP>13&&!blocked(x,z,r.k)){ lastP=s; const hh=ym-0.73; DK.add(gR(1.1,hh,1.5,0.12),CAP,x,hh/2,z,h); DK.addR(B1,CAP,x,hh-0.2,z,h,pit,5.0,0.45,1.3); } } }
+      { const m=new THREE.Mesh(PV.geometry(),RMT); m.receiveShadow=true; g.add(m); }
+      { const m=new THREE.Mesh(DT.geometry(),RMT); m.receiveShadow=true; m.castShadow=false; g.add(m); }
+      { const m=DK.build(.75); g.add(m); }
+      /* marka tepi ramp selatan di permukaan tanah + garis tepi di lantai jembatan */
+      const along=(r,step,fn)=>{ const P=r.P; for(let s=0;s<r.len-1e-6;s+=step){ const s1=Math.min(s+step,r.len), a=samplePath(P,s), b=samplePath(P,s1), ya=rampY(r,s)[0], yb=rampY(r,s1)[0];
+          const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l>0.01) fn((a.x+b.x)/2,(a.z+b.z)/2,(ya+yb)/2,h,l,-Math.atan2(yb-ya,l)); } P.ci=0; };
+      const LM=new Parts();
+      for(const r of RAMPS.slice(2)) along(r,1.5,(x,z,y,h,l,pit)=>{ if(z<ZHW+8.4&&y<0.03) return; if(z<ZHW-12&&y<0.03) return;
+        for(const o of [-1.8,1.8]){ const [px,pz]=off(x,z,h,o); LM.addR(gR(0.13,0.01,1,0),0xFFFFFF,px,y+0.05,pz,h,pit,1,1,l+0.05); } });
+      { const m=LM.build(.5); noTheme(m); g.add(m); }
+      /* pagar pengaman di sisi lahan (selatan lajur percepatan, berbatasan dengan Jl. Penghubung Pabrik) */
+      const RP=new Parts(), zg=WR.zI+2.6;
+      for(let x=WR.xM1-6;x<=WR.xD+6;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,zg); RP.add(gR(WR.xD-WR.xM1+12.6,0.3,0.08,0.03),0xC7CFE6,(WR.xD+WR.xM1)/2,0.62,zg+0.05);
+      /* jalan lokal utara: x xN2 (dari pintu keluar, ke utara) dan x xN3 (ke pintu masuk, ke selatan) */
+      const c2z=WR.zO-WR.R-WR.climb, c3z=WR.zI-WR.R-WR.climb;
+      for(const [rx,z0] of [[WR.xN2,c2z],[WR.xN3,c3z]]){ strip(rx-2.9,rx+2.9,-660,z0+0.6);
+        for(const sx of [-1,1]) L.box(0.13,0.01,(z0+0.6)-(-660),0,W,rx+sx*2.55,0.045,(z0+0.6-660)/2);
+        for(let z=z0-40;z>-600;z-=30){ const x=rx+3.9; RP.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); RP.add(gR(1.5,0.08,0.08,0.02),0x8E97AC,x-0.7,6.1,z); RP.add(gR(0.28,0.14,0.5,0.05),0x5A6178,x-1.4,6.02,z); View.lampPts.push([x-1.4,5.9,z]); } }
+      /* gardu satu lajur: pulau + kios di sisi kanan pengemudi (k2 ke utara: kanan = +x, k3 ke selatan: kanan = −x), atap, palang */
+      for(const [lx,dir,bz,kz] of [[WR.xN2,-1,WR.zB-0.6,WR.zB+0.8],[WR.xN3,1,WR.zB+0.6,WR.zB-0.8]]){ const ix=lx-dir*2.4, zB=WR.zB;
+        { const m=new THREE.Mesh(gR(9,0.04,24,0),RMT); m.position.set(lx-dir*1.4,0.024,zB); m.receiveShadow=true; g.add(m); }
+        RP.add(gR(1.4,0.22,22,0.1),0xE4E8F2,ix,0.11,zB); for(const e of [-1,1]) for(let i=0;i<4;i++) RP.add(gR(1.42,0.24,0.42,0.02),i%2?0x23262E:0xF2C230,ix,0.12,zB+e*(10.8-i*0.42));
+        RP.add(gR(0.9,2.2,1.0,0.12),0xF4F6FB,ix,1.32,kz); RP.add(gR(0.92,0.5,1.02,0.06),0x2E5BFF,ix,2.2,kz); RP.add(gR(0.12,0.42,0.34,0.04),0x23262E,ix+dir*0.5,1.35,kz); RP.add(gR(0.13,0.12,0.26,0.02),0x46C08A,ix+dir*0.5,1.62,kz);
+        RP.add(gR(9,0.6,8.4,0.2),0x2E5BFF,lx-dir*1.2,6.5,zB); RP.add(gR(8.6,0.16,8.0,0.06),0xF4F6FB,lx-dir*1.2,6.14,zB);
+        for(const e of [-1,1]) for(const x of [lx+dir*3.0,ix]) RP.add(gR(0.42,6.0,0.42,0.1),0xE6EBF6,x,3.1,zB+e*3.6);
+        L.box(3.6,0.01,0.4,0,W,lx,0.046,zB-dir*0.3);
+        const bx=ix+dir*0.8; RP.add(gR(0.3,1.0,0.3,0.06),0xF2C230,bx,0.6,bz); const piv=new THREE.Group(); piv.position.set(bx,1.0,bz); g.add(piv);
+        const P=new Parts(); for(let k=0;k<4;k++) P.add(gR(0.8,0.1,0.1,0),k%2?0xE5484D:0xFFFFFF,dir*(0.4+k*0.8),0,0); piv.add(P.build(.5));
+        View.barriers.push({piv,x:lx,z:bz,open:0,dir,car:true,ax:'z'});
+        kBack(kSign(g,dir<0?'Gardu keluar':'Gardu masuk','Arah Bogor',lx-dir*1.2,6.5,zB+(dir<0?4.25:-4.25),dir<0?0:Math.PI,6.6,0.9,'#2E5BFF'),6.6,0.9); }
+      g.add(RP.build(.6));
+      const P2=new Parts(), sgn=(t,sub,x,z,ry,bg,w=3.6,h=1.5)=>{ P2.add(gCyl(0.06,2.0,6),0x9AA3BA,x,1.0,z); kBack(kSign(g,t,sub,x,2.7,z,ry,w,h,bg),w,h); };
+      sgn('Pintu keluar Citeureup','Lajur kiri · 50 m',WR.xD+45,ZHW+TH+0.9,Math.PI/2,'#0E7C4A',4.2);
+      sgn('KELUAR','Citeureup',WR.xD-14,ZHW+TH+3.0,Math.PI/2,'#0E7C4A',2.8,1.3);
+      sgn('Masuk Tol Jagorawi','Arah Bogor',WR.xN3-4.4,WR.zB-30,Math.PI,'#0E7C4A');
+      sgn('Jl. Raya Citeureup','Keluar tol',WR.xN2+4.4,WR.zB-28,0,'#0E7C4A');
+      sgn('Lajur percepatan','Beri jalan',WR.xM0+12,WR.zI+2.0,Math.PI/2,'#1D4ED8',3.2,1.3);
+      g.add(P2.build(.6)); }
     /* rambu (v54) */
     { const post=(x,z,h)=>{ const P=new Parts(); P.add(gCyl(0.06,h,6),0x9AA3BA,x,h/2,z); g.add(P.build(.6)); };
       const speed=(lines)=>canvasTex(256,320,(c,w,h)=>{ c.fillStyle='#FFFFFF'; c.fillRect(0,0,w,h); c.strokeStyle='#23262E'; c.lineWidth=6; c.strokeRect(3,3,w-6,h-6); c.textAlign='center'; c.textBaseline='middle';
@@ -5044,7 +5142,7 @@ function buildCityView(){
       const TOLL_SP=speed([['100','Maks'],['60','Min','min']]), TRUCK_SP=speed([['80','Truk']]), ART_SP=speed([['50','']]);
       const E=-Math.PI/2, Wd=Math.PI/2, zn=cz-TH-0.9, zs=cz+TH+0.9;   /* E = dibaca kendaraan arah timur (sisi utara), Wd = arah barat (sisi selatan) */
       board(TOLL_SP,xt+64,zn,E,1.2,1.5,2.6); board(TRUCK_SP,xt+66,zn,E,0.9,1.1,1.2);
-      board(TOLL_SP,600,zs,Wd,1.2,1.5,2.6); board(TRUCK_SP,602,zs,Wd,0.9,1.1,1.2);
+      board(TOLL_SP,668,zs,Wd,1.2,1.5,2.6); board(TRUCK_SP,670,zs,Wd,0.9,1.1,1.2);   /* v65: digeser keluar dari mulut ramp arah Bogor */
       board(ART_SP,xt-56,cz+RW/2+1.6,Wd,1.0,1.25,2.3);
       const sg=(t,sub,x,z,ry,bg,w=3.6,h=1.5)=>{ kBack(kSign(g,t,sub,x,2.7,z,ry,w,h,bg),w,h); post(x,z,2.0); };
       sg('Awal Jalan Tol','Tol Jagorawi',xt+38,zn,E,'#0E7C4A');
@@ -5125,6 +5223,9 @@ function outskirtsBlocked(x,z,m=0){
   if(x>636-m&&x<722+m&&z>-156-m&&z<-96+m) return true;                         /* v51: pabrik pemasok */
   if(x>RAMP.xD-16-m&&x<RAMP.xM+20+m&&z<ZHW-6&&z>RAMP.zA-RAMP.R-6-m) return true;   /* v57: simpang susun Citeureup */
   if(Math.abs(x-RAMP.x)<10+m&&z<ZHW) return true;                                /* v57: jalan lokal Citeureup */
+  if(x>RAMPW.xM1-14-m&&x<RAMPW.xD+16+m&&z>ZHW&&z<RAMPW.zI+6+m) return true;          /* v65: ramp arah Bogor (selatan) */
+  if((Math.abs(x-RAMPW.xN2)<10+m||Math.abs(x-RAMPW.xN3)<10+m)&&z<ZHW) return true;   /* v65: jalan lokal & jembatan layang arah Bogor */
+  if(x>RAMPW.xN2-8-m&&x<RAMPW.xN3+8+m&&z<ZHW&&z>ZHW-40-m) return true;
   if(x>LINK.x-6-m&&x<650+m&&Math.abs(z-LINK.z)<6+m) return true;               /* v55: jalan penghubung pabrik */
   if(Math.abs(x-LINK.x)<6+m&&z>ZHW&&z<LINK.z+6+m) return true;
   if(x>-266&&x<266&&z>ZHW&&z<-120) return Math.abs(((x+50)%100+100)%100-50)>38-m?true:false; /* penghubung ke Jalan Lingkar */
@@ -5691,7 +5792,7 @@ function syncView(dt,now){
     b.open+=(want-b.open)*Math.min(1,dt*3); if(b.ax==='z') b.piv.rotation.z=b.dir*b.open*1.35; else b.piv.rotation.x=-b.dir*b.open*1.35; }   /* v57: palang lajur sumbu z (gardu Citeureup) berputar di sumbu z */
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
   const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
-    if(!off){ _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); }
+    if(!off){ _pe.set(c.pitch||0,c.heading,0,'YXZ'); _pq.setFromEuler(_pe); _pe.order='XYZ'; _pm.compose(_pv.set(c.x,0.04+(c.y||0),c.z),_pq,_ps.set(1,1,1)); }   /* v65: tinggi & kemiringan di jembatan layang */
     const M=off?_hide:_pm;
     if(mi!=null) MOTO.set(mi,M); else if(cv){ cv.P.body.set(cv.i,M); cv.P.detail.set(cv.i,M); } else if(i!=null){ CP.body.set(i,M); CP.detail.set(i,M); } }
   for(const s of Store.tables.signals.values()){ const v=View.signals.get(s.id); if(!v) continue;
@@ -5897,15 +5998,15 @@ function updateVehicleLights(L){
   let n=0, b=0;
   const put=(x,y,z,r,g,bl)=>{ VLIGHT.set(n,x,y,z); VLIGHT.color(n,r,g,bl); n++; };
   /* lampu belakang: redup saat jalan biasa, terang saat mengerem (v34) */
-  const veh=(x,z,h,fy,fz,fx,ry,rz,rx,beam,ls)=>{ const s=Math.sin(h), c=Math.cos(h), at=(lx,lz,y,r,g,bl)=>put(x+lx*c+lz*s,y,z-lx*s+lz*c,r,g,bl), tb=ls&&ls.brake?1:0.5;
+  const veh=(x,z,h,fy,fz,fx,ry,rz,rx,beam,ls,oy=0)=>{ const s=Math.sin(h), c=Math.cos(h), at=(lx,lz,y,r,g,bl)=>put(x+lx*c+lz*s,y+oy,z-lx*s+lz*c,r,g,bl), tb=ls&&ls.brake?1:0.5;
     at(fx,fz,fy,1,0.95,0.8); at(-fx,fz,fy,1,0.95,0.8); at(rx,rz,ry,tb,0.15*tb,0.12*tb); at(-rx,rz,ry,tb,0.15*tb,0.12*tb);
-    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
+    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06+oy,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
     if(!ls||!ls.truck) return;
     /* sein / hazard (oranye berkedip) dan lampu mundur (putih) */
     if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,fz+0.05,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
     if(ls.rev){ at(0.6,-3.3,0.82,0.95,0.97,1); at(-0.6,-3.3,0.82,0.95,0.97,1); } };
   for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4+truckDz(t),0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
-  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c)); }
+  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c),c.y||0); }
   for(const f of Store.tables.forklifts.values()){ const s=Store.get('sites',f.siteId)||Store.get('stores',f.siteId); if(!s) continue; const x=f.pos.x+s.ox, z=f.pos.z+s.oz, h=f.heading, sn=Math.sin(h), cs=Math.cos(h);
     put(x+0.3*cs+0.6*sn,0.75,z-0.3*sn+0.6*cs,1,0.95,0.8); put(x-0.3*cs+0.6*sn,0.75,z+0.3*sn+0.6*cs,1,0.95,0.8); }
   VLIGHT.update(n); VLIGHT.m.material.opacity=Math.min(1,0.45+L);
@@ -6165,7 +6266,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
   for(const c of Store.tables.cars.values()){
     if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)||(View.cveh.get(c.id)||{}).ty==='motor'){ LAMP_ST.delete(c); continue; }
     const L=lampState(c,c.v,dt,now,c.id); L.brake=L.bT>0||c.v<0.3;
-    halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04,sp,LAMP_COL.brake); }
+    halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04+(c.y||0),sp,LAMP_COL.brake); }
   HALO.update(nh); HALO.m.visible=nh>0; HALO.m.material.opacity=0.5;
   for(let i=n;i<LAMPS.n;i++) LAMPS.set(i,_hide); LAMPS.n=Math.max(LAMPS.n,n); LAMPS.mesh.count=LAMPS.n; LAMPS.flush(); }
 function animDust(dt,now,m){
@@ -8454,6 +8555,13 @@ function hoverInfo(r){ if(!r) return null; switch(r.kind){
 /* v57: jarak titik ke ramp simpang susun (polyline RAMPS) */
 function rampDist(r,x,z){ const p=r.P.p; let m=Infinity; for(let i=0;i<p.length-1;i++){ const a=p[i], b=p[i+1], dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz||1, t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1); m=Math.min(m,Math.hypot(a.x+dx*t-x,a.z+dz*t-z)); } return m; }
 function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0=HWY.xToll-16;
+  /* v65: Simpang Susun Citeureup arah Bogor (ramp selatan + jembatan layang + jalan lokal & gardu di utara) */
+  if(RAMPS.length>3&&x>RAMPW.xM1-14&&x<RAMPW.xD+20&&z<RAMPW.zI+4){ const W=RAMPW;
+    if(Math.abs(z-W.zB)<12){ if(Math.abs(x-W.xN2)<6) return ['Gerbang Tol Citeureup (arah Bogor)','Gardu keluar · tap kartu uang elektronik']; if(Math.abs(x-W.xN3)<6) return ['Gerbang Tol Citeureup (arah Bogor)','Gardu masuk · tap kartu uang elektronik']; }
+    if(Math.abs(x-W.xN2)<3.2&&z<W.zB-12) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · dari pintu keluar arah Bogor'];
+    if(Math.abs(x-W.xN3)<3.2&&z<W.zB-12) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · ke pintu masuk arah Bogor'];
+    const k=[2,3].find(i=>rampDist(RAMPS[i],x,z)<2.6); if(k!=null) return k===2?['Pintu keluar Citeureup (arah Bogor)','Lajur perlambatan di kiri, lalu jembatan layang di atas tol ke gardu keluar']:['Pintu masuk Citeureup (arah Bogor)','Dari gardu masuk · jembatan layang di atas tol, lalu lajur percepatan di kiri'];
+  }
   /* v57: Simpang Susun Citeureup */
   if(z<ZHW-7.95&&x>RAMP.xD-14&&x<RAMP.xM+20&&RAMPS.length){ if(Math.abs(x-RAMP.x)<8&&Math.abs(z-RAMP.zB)<12) return ['Gerbang Tol Citeureup','Gardu keluar & gardu masuk · tap kartu uang elektronik'];
     if(Math.abs(x-RAMP.x)<4.6&&z<RAMP.zA-RAMP.R) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · ke pintu keluar & pintu masuk Tol Jagorawi'];
@@ -8614,7 +8722,7 @@ await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'M
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has("debug")) window.__L={POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has("debug")) window.__L={roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 { let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
@@ -8709,7 +8817,7 @@ if(QS.has('ujilaporan')) setTimeout(runReportTest,600);   /* v63 */
    ke nilai live saat keluar. Aksi yang mengubah operasi (arahkan truk, aksi peringatan, waktu & cuaca) diblokir selama putar ulang. */
 const REC={dt:0.5,max:LOWPOWER?600:1200,t:0,acc:0,frames:[],pal:new Map(),ev:[],str:[''],smap:new Map([['',0]]),E:null};
 const sid=v=>{ v=v==null?'':String(v); let i=REC.smap.get(v); if(i==null){ i=REC.str.length; REC.str.push(v); REC.smap.set(v,i); } return i; };
-const TS=17, CS=7, FS=6, PS=6, KS=8;
+const TS=17, CS=7, FS=6, PS=6, KS=10;
 function recEnts(){ if(REC.E) return REC.E; const S=Store.all('sites'), D=[...Store.tables.docks.values()];
   REC.E={T:[...Store.tables.trucks.values()],F:[...Store.tables.forklifts.values()],P:[...Store.tables.people.values()],C:[...Store.tables.cars.values()],
     G:[...Store.tables.signals.values()],S,D,sIdx:new Map(S.map((x,i)=>[x.id,i])),dIdx:new Map(D.map((x,i)=>[x.id,i]))}; return REC.E; }
@@ -8720,7 +8828,7 @@ function capture(){ const E=recEnts(), n=E.T.length*(TS+CS)+E.F.length*FS+E.P.le
     if(c&&c.on){ d[k++]=1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.h; d[k++]=c.v||0; d[k++]=sid(c.pose); d[k++]=c.y||0; } else { d[k++]=0; k+=6; } }
   for(const f of E.F){ d[k++]=f.pos.x; d[k++]=f.pos.z; d[k++]=f.heading; d[k++]=f.v||0; d[k++]=f.lift||0; d[k++]=f.rev?1:0; }
   for(const p of E.P){ d[k++]=p.pos.x; d[k++]=p.pos.z; d[k++]=p.heading; d[k++]=p.v||0; d[k++]=sid(p.pose); d[k++]=p.y||0; }
-  for(const c of E.C){ d[k++]=c.p; d[k++]=c.v; d[k++]=c.active?1:0; d[k++]=c.presence??1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.heading; d[k++]=c.lane; } /* v38: mobil bisa belok, jadi posisi & lajur direkam langsung */
+  for(const c of E.C){ d[k++]=c.p; d[k++]=c.v; d[k++]=c.active?1:0; d[k++]=c.presence??1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.heading; d[k++]=c.lane; d[k++]=c.y||0; d[k++]=c.pitch||0; } /* v38: mobil bisa belok, jadi posisi & lajur direkam langsung. v65: + tinggi & kemiringan (jembatan layang) */
   for(const g of E.G){ d[k++]=sid(g.stateH); d[k++]=sid(g.stateV); }
   for(const s of E.S){ d[k++]=s.tgate?s.tgate.armT:0; }
   for(const b of E.D){ d[k++]=b.doorState==='open'?1:0; }
@@ -8742,7 +8850,7 @@ function applyRec(A,B,a){ const E=recEnts(), d=A.d, e=(B||A).d; let k=0; const L
   for(const f of E.F){ f.pos.x=L(k); f.pos.z=L(k+1); f.heading=LH(k+2); f.v=d[k+3]; f.lift=L(k+4); f.rev=!!d[k+5]; k+=FS; }
   for(const p of E.P){ const jump=Math.hypot(e[k]-d[k],e[k+1]-d[k+1])>6, w=jump?0:a; p.pos.x=d[k]+(e[k]-d[k])*w; p.pos.z=d[k+1]+(e[k+1]-d[k+1])*w; p.heading=d[k+2]+angDiff(d[k+2],e[k+2])*w; p.v=d[k+3]; p.pose=REC.str[d[k+4]]||undefined; p.y=d[k+5]; k+=PS; }
   for(const c of E.C){ const jump=Math.hypot(e[k+4]-d[k+4],e[k+5]-d[k+5])>8, w=jump?0:a; c.p=d[k]; c.v=d[k+1]; c.active=!!d[k+2]; c.presence=d[k+3];
-    c.x=d[k+4]+(e[k+4]-d[k+4])*w; c.z=d[k+5]+(e[k+5]-d[k+5])*w; c.heading=d[k+6]+angDiff(d[k+6],e[k+6])*w; c.lane=d[k+7]; k+=KS; }
+    c.x=d[k+4]+(e[k+4]-d[k+4])*w; c.z=d[k+5]+(e[k+5]-d[k+5])*w; c.heading=d[k+6]+angDiff(d[k+6],e[k+6])*w; c.lane=d[k+7]; c.y=d[k+8]+(e[k+8]-d[k+8])*w; c.pitch=d[k+9]+(e[k+9]-d[k+9])*w; k+=KS; }
   for(const g of E.G){ g.stateH=REC.str[d[k]]; g.stateV=REC.str[d[k+1]]; k+=2; }
   for(const s of E.S){ if(s.tgate) s.tgate.armT=L(k); k++; }
   for(const b of E.D){ b.doorState=d[k]?'open':'closed'; k++; }
@@ -8755,7 +8863,7 @@ function rpBackup(){ const E=recEnts(), B=[], keep=(o,ks)=>{ if(o) for(const k o
   for(const t of E.T){ keep(t.pos,['x','z']); keep(t,['heading','v','state','doorsT','cabDoor','presence','rev','siteId','dockId','mode','done','total','curv','stuck']); keep(t.crew,['on','x','z','h','v','pose','y']); }
   for(const f of E.F){ keep(f.pos,['x','z']); keep(f,['heading','v','lift','rev']); }
   for(const p of E.P){ keep(p.pos,['x','z']); keep(p,['heading','v','pose','y']); }
-  for(const c of E.C) keep(c,['p','v','active','presence','x','z','heading','lane']);
+  for(const c of E.C) keep(c,['p','v','active','presence','x','z','heading','lane','y','pitch']);
   for(const g of E.G) keep(g,['stateH','stateV']);
   for(const st of E.S) keep(st.tgate,['armT']);
   for(const b of E.D) keep(b,['doorState']);
@@ -9072,7 +9180,7 @@ async function runLangTest(){
     for(const st of SITES()) await step(tag+' laporan '+st.id,()=>{ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); });
     await step(tag+' pintasan keyboard',()=>openKeys()); await step(tag+' tutup pintasan',()=>closeKeys()); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });

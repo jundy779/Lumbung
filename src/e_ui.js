@@ -863,6 +863,13 @@ function hoverInfo(r){ if(!r) return null; switch(r.kind){
 /* v57: jarak titik ke ramp simpang susun (polyline RAMPS) */
 function rampDist(r,x,z){ const p=r.P.p; let m=Infinity; for(let i=0;i<p.length-1;i++){ const a=p[i], b=p[i+1], dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz||1, t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1); m=Math.min(m,Math.hypot(a.x+dx*t-x,a.z+dz*t-z)); } return m; }
 function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0=HWY.xToll-16;
+  /* v65: Simpang Susun Citeureup arah Bogor (ramp selatan + jembatan layang + jalan lokal & gardu di utara) */
+  if(RAMPS.length>3&&x>RAMPW.xM1-14&&x<RAMPW.xD+20&&z<RAMPW.zI+4){ const W=RAMPW;
+    if(Math.abs(z-W.zB)<12){ if(Math.abs(x-W.xN2)<6) return ['Gerbang Tol Citeureup (arah Bogor)','Gardu keluar · tap kartu uang elektronik']; if(Math.abs(x-W.xN3)<6) return ['Gerbang Tol Citeureup (arah Bogor)','Gardu masuk · tap kartu uang elektronik']; }
+    if(Math.abs(x-W.xN2)<3.2&&z<W.zB-12) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · dari pintu keluar arah Bogor'];
+    if(Math.abs(x-W.xN3)<3.2&&z<W.zB-12) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · ke pintu masuk arah Bogor'];
+    const k=[2,3].find(i=>rampDist(RAMPS[i],x,z)<2.6); if(k!=null) return k===2?['Pintu keluar Citeureup (arah Bogor)','Lajur perlambatan di kiri, lalu jembatan layang di atas tol ke gardu keluar']:['Pintu masuk Citeureup (arah Bogor)','Dari gardu masuk · jembatan layang di atas tol, lalu lajur percepatan di kiri'];
+  }
   /* v57: Simpang Susun Citeureup */
   if(z<ZHW-7.95&&x>RAMP.xD-14&&x<RAMP.xM+20&&RAMPS.length){ if(Math.abs(x-RAMP.x)<8&&Math.abs(z-RAMP.zB)<12) return ['Gerbang Tol Citeureup','Gardu keluar & gardu masuk · tap kartu uang elektronik'];
     if(Math.abs(x-RAMP.x)<4.6&&z<RAMP.zA-RAMP.R) return ['Jl. Raya Citeureup','Jalan lokal, bukan tol · ke pintu keluar & pintu masuk Tol Jagorawi'];
@@ -1023,7 +1030,7 @@ await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'M
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has("debug")) window.__L={POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has("debug")) window.__L={roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 { let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
@@ -1118,7 +1125,7 @@ if(QS.has('ujilaporan')) setTimeout(runReportTest,600);   /* v63 */
    ke nilai live saat keluar. Aksi yang mengubah operasi (arahkan truk, aksi peringatan, waktu & cuaca) diblokir selama putar ulang. */
 const REC={dt:0.5,max:LOWPOWER?600:1200,t:0,acc:0,frames:[],pal:new Map(),ev:[],str:[''],smap:new Map([['',0]]),E:null};
 const sid=v=>{ v=v==null?'':String(v); let i=REC.smap.get(v); if(i==null){ i=REC.str.length; REC.str.push(v); REC.smap.set(v,i); } return i; };
-const TS=17, CS=7, FS=6, PS=6, KS=8;
+const TS=17, CS=7, FS=6, PS=6, KS=10;
 function recEnts(){ if(REC.E) return REC.E; const S=Store.all('sites'), D=[...Store.tables.docks.values()];
   REC.E={T:[...Store.tables.trucks.values()],F:[...Store.tables.forklifts.values()],P:[...Store.tables.people.values()],C:[...Store.tables.cars.values()],
     G:[...Store.tables.signals.values()],S,D,sIdx:new Map(S.map((x,i)=>[x.id,i])),dIdx:new Map(D.map((x,i)=>[x.id,i]))}; return REC.E; }
@@ -1129,7 +1136,7 @@ function capture(){ const E=recEnts(), n=E.T.length*(TS+CS)+E.F.length*FS+E.P.le
     if(c&&c.on){ d[k++]=1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.h; d[k++]=c.v||0; d[k++]=sid(c.pose); d[k++]=c.y||0; } else { d[k++]=0; k+=6; } }
   for(const f of E.F){ d[k++]=f.pos.x; d[k++]=f.pos.z; d[k++]=f.heading; d[k++]=f.v||0; d[k++]=f.lift||0; d[k++]=f.rev?1:0; }
   for(const p of E.P){ d[k++]=p.pos.x; d[k++]=p.pos.z; d[k++]=p.heading; d[k++]=p.v||0; d[k++]=sid(p.pose); d[k++]=p.y||0; }
-  for(const c of E.C){ d[k++]=c.p; d[k++]=c.v; d[k++]=c.active?1:0; d[k++]=c.presence??1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.heading; d[k++]=c.lane; } /* v38: mobil bisa belok, jadi posisi & lajur direkam langsung */
+  for(const c of E.C){ d[k++]=c.p; d[k++]=c.v; d[k++]=c.active?1:0; d[k++]=c.presence??1; d[k++]=c.x; d[k++]=c.z; d[k++]=c.heading; d[k++]=c.lane; d[k++]=c.y||0; d[k++]=c.pitch||0; } /* v38: mobil bisa belok, jadi posisi & lajur direkam langsung. v65: + tinggi & kemiringan (jembatan layang) */
   for(const g of E.G){ d[k++]=sid(g.stateH); d[k++]=sid(g.stateV); }
   for(const s of E.S){ d[k++]=s.tgate?s.tgate.armT:0; }
   for(const b of E.D){ d[k++]=b.doorState==='open'?1:0; }
@@ -1151,7 +1158,7 @@ function applyRec(A,B,a){ const E=recEnts(), d=A.d, e=(B||A).d; let k=0; const L
   for(const f of E.F){ f.pos.x=L(k); f.pos.z=L(k+1); f.heading=LH(k+2); f.v=d[k+3]; f.lift=L(k+4); f.rev=!!d[k+5]; k+=FS; }
   for(const p of E.P){ const jump=Math.hypot(e[k]-d[k],e[k+1]-d[k+1])>6, w=jump?0:a; p.pos.x=d[k]+(e[k]-d[k])*w; p.pos.z=d[k+1]+(e[k+1]-d[k+1])*w; p.heading=d[k+2]+angDiff(d[k+2],e[k+2])*w; p.v=d[k+3]; p.pose=REC.str[d[k+4]]||undefined; p.y=d[k+5]; k+=PS; }
   for(const c of E.C){ const jump=Math.hypot(e[k+4]-d[k+4],e[k+5]-d[k+5])>8, w=jump?0:a; c.p=d[k]; c.v=d[k+1]; c.active=!!d[k+2]; c.presence=d[k+3];
-    c.x=d[k+4]+(e[k+4]-d[k+4])*w; c.z=d[k+5]+(e[k+5]-d[k+5])*w; c.heading=d[k+6]+angDiff(d[k+6],e[k+6])*w; c.lane=d[k+7]; k+=KS; }
+    c.x=d[k+4]+(e[k+4]-d[k+4])*w; c.z=d[k+5]+(e[k+5]-d[k+5])*w; c.heading=d[k+6]+angDiff(d[k+6],e[k+6])*w; c.lane=d[k+7]; c.y=d[k+8]+(e[k+8]-d[k+8])*w; c.pitch=d[k+9]+(e[k+9]-d[k+9])*w; k+=KS; }
   for(const g of E.G){ g.stateH=REC.str[d[k]]; g.stateV=REC.str[d[k+1]]; k+=2; }
   for(const s of E.S){ if(s.tgate) s.tgate.armT=L(k); k++; }
   for(const b of E.D){ b.doorState=d[k]?'open':'closed'; k++; }
@@ -1164,7 +1171,7 @@ function rpBackup(){ const E=recEnts(), B=[], keep=(o,ks)=>{ if(o) for(const k o
   for(const t of E.T){ keep(t.pos,['x','z']); keep(t,['heading','v','state','doorsT','cabDoor','presence','rev','siteId','dockId','mode','done','total','curv','stuck']); keep(t.crew,['on','x','z','h','v','pose','y']); }
   for(const f of E.F){ keep(f.pos,['x','z']); keep(f,['heading','v','lift','rev']); }
   for(const p of E.P){ keep(p.pos,['x','z']); keep(p,['heading','v','pose','y']); }
-  for(const c of E.C) keep(c,['p','v','active','presence','x','z','heading','lane']);
+  for(const c of E.C) keep(c,['p','v','active','presence','x','z','heading','lane','y','pitch']);
   for(const g of E.G) keep(g,['stateH','stateV']);
   for(const st of E.S) keep(st.tgate,['armT']);
   for(const b of E.D) keep(b,['doorState']);
@@ -1481,7 +1488,7 @@ async function runLangTest(){
     for(const st of SITES()) await step(tag+' laporan '+st.id,()=>{ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); });
     await step(tag+' pintasan keyboard',()=>openKeys()); await step(tag+' tutup pintasan',()=>closeKeys()); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });

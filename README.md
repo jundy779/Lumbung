@@ -388,6 +388,7 @@ Sejak v45:
 - [x] Kendaraan yang benar-benar mampir ke SPBU: belok dari lalu lintas, antre di pompa, isi BBM, lalu kembali ke jalan · v62
 - [x] Laporan per gudang: PDF A4 siap cetak & Excel bergaya (7 lembar, filter, format bersyarat, rumus) · v63
 - [x] Pintasan keyboard lengkap + panel daftar pintasan (`?`) · v64
+- [x] Simpang Susun Citeureup arah Bogor: pintu keluar & pintu masuk lewat jembatan layang di atas tol · v65
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

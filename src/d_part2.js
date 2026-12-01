@@ -509,7 +509,7 @@ function syncView(dt,now){
     b.open+=(want-b.open)*Math.min(1,dt*3); if(b.ax==='z') b.piv.rotation.z=b.dir*b.open*1.35; else b.piv.rotation.x=-b.dir*b.open*1.35; }   /* v57: palang lajur sumbu z (gardu Citeureup) berputar di sumbu z */
   for(const h of View.holds) h.pin.position.y=h.base+(reduceMotion?0:Math.sin(now/1000*2.2+h.ph)*0.16);
   const CP=CARS; for(const c of Store.tables.cars.values()){ const off=CLEAN||!c.active||c.presence<0.3, mi=View.motos.get(c.id), cv=View.cveh.get(c.id), i=View.cars.get(c.id);
-    if(!off){ _pe.set(0,c.heading,0); _pq.setFromEuler(_pe); _pm.compose(_pv.set(c.x,0.04,c.z),_pq,_ps.set(1,1,1)); }
+    if(!off){ _pe.set(c.pitch||0,c.heading,0,'YXZ'); _pq.setFromEuler(_pe); _pe.order='XYZ'; _pm.compose(_pv.set(c.x,0.04+(c.y||0),c.z),_pq,_ps.set(1,1,1)); }   /* v65: tinggi & kemiringan di jembatan layang */
     const M=off?_hide:_pm;
     if(mi!=null) MOTO.set(mi,M); else if(cv){ cv.P.body.set(cv.i,M); cv.P.detail.set(cv.i,M); } else if(i!=null){ CP.body.set(i,M); CP.detail.set(i,M); } }
   for(const s of Store.tables.signals.values()){ const v=View.signals.get(s.id); if(!v) continue;
@@ -715,15 +715,15 @@ function updateVehicleLights(L){
   let n=0, b=0;
   const put=(x,y,z,r,g,bl)=>{ VLIGHT.set(n,x,y,z); VLIGHT.color(n,r,g,bl); n++; };
   /* lampu belakang: redup saat jalan biasa, terang saat mengerem (v34) */
-  const veh=(x,z,h,fy,fz,fx,ry,rz,rx,beam,ls)=>{ const s=Math.sin(h), c=Math.cos(h), at=(lx,lz,y,r,g,bl)=>put(x+lx*c+lz*s,y,z-lx*s+lz*c,r,g,bl), tb=ls&&ls.brake?1:0.5;
+  const veh=(x,z,h,fy,fz,fx,ry,rz,rx,beam,ls,oy=0)=>{ const s=Math.sin(h), c=Math.cos(h), at=(lx,lz,y,r,g,bl)=>put(x+lx*c+lz*s,y+oy,z-lx*s+lz*c,r,g,bl), tb=ls&&ls.brake?1:0.5;
     at(fx,fz,fy,1,0.95,0.8); at(-fx,fz,fy,1,0.95,0.8); at(rx,rz,ry,tb,0.15*tb,0.12*tb); at(-rx,rz,ry,tb,0.15*tb,0.12*tb);
-    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
+    if(beam){ _ve.set(0,h,0); _vq.setFromEuler(_ve); _vs.set(beam,1,beam); _vm.compose(_vv.set(x+fz*s,0.06+oy,z+fz*c),_vq,_vs); BEAMS.setMatrixAt(b++,_vm); }
     if(!ls||!ls.truck) return;
     /* sein / hazard (oranye berkedip) dan lampu mundur (putih) */
     if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,fz+0.05,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
     if(ls.rev){ at(0.6,-3.3,0.82,0.95,0.97,1); at(-0.6,-3.3,0.82,0.95,0.97,1); } };
   for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4+truckDz(t),0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
-  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c)); }
+  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c),c.y||0); }
   for(const f of Store.tables.forklifts.values()){ const s=Store.get('sites',f.siteId)||Store.get('stores',f.siteId); if(!s) continue; const x=f.pos.x+s.ox, z=f.pos.z+s.oz, h=f.heading, sn=Math.sin(h), cs=Math.cos(h);
     put(x+0.3*cs+0.6*sn,0.75,z-0.3*sn+0.6*cs,1,0.95,0.8); put(x-0.3*cs+0.6*sn,0.75,z+0.3*sn+0.6*cs,1,0.95,0.8); }
   VLIGHT.update(n); VLIGHT.m.material.opacity=Math.min(1,0.45+L);
@@ -983,7 +983,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
   for(const c of Store.tables.cars.values()){
     if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)||(View.cveh.get(c.id)||{}).ty==='motor'){ LAMP_ST.delete(c); continue; }
     const L=lampState(c,c.v,dt,now,c.id); L.brake=L.bT>0||c.v<0.3;
-    halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04,sp,LAMP_COL.brake); }
+    halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04+(c.y||0),sp,LAMP_COL.brake); }
   HALO.update(nh); HALO.m.visible=nh>0; HALO.m.material.opacity=0.5;
   for(let i=n;i<LAMPS.n;i++) LAMPS.set(i,_hide); LAMPS.n=Math.max(LAMPS.n,n); LAMPS.mesh.count=LAMPS.n; LAMPS.flush(); }
 function animDust(dt,now,m){
