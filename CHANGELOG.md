@@ -1,5 +1,12 @@
 # Changelog
 
+## v62.1 · 1 Des 2026
+Perbaikan pallet jack di Cross-Dock Sentul (sidik jari regresi dicatat ulang).
+
+- Di regresi pertama v62, skenario `20 42 cycle` sempat mencatat pallet jack BGR-02-PJ2 menyerempet PJ1. PJ2 baru keluar dari parkir ke lorong utara lalu berputar menghadap barat, padahal PJ1 sedang berhenti di slot lajur tunda 2 m di sebelah baratnya.
+- Penyebabnya: syarat "lorong kosong" sebelum jack keluar parkir hanya memeriksa 1,6 m ke arah barat, padahal moncong jack yang berputar dan badan jack lain masing-masing menjangkau sekitar 1,65 m. Sekarang yang diperiksa 3,6 m.
+- Kasusnya dimunculkan lagi dengan membangun ulang kode saat kegagalan itu, lalu dipastikan hilang setelah perbaikan. Delapan seed tambahan (51–58, 20 menit, siklus cepat) dan 22 skenario regresi lulus.
+
 ## v62 · 1 Des 2026
 Fokus rilis ini: kendaraan yang benar-benar mampir ke SPBU kampung, dari backlog "kendaraan yang benar-benar mampir ke SPBU".
 

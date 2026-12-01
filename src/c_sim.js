@@ -1248,7 +1248,7 @@ function xdRoute(s,f,x,ln,home){ const P=s.xp, cur={x:f.pos.x,z:f.pos.z}, pts=[c
   if(home) pts.push({x,z:P.zP});
   const q=pts.filter((p,i)=>!i||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>0.05); return q.length>1?polyPath(q,0.95):null; }
 function xdGo(s,f,x,ln,home){ f.q.push({t:'do',fn:()=>{ const P=s.xp, A=[], route=()=>{ const R=xdRoute(s,f,x,ln,home); return R?{t:'path',P:R,rev:false,v:f.vmax}:null; };
-  if(f.pos.z<P.zN-0.4){ const hx=f.pos.x, clear=()=>!s.xd.jacks.some(o=>o!==f&&Math.abs(o.pos.z-P.zN)<1.3&&o.pos.x>hx-1.6&&o.pos.x<hx+7);   /* keluar parkir hanya bila lorong utara di sisi timur kosong */
+  if(f.pos.z<P.zN-0.4){ const hx=f.pos.x, clear=()=>!s.xd.jacks.some(o=>o!==f&&Math.abs(o.pos.z-P.zN)<1.3&&o.pos.x>hx-3.6&&o.pos.x<hx+7);   /* keluar parkir hanya bila lorong utara di sisi timur kosong; v63: juga 3,6 m ke barat, karena jack berputar menghadap barat di mulut parkir dan moncong + badan jack lain masing-masing menjangkau ±1,65 m (dulu 1,6 m: PJ2 menyerempet PJ1 yang berhenti di slot lajur tunda, seed 20 42 cycle versi awal v62) */
     A.push({t:'wait4',fn:clear},{t:'path',P:polyPath([{x:hx,z:f.pos.z},{x:hx,z:P.zN}],0.9),rev:true,v:1.1},{t:'rot',h:-Math.PI/2},{t:'do',fn:()=>{ const r=route(); if(r) f.q.unshift(r); }}); }
   else { const r=route(); if(r) A.push(r); }
   f.q.unshift(...A); }}); }

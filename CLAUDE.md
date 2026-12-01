@@ -2,9 +2,11 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 62.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 62.1.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v62.1 (1 Des 2026), pallet jack cross-dock (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**: `xdGo` (c_sim) syarat keluar parkir `clear` kini memeriksa jack lain di lorong utara pada x `hx−3,6..hx+7` (dulu `hx−1,6`). Jack berputar di tempat (`rot` ke −π/2) di mulut parkir, dan aksi `rot` tidak memeriksa tabrakan, jadi ruang putarnya harus dijamin oleh syarat ini. Jangkauan jack dari pusat = 1,2 + 0,45 = 1,65 m (`JACK_CIRC`).
 
 **Perubahan v62 (1 Des 2026), kendaraan mampir SPBU (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - c_sim blok "v62" (sebelum `simCity`, setelah `KAMPUNG`): `SPBU` (koordinat dunia) `{zr:38, xIn:192,5, xOut:161,5, zE:50,5 (koridor masuk), zP:61 (posisi pompa), zS:70,5 (koridor keluar), zW:47,8 (titik tunggu keluar), xJ:250, pumps[5] (x = pulau ±1,95, kecuali sisi barat pulau pertama), go:Set (mobil yang berencana belok), cars:Set (di dalam SPBU), exitBy (token jalur keluar), prox (proksi untuk warga), jid, li, lo, n9, served, liters}`. `initSpbu()` (akhir `initTraffic`): lajur `sp:'in'` (c 40,2, dir −1, x 262 → 196,5) dan `sp:'out'` (c 35,8, dir +1, x 166 → 262) DITAMBAH SETELAH `initTurns`, jadi persimpangan lain tidak mendapat opsi belok ke lajur ini; juncs/stops dibatasi ke rentang lajur; opsi khusus: lajur x=250 arah utara (`n9`) `L→li`, lajur `lo` `L→n9`. `initCityWalkers` mengabaikan lajur `sp` saat memilih persimpangan penyeberang.
