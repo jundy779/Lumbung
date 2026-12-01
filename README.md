@@ -379,7 +379,7 @@ Sejak v45:
 - [x] Kantor admin gudang: sopir menyerahkan surat jalan sebelum istirahat · v59
 - [x] Kuli angkut: truk bak kayu membawa karung semen/beras, dua kuli memanggul karung ke palet di ujung bak, forklift memindah palet jadi ke staging · v60
 - [x] Ruang loker gudang: operator & QC ganti seragam di loker saat serah terima shift · v61
-- [ ] Kendaraan yang benar-benar mampir ke SPBU
+- [x] Kendaraan yang benar-benar mampir ke SPBU: belok dari lalu lintas, antre di pompa, isi BBM, lalu kembali ke jalan · v62
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

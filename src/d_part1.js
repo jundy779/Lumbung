@@ -558,15 +558,16 @@ function buildKampung(g,P,TR,BB,lamp){ const K=KAMPUNG, X=x=>K.cx+x, Z=z=>K.cz+z
   for(let i=0;i<4;i++) box(1.0,0.9,0.5,0xDCE3E6,Kk.x+9+i*0.05,0.55+i*0.0,Kk.z+Kk.d/2+0.5,0.05);
   kSign(g,'Minimarket · Toilet · Musholla','',X(Kk.x),Kk.h-0.55,Z(Kk.z-Kk.d/2-0.08),Math.PI,10,0.7,'#169B62');
   for(const [x,z,ry,w] of [[C.x,C.z+C.d/2+0.18,0,9],[C.x-C.w/2-0.18,C.z,-Math.PI/2,6]]) kSign(g,'SPBU','Bensin · Solar · 24 jam',X(x),C.h+0.5,Z(z),ry,w,0.55,'#169B62');
-  box(1.7,7.6,0.5,GRN,-40.3,3.8,-29.2,0.06); box(1.9,0.4,0.6,WHT,-40.3,7.8,-29.2); for(const ry of [0,Math.PI]) kSign(g,'SPBU','Bensin 90 · 92 · Solar',X(-40.3),5.6,Z(-29.2+(ry?-0.27:0.27)),ry,1.6,3.0,'#169B62');
+  box(1.7,7.6,0.5,GRN,-42.6,3.8,-29.2,0.06); box(1.9,0.4,0.6,WHT,-42.6,7.8,-29.2); for(const ry of [0,Math.PI]) kSign(g,'SPBU','Bensin 90 · 92 · Solar',X(-42.6),5.6,Z(-29.2+(ry?-0.27:0.27)),ry,1.6,3.0,'#169B62');   /* v62: digeser ke barat, jalur keluar di x −38,5 */
+  /* v62: papan masuk/keluar di mulut jalan SPBU (jalur di c_sim SPBU) */
+  for(const [lx,t,col] of [[-4.6,'Masuk','#169B62'],[-36.2,'Keluar','#C93C3C']]){ box(0.1,1.5,0.1,0x8C93A3,lx,0.75,-29.6,0.02); kSign(g,t,'',X(lx),1.55,Z(-29.6),0,1.3,0.42,col); }
   box(0.5,1.3,0.5,0x2E5BFF,-7,0.75,-2.5,0.08); kSign(g,'Angin','',X(-7),1.62,Z(-2.24),0,0.55,0.25,'#2E5BFF');
   /* tangki BBM sedang membongkar ke tangki pendam */
-  { const tx=-39.4, tz=-14.5; box(2.3,2.3,2.0,0xF4F6FB,tx,1.55,tz-3.4,0.25); box(2.2,0.6,1.95,0x1B2340,tx,2.15,tz-4.0,0.15); box(2.2,0.3,8.4,0x2B2F3A,tx,0.62,tz,0.05);
+  { const tx=-39.4, tz=11.5;   /* v62: dipindah ke belakang kios supaya jalur keluar SPBU bebas */ box(2.3,2.3,2.0,0xF4F6FB,tx,1.55,tz-3.4,0.25); box(2.2,0.6,1.95,0x1B2340,tx,2.15,tz-4.0,0.15); box(2.2,0.3,8.4,0x2B2F3A,tx,0.62,tz,0.05);
     P.add(gCyl(1.15,6.0,18),0xE9EDF4,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0); P.add(gCyl(1.18,0.25,18),GRN,X(tx),2.0,Z(tz+1.0),0,1,1,1,Math.PI/2,0);
     for(const lz of [-3.4,0.6,2.2,3.6]) for(const sx of [-1,1]) P.add(gWheelLo(),0x23262F,X(tx+sx*1.0),0.34,Z(tz+lz)); box(0.12,0.12,3.2,0x2B2F3A,tx+1.3,0.15,tz+3.2,0.04); P.add(gCyl(0.35,0.06,12),0x2B2F3A,X(tx+1.3),0.13,Z(tz+4.8)); }
-  /* kendaraan yang sedang mengisi */
-  addCar(P,0x9AA4C2,X(K.isl[1]-1.95),Z(K.islZ-0.3),0); addCar(P,0x1B2340,X(K.isl[2]+1.95),Z(K.islZ+0.4),0);
-  kMotor(P,X(K.isl[0]+1.5),Z(K.islZ-1.1),0,0xC0392B); kMotor(P,X(K.isl[0]-1.5),Z(K.islZ+0.6),0,0x1B2340); kMotor(P,X(K.isl[2]-1.45),Z(K.islZ-0.9),0,0x2E5BFF);
+  /* v62: kendaraan yang mengisi BBM kini mobil/motor sungguhan dari lalu lintas (c_sim SPBU); hanya satu motor petugas parkir di samping kios */
+  kMotor(P,X(-12.6),Z(-4.2),Math.PI/2,0x1B2340);
   /* ---- masjid ---- */
   const H=K.hall, hx0=H.x-H.w/2, hz1=H.z+H.d/2;
   box(H.w,H.h,H.d,WHT,H.x,H.h/2+0.1,H.z,0.08); box(H.w+0.4,0.45,H.d+0.4,0x1F8A70,H.x,H.h+0.22,H.z,0.05);

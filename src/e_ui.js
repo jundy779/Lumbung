@@ -755,6 +755,7 @@ function cineCandidates(){
   { const K=KAMPUNG, S=sholatNow(), kp=Store.all('people').filter(p=>p.kp);
     if(S&&kp.some(p=>/^Sholat/.test(p.doing))) c.push({key:'masjid',score:6,pos:new THREE.Vector3(K.cx+24,0,K.cz+6),zoom:1.9,phi:0.55,title:`Sholat ${S.n} berjamaah`,sub:'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU'});
     const sp=kp.find(p=>p.role==='Petugas SPBU'&&p.pose==='push'); if(sp) c.push({key:'spbu',score:3.5,rec:sp,zoom:2.4,phi:0.5,title:sp.doing,sub:`${sp.name} · petugas SPBU`});
+    { const vc=[...SPBU.cars].find(v=>v.sp.ph==='fuel')||[...SPBU.cars][0]; if(vc) c.push({key:'isibbm',score:4,rec:{get pos(){ return {x:vc.x,z:vc.z}; }},zoom:2.6,phi:0.55,title:vc.sp.ph==='fuel'?'Mengisi BBM di SPBU':vc.sp.ph==='in'?'Mampir ke SPBU':'Keluar dari SPBU',sub:`${SPBU.cars.size} kendaraan di SPBU · ${SPBU.served} sudah mengisi`}); }   /* v62 */
     const bu=kp.filter(p=>p.role==='Pembeli'&&p.pose==='sitchat'); if(bu.length>=2) c.push({key:'warung',score:3.5,pos:new THREE.Vector3(K.cx-24,0,K.cz+32),zoom:2.2,phi:0.5,title:'Warung siang ramai',sub:`${bu.length} pembeli · makan, ngopi, mengobrol`}); }
   /* v51: pabrik pemasok: truk dimuat di dock pabrik atau keluar ke lajur tol */
   { const F=factoryOf(); if(F){ const out=F.leaving&&Store.get('trucks',F.leaving), here=F.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(t=>t&&t.state==='factory');
@@ -1303,7 +1304,7 @@ function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) retu
   else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
   else PERF.fast=0;
   window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x}; }
-if(window.__L) Object.assign(window.__L,{PERF,perfTick});
+if(window.__L) Object.assign(window.__L,{PERF,perfTick,SPBU});
 function frame(now){
   { const nx=PERF.drawn+1000/60; if(!SIM_PAUSED&&now<nx-2){ requestAnimationFrame(frame); return; } PERF.drawn=Math.max(nx,now-1000/60); } /* jadwal 60 fps: di layar 90/120 Hz sebagian frame dilewati dengan jarak rata */
   const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++; perfTick(rdt);

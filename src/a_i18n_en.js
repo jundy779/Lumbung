@@ -275,6 +275,10 @@ Object.assign(I18N_EN,{
   'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU':'Al-Hikmah Mosque · residents, stall keepers and fuel attendants','Warga kampung · Deretan warung':'Neighbourhood resident · Row of stalls',
   'Makan, ngopi, mengobrol di warung':'Eating, having coffee, chatting at the stalls','Memasak, menyiapkan pesanan, melayani pembeli':'Cooking, preparing orders, serving customers','Melayani pembeli di kios, mencatat penjualan':'Serving customers in the shop, recording sales',
   'Mengisi BBM, mengarahkan kendaraan ke pompa, menyetor uang ke kasir':'Refuelling, guiding vehicles to the pumps, handing cash to the cashier','Menjaga kebersihan masjid, merapikan sandal, ikut sholat berjamaah':'Keeping the mosque clean, tidying sandals, joining congregational prayer',
+  /* v62: kendaraan mampir SPBU */
+  'Mengisi BBM di SPBU':'Refuelling at the petrol station','Mampir ke SPBU':'Pulling into the petrol station','Keluar dari SPBU':'Leaving the petrol station',
+  '{0} kendaraan di SPBU':'{0} vehicles at the petrol station','{0} sudah mengisi':'{0} refuelled so far',
+  'SPBU: mobil yang mampir menyerempet orang atau tertahan > 3 menit':'Petrol station: a visiting car brushed a person or was stuck > 3 min',
   /* v61: ruang loker (serah terima shift) */
   'Ke ruang loker':'To the locker room','Masuk ruang loker':'Entering the locker room','Ganti seragam di loker':'Changing uniform at the lockers','Keluar ruang loker':'Leaving the locker room','Kembali ke pos':'Back to post',
   'Ruang Loker':'Locker Room','Ganti seragam':'Change uniform','Ruang loker':'Locker room','Ganti shift':'Shift change',

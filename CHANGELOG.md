@@ -1,5 +1,22 @@
 # Changelog
 
+## v62 · 1 Des 2026
+Fokus rilis ini: kendaraan yang benar-benar mampir ke SPBU kampung, dari backlog "kendaraan yang benar-benar mampir ke SPBU".
+
+**Simulasi (sidik jari regresi dicatat ulang)**
+- Mobil dan motor warga di Jl. x = 250 arah utara kini bisa belok kiri di persimpangan depan masjid, menyusuri jalan depan Segar Mart ke barat, lalu masuk SPBU. Belok masuk dan belok keluar persimpangan sama-sama belok kiri, jadi tidak ada yang memotong arus.
+- Di dalam SPBU kendaraan antre ke salah satu dari lima pompa, berhenti untuk mengisi (motor ±10–20 detik, mobil ±18–40 detik), lalu keluar lewat sisi barat kios, menunggu celah di mulut jalan keluar, dan kembali ke utara lewat persimpangan yang sama.
+- Kendaraan hanya mampir bila masih ada pompa kosong, dan satu kendaraan saja yang boleh berada di jalur keluar pada satu waktu.
+- Pejalan kaki didahulukan: kendaraan berhenti untuk warga di trotoar, petugas SPBU, dan kasir. Warga di trotoar baru memberi jalan bila kendaraan sudah mulai melintas, sedangkan petugas SPBU memberi jalan pada kendaraan yang ada di halaman.
+- Petugas SPBU yang menyetor uang ke kasir kini berjalan lurus di garis pulau pompa lalu menyusuri muka kios. Dulu mereka berjalan diagonal di antara lajur pompa, dan di uji awal versi ini sempat bersenggolan dengan mobil yang keluar.
+- Jalan depan SPBU dipakai bersama truk Segar Mart. Kendaraan SPBU memperhatikan truk yang keluar dari dock dan yang datang dari persimpangan barat, dan truk juga memperhatikan kendaraan SPBU.
+- Pemeriksa keselamatan baru (ke-31): kendaraan yang mampir tidak boleh menyerempet orang dan tidak boleh tertahan lebih dari 3 menit di luar waktu mengisi.
+
+**Tampilan & bahasa**
+- Mobil dan motor dekorasi yang dulu diam di pompa dihapus, karena kendaraan yang mengisi sekarang kendaraan sungguhan dari lalu lintas. Tinggal satu motor petugas yang parkir di samping kios.
+- Papan "Masuk" dan "Keluar" di mulut jalan SPBU. Tiang harga digeser sedikit ke barat dan truk tangki BBM dipindah ke belakang kios supaya jalur keluar lega.
+- Shot sinematik baru yang mengikuti kendaraan di SPBU. Ringkasan uji menampilkan jumlah kendaraan yang sudah mengisi.
+
 ## v61 · 1 Des 2026
 Fokus rilis ini: ruang loker gudang, dari backlog "ruang loker gudang".
 
