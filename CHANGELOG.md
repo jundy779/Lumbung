@@ -1,5 +1,13 @@
 # Changelog
 
+## v65.2 · 2 Des 2026
+Penyisiran semua jalan di peta setelah laporan jalan terpotong. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v65.1).
+
+- Jl. Lingkar Utara dulu berhenti mendadak di x −294 di tengah sawah, padahal mobil muncul dari sana. Aspal, garis kuning ganda, dan garis tepinya sekarang diteruskan sampai tepi dunia. Trotoar dan lampu jalan tetap berhenti di batas kota.
+- Jalan tol dulu berakhir di x 660, padahal lajur mobilnya sampai x 700. Akibatnya mobil yang mulai pudar terlihat melaju di atas rumput. Badan tol, guardrail, marka, dan lampu median sekarang diteruskan sampai tepi dunia.
+- Semua jalan kota yang keluar dari grid, plus jalan lokal Citeureup di utara tol, dulu berhenti di ±660 dan terlihat buntu saat zoom keluar. Sekarang semuanya sampai tepi dunia (±1200).
+- Jalan z −114 arah timur dulu menembus pagar halaman pabrik pemasok. Sekarang berakhir sebelum pagar dengan palang jalan buntu merah putih.
+
 ## v65.1 · 2 Des 2026
 Perbaikan tampilan simpang susun dari laporan Jundy. Simulasi ikut berubah sedikit (lajur percepatan arah Bogor digeser), jadi sidik jari regresi dicatat ulang.
 

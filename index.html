@@ -4937,16 +4937,20 @@ function buildCityView(){
   { const RM=themedMat('--road',{roughness:.95}), RW=ROAD, W=0xFFFFFF, Y=0xF0B43C;
     const strip=(x0,x1,z0,z1)=>{ const m=new THREE.Mesh(gR(Math.abs(x1-x0),0.04,Math.abs(z1-z0),0),RM); m.position.set((x0+x1)/2,0.02,(z0+z1)/2); m.receiveShadow=true; g.add(m); };
     const X0g=(GRID.x0-0.5)*PX-RW/2, X1g=(GRID.x1+0.5)*PX+RW/2, Z0g=(GRID.z0-0.5)*PZ-RW/2, Z1g=(GRID.z1+0.5)*PZ+RW/2;
-    for(const z of CAR_H){ strip(-660,X0g,z-RW/2,z+RW/2); strip(X1g,660,z-RW/2,z+RW/2); for(const [a,b] of [[-660,X0g],[X1g,660]]) for(let x=a+2;x<b-2;x+=5) L.box(2.4,0.01,0.14,0,W,x,0.045,z); }
-    for(const x of CAR_V){ strip(x-RW/2,x+RW/2,-660,Z0g); strip(x-RW/2,x+RW/2,Z1g,660);
-      for(const [a,b] of [[-660,ZHW-RW/2-4],[ZHW+RW/2+4,Z0g],[Z1g,660]]) for(let z=a+2;z<b-2;z+=5) L.box(0.14,0.01,2.4,0,W,x,0.045,z); }
+    /* v65.2: jalan diteruskan sampai tepi dunia (tanah 2400 m, ±1200), dulu berhenti di ±660 dan terlihat buntu di tengah sawah saat zoom keluar.
+       Pengecualian: z −114 arah timur berakhir di pagar barat pabrik pemasok (halaman pabrik mulai x 645), diberi palang jalan buntu. */
+    const WE=1200, endE=z=>z===-114?FACTORY_CONFIG.exitX-11:WE;
+    for(const z of CAR_H){ strip(-WE,X0g,z-RW/2,z+RW/2); strip(X1g,endE(z),z-RW/2,z+RW/2); for(const [a,b] of [[-WE,X0g],[X1g,endE(z)]]) for(let x=a+2;x<b-2;x+=5) L.box(2.4,0.01,0.14,0,W,x,0.045,z);
+      if(endE(z)<WE){ const xe=endE(z); for(let i=0;i<8;i++) L.box(0.25,0.9,RW/8-0.02,0.02,i%2?0xE5484D:0xF4F6FB,xe-0.3,0.55,z-RW/2+RW/16+i*RW/8); for(const k of [-1,1]) L.box(0.12,1.2,0.12,0.03,0x8E97AC,xe-0.3,0.6,z+k*(RW/2-0.1)); } }
+    for(const x of CAR_V){ strip(x-RW/2,x+RW/2,-WE,Z0g); strip(x-RW/2,x+RW/2,Z1g,WE);
+      for(const [a,b] of [[-WE,ZHW-RW/2-4],[ZHW+RW/2+4,Z0g],[Z1g,WE]]) for(let z=a+2;z<b-2;z+=5) L.box(0.14,0.01,2.4,0,W,x,0.045,z); }
     const XT0=HWY.xToll-16, XT1=HWY.xToll+16, XA=HWY.xToll-40, XB=HWY.xToll+28, TH=10.6, PL=13;
     /* v54: lebar badan jalan di sekitar gerbang tol: arteri (±RW/2) → corong melebar → plaza 3 gardu per arah (±13) → tol (±10,6) */
     const apron=x=>x<XA?RW/2:x<XT0?lerp(RW/2,PL,(x-XA)/(XT0-XA)):x<=XT1?PL:x<XB?lerp(PL,TH,(x-XT1)/(XB-XT1)):TH;
     /* v38: Jalan Lingkar Utara = jalan arteri: aspal lebih gelap dari jalan kota, garis tengah ganda kuning (dilarang menyalip/putar balik di luar persimpangan) */
-    { const RA=themedMat('--road-art',{roughness:.92}), x0=(GRID.x0-0.5)*PX-RW/2-40, m=new THREE.Mesh(gR(XA-x0,0.04,RW,0),RA); m.position.set((x0+XA)/2,0.021,ZHW); m.receiveShadow=true; g.add(m); }
-    for(let x=(GRID.x0-0.5)*PX-40;x<XA-2;x+=2){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<8) skip=true; if(!skip) for(const s of [-0.16,0.16]) L.box(2.0,0.01,0.12,0,Y,x+1,0.047,ZHW+s); }
-    for(const s of [-1,1]) L.box(XA-((GRID.x0-0.5)*PX),0.01,0.12,0,W,(XA+(GRID.x0-0.5)*PX)/2,0.045,ZHW+s*(RW/2-0.45));
+    { const RA=themedMat('--road-art',{roughness:.92}), x0=-WE, m=new THREE.Mesh(gR(XA-x0,0.04,RW,0),RA);   /* v65.2: dulu x0 = −294,5, aspal berhenti di tengah sawah */ m.position.set((x0+XA)/2,0.021,ZHW); m.receiveShadow=true; g.add(m); }
+    for(let x=-WE;x<XA-2;x+=2){ let skip=false; for(let k=GRID.x0;k<=GRID.x1+1;k++) if(Math.abs(x-(k-0.5)*PX)<8) skip=true; if(!skip) for(const s of [-0.16,0.16]) L.box(2.0,0.01,0.12,0,Y,x+1,0.047,ZHW+s); }
+    for(const s of [-1,1]) L.box(XA+WE,0.01,0.12,0,W,(XA-WE)/2,0.045,ZHW+s*(RW/2-0.45));
     for(let k=GRID.x0+1;k<=GRID.x1;k++){ const x=(k-0.5)*PX; strip(x-RW/2,x+RW/2,ZHW+RW/2,Z0g);
       for(let z=ZHW+RW/2+4;z<Z0g-2;z+=5) L.box(0.14,0.01,2.4,0,W,x,0.045,z+1.2);
       L.box(RW/2-0.5,0.01,0.35,0,W,x-RW/4-0.1,0.046,ZHW+RW/2+1.2); }
@@ -4965,7 +4969,7 @@ function buildCityView(){
     const RMT=themedMat('--road-toll',{roughness:.88}), JC=LK(0x5D6890,0x83878C);
     /* v54: Jalan tol = perkerasan beton (rigid), 2×2 lajur 3,6 m + bahu luar 2,65 m, median beton, guardrail, lampu median.
        Sambungan melintang tiap 5 m memberi tekstur pelat beton yang membedakannya dari aspal jalan biasa. */
-    { const x0=XB, x1=660, len=x1-x0, cx=(x0+x1)/2;
+    { const x0=XB, x1=WE, len=x1-x0, cx=(x0+x1)/2;   /* v65.2: dulu x1 = 660, padahal lajur mobil tol sampai x 700 (mobil setengah transparan melaju di atas rumput) */
       const tm=new THREE.Mesh(gR(len,0.04,TH*2,0),RMT); tm.position.set(cx,0.021,ZHW); tm.receiveShadow=true; g.add(tm);
       for(const s of [-1,1]){ /* v57: garis tepi utara terputus (putus-putus tebal) di mulut pintu keluar & pintu masuk */
         if(s<0){ const gap=[[RAMP.xD-2,RAMP.x-RAMP.R-6],[RAMP.xS-2,RAMP.xM+2]]; let xa=x0; for(const [a,b] of gap){ L.box(a-xa,0.01,0.16,0,W,(xa+a)/2,0.046,ZHW-7.95); for(let x=a+1;x<b-1;x+=4) L.box(2.0,0.01,0.3,0,W,x+1,0.046,ZHW-7.95); xa=b; } L.box(x1-xa,0.01,0.16,0,W,(xa+x1)/2,0.046,ZHW-7.95); }
@@ -5051,10 +5055,10 @@ function buildCityView(){
       /* guardrail tepi tol: sebelum lajur perlambatan, di antara dua ramp (pulau rumput simpang susun), dan setelah lajur percepatan */
       for(const [a,b] of [[RAMP.xD-12,482],[RX-12,RX+12],[600,RAMP.xM+16]]){ for(let x=a;x<=b;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW-TH-0.5); RP.add(gR(b-a+0.6,0.3,0.08,0.03),0xC7CFE6,(a+b)/2,0.62,ZHW-TH-0.45); }
       /* jalan lokal ke Citeureup (aspal, dua arah) + pelataran gardu beton */
-      const zP0=zB+12, zP1=zB-12; strip(RX-4.4,RX+4.4,-660,zc-0.2);
+      const zP0=zB+12, zP1=zB-12; strip(RX-4.4,RX+4.4,-1200,zc-0.2);
       { const m=new THREE.Mesh(gR(16,0.04,24,0),RMT); m.position.set(RX,0.024,zB); m.receiveShadow=true; g.add(m); }
-      for(let z=zP1-3;z>-660;z-=6) L.box(0.13,0.01,2.6,0,W,RX,0.045,z-1.3);
-      for(const sx of [-1,1]){ L.box(0.13,0.01,(zc-0.2)-(-660),0,W,RX+sx*4.05,0.045,(zc-0.2-660)/2); }
+      for(let z=zP1-3;z>-1200;z-=6) L.box(0.13,0.01,2.6,0,W,RX,0.045,z-1.3);
+      for(const sx of [-1,1]){ L.box(0.13,0.01,(zc-0.2)-(-1200),0,W,RX+sx*4.05,0.045,(zc-0.2-1200)/2); }
       L.box(3.6,0.01,0.4,0,W,RX-2.2,0.046,zB-0.3); L.box(3.6,0.01,0.4,0,W,RX+2.2,0.046,zB+0.3);   /* garis henti gardu */
       /* pulau gardu, kios pembaca kartu (sisi kanan pengemudi = pulau tengah), atap, palang */
       RP.add(gR(1.4,0.22,22,0.1),0xE4E8F2,RX,0.11,zB); for(const e of [-1,1]) for(let i=0;i<4;i++) RP.add(gR(1.42,0.24,0.42,0.02),i%2?0x23262E:0xF2C230,RX,0.12,zB+e*(10.8-i*0.42));
@@ -5111,8 +5115,8 @@ function buildCityView(){
       for(let x=WR.xM1-6;x<=WR.xD+6;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,zg); RP.add(gR(WR.xD-WR.xM1+12.6,0.3,0.08,0.03),0xC7CFE6,(WR.xD+WR.xM1)/2,0.62,zg+0.05);
       /* jalan lokal utara: x xN2 (dari pintu keluar, ke utara) dan x xN3 (ke pintu masuk, ke selatan) */
       const c2z=WR.zO-WR.R-WR.climb, c3z=WR.zI-WR.R-WR.climb;
-      for(const [rx,z0] of [[WR.xN2,c2z],[WR.xN3,c3z]]){ strip(rx-2.9,rx+2.9,-660,z0+7.5);   /* v65.1: aspal diteruskan ke bawah kaki jembatan (y < 0,3 m), dulu ada celah rumput ±3 m sebelum lantai jembatan */
-        for(const sx of [-1,1]) L.box(0.13,0.01,(z0+0.6)-(-660),0,W,rx+sx*2.55,0.045,(z0+0.6-660)/2);
+      for(const [rx,z0] of [[WR.xN2,c2z],[WR.xN3,c3z]]){ strip(rx-2.9,rx+2.9,-1200,z0+7.5);   /* v65.1: aspal diteruskan ke bawah kaki jembatan (y < 0,3 m), dulu ada celah rumput ±3 m sebelum lantai jembatan */
+        for(const sx of [-1,1]) L.box(0.13,0.01,(z0+0.6)-(-1200),0,W,rx+sx*2.55,0.045,(z0+0.6-1200)/2);
         for(let z=z0-40;z>-600;z-=30){ const x=rx+3.9; RP.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); RP.add(gR(1.5,0.08,0.08,0.02),0x8E97AC,x-0.7,6.1,z); RP.add(gR(0.28,0.14,0.5,0.05),0x5A6178,x-1.4,6.02,z); View.lampPts.push([x-1.4,5.9,z]); } }
       /* gardu satu lajur: pulau + kios di sisi kanan pengemudi (k2 ke utara: kanan = +x, k3 ke selatan: kanan = −x), atap, palang */
       for(const [lx,dir,bz,kz] of [[WR.xN2,-1,WR.zB-0.6,WR.zB+0.8],[WR.xN3,1,WR.zB+0.6,WR.zB-0.8]]){ const ix=lx-dir*2.4, zB=WR.zB;
@@ -5221,7 +5225,7 @@ const HOUSE_TEX=(()=>canvasTex(128,64,(x,w,h)=>{ x.fillStyle='#FFFFFF'; x.fillRe
 const HOUSE_GLOW=(()=>canvasTex(128,64,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); x.fillStyle='#FFC872'; x.fillRect(19,21,20,16); x.fillRect(89,21,20,16); }))();
 function outskirtsBlocked(x,z,m=0){
   if(x>-266-m&&x<266+m&&z>-126-m&&z<202+m) return true;                        /* kota */
-  if(Math.abs(z-ZHW)<15+m&&x>-300) return true;                                 /* Jalan Lingkar Utara & tol */
+  if(Math.abs(z-ZHW)<15+m) return true;   /* v65.2: jalan lingkar & tol sampai tepi dunia */                                 /* Jalan Lingkar Utara & tol */
   if(x>296-m&&x<370+m&&Math.abs(z-ZHW)<30+m) return true;                       /* gerbang tol */
   if(x>636-m&&x<722+m&&z>-156-m&&z<-96+m) return true;                         /* v51: pabrik pemasok */
   if(x>RAMP.xD-16-m&&x<RAMP.xM+20+m&&z<ZHW-6&&z>RAMP.zA-RAMP.R-6-m) return true;   /* v57: simpang susun Citeureup */
