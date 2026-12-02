@@ -26,7 +26,7 @@ const RAMP={x:525,zA:ZHW-9.75,R:24,zB:-216,zN:-440,xD:450,xS:590,xM:630,dec:4};
    jadi lengkung ramp tidak muat di darat: pintu keluar & pintu masuk ada di sisi selatan (lajur kiri arah barat), lalu naik jembatan layang
    (H m) yang menyeberangi tol ke dua jalan lokal baru di utara (x xN2 ke utara, x xN3 ke selatan). k2 = keluar, k3 = masuk.
    zO = lajur perlambatan (segaris lajur perlambatan utara), zI = lajur percepatan (lebih ke selatan, di samping lajur perlambatan). */
-const RAMPW={zO:ZHW+9.75,zI:ZHW+13.5,R:24,H:6,xD:650,xG:586,xU:506,xN2:482,xN3:610,zB:-275,zN:-440,xM0:496,xM1:466,climb:80};
+const RAMPW={zO:ZHW+9.75,zI:ZHW+14.35,R:24,H:6,xD:650,xG:586,xU:506,xN2:482,xN3:610,zB:-275,zN:-440,xM0:496,xM1:466,climb:80};
 /* pindah lajur halus (kurva S) dari (xa,za) ke (xb,zb), tanpa titik awal */
 function laneShift(xa,za,xb,zb,n=14){ const o=[]; for(let i=1;i<=n;i++){ const u=i/n, k=u*u*(3-2*u); o.push({x:lerp(xa,xb,u),z:lerp(za,zb,k)}); } return o; }
 /* ---------- paths ---------- */

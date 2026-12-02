@@ -1845,7 +1845,7 @@ const RAMP={x:525,zA:ZHW-9.75,R:24,zB:-216,zN:-440,xD:450,xS:590,xM:630,dec:4};
    jadi lengkung ramp tidak muat di darat: pintu keluar & pintu masuk ada di sisi selatan (lajur kiri arah barat), lalu naik jembatan layang
    (H m) yang menyeberangi tol ke dua jalan lokal baru di utara (x xN2 ke utara, x xN3 ke selatan). k2 = keluar, k3 = masuk.
    zO = lajur perlambatan (segaris lajur perlambatan utara), zI = lajur percepatan (lebih ke selatan, di samping lajur perlambatan). */
-const RAMPW={zO:ZHW+9.75,zI:ZHW+13.5,R:24,H:6,xD:650,xG:586,xU:506,xN2:482,xN3:610,zB:-275,zN:-440,xM0:496,xM1:466,climb:80};
+const RAMPW={zO:ZHW+9.75,zI:ZHW+14.35,R:24,H:6,xD:650,xG:586,xU:506,xN2:482,xN3:610,zB:-275,zN:-440,xM0:496,xM1:466,climb:80};
 /* pindah lajur halus (kurva S) dari (xa,za) ke (xb,zb), tanpa titik awal */
 function laneShift(xa,za,xb,zb,n=14){ const o=[]; for(let i=1;i<=n;i++){ const u=i/n, k=u*u*(3-2*u); o.push({x:lerp(xa,xb,u),z:lerp(za,zb,k)}); } return o; }
 /* ---------- paths ---------- */
@@ -5037,16 +5037,17 @@ function buildCityView(){
       kBack(kSign(g,'Jl. Penghubung Pabrik','Bukan jalan tol',LINK.x+LW+1.2,2.75,zn+5.5,0,3.4,1.1,'#0E7C4A'),3.4,1.1); }
     /* v57: Simpang Susun Citeureup. Ramp beton digambar mengikuti jalur RAMPS (c_sim) supaya mobil selalu tepat di atas perkerasannya.
        Bagian ramp yang masih di badan tol tertutup permukaan tol (sedikit lebih rendah), di luar itu ramp punya marka tepi & guardrail sendiri. */
-    { const RX=RAMP.x, zc=RAMP.zA-RAMP.R, zB=RAMP.zB, PV=new Parts(), RP=new Parts(), U=gR(1,0.04,1,0);
+    { const RX=RAMP.x, zc=RAMP.zA-RAMP.R, zB=RAMP.zB, PV=new Parts(), PA=new Parts(), RP=new Parts(), U=gR(1,0.04,1,0);
       const along=(r,s0,s1,step,fn)=>{ const P=r.P; for(let s=s0;s<s1;s+=step){ const a=samplePath(P,s), b=samplePath(P,Math.min(s+step,P.len)); const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l>0.01) fn((a.x+b.x)/2,(a.z+b.z)/2,h,l,s); } P.ci=0; };
       const off=(x,z,h,o)=>[x+Math.cos(h)*o,z-Math.sin(h)*o];   /* o>0 = sisi kiri arah jalan */
       for(const r of RAMPS.slice(0,2)){
-        along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z<zc-0.5) return; PV.add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); });
+        along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z<zc-0.5) return; (z<ZHW-TH-0.5?PA:PV).add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); });
         /* marka tepi putih di luar badan tol */
         along(r,0,r.P.len,1.5,(x,z,h,l)=>{ if(z>ZHW-8.4||z<zc-0.5) return; for(const o of [-1.8,1.8]){ const [px,pz]=off(x,z,h,o); L.box(0.13,0.01,l+0.05,0,W,px,0.046,pz,h); } });
         /* guardrail di sisi luar (kiri arah jalan = sisi lahan): lajur perlambatan/percepatan + lengkung */
         along(r,0,r.P.len,4,(x,z,h,l)=>{ const zz=z; if(zz>ZHW-8.6||zz<zc+0.5) return; const [px,pz]=off(x,z,h,2.75); RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,px,0.38,pz); RP.add(gR(0.08,0.3,l+0.1,0.03),0xC7CFE6,px,0.62,pz,h); }); }
       { const m=new THREE.Mesh(PV.geometry(),RMT); m.receiveShadow=true; g.add(m); }
+      { const m=new THREE.Mesh(PA.geometry(),RM); m.receiveShadow=true; g.add(m); }   /* v65.1: lengkung di luar badan tol beraspal, sama dengan jalan lokal */
       /* guardrail tepi tol: sebelum lajur perlambatan, di antara dua ramp (pulau rumput simpang susun), dan setelah lajur percepatan */
       for(const [a,b] of [[RAMP.xD-12,482],[RX-12,RX+12],[600,RAMP.xM+16]]){ for(let x=a;x<=b;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,ZHW-TH-0.5); RP.add(gR(b-a+0.6,0.3,0.08,0.03),0xC7CFE6,(a+b)/2,0.62,ZHW-TH-0.45); }
       /* jalan lokal ke Citeureup (aspal, dua arah) + pelataran gardu beton */
@@ -5079,7 +5080,7 @@ function buildCityView(){
       g.add(P2.build(.6)); }
     /* v65: Simpang Susun Citeureup arah Bogor. Ramp selatan + dua jembatan layang beton di atas tol + dua jalan lokal & gardu di utara.
        Bentuk mengikuti RAMPS[2..3] (jalur) dan rampY (tinggi) dari c_sim, jadi mobil selalu tepat di atas lantai jembatan. */
-    if(RAMPS.length>3){ const WR=RAMPW, PV=new Parts(), DT=new Parts(), DK=new Parts(), B1=gR(1,1,1,0), U=gR(1,0.04,1,0), CON=0xCDD1D8, CON2=0xB3B9C4, CAP=0xA4ABB8;
+    if(RAMPS.length>3){ const WR=RAMPW, PA=new Parts(), PV=new Parts(), DT=new Parts(), DK=new Parts(), B1=gR(1,1,1,0), U=gR(1,0.04,1,0), CON=0xCDD1D8, CON2=0xB3B9C4, CAP=0xA4ABB8;
       const off=(x,z,h,o)=>[x+Math.cos(h)*o,z-Math.sin(h)*o];
       /* titik yang tidak boleh diberi tiang: badan tol, jalan penghubung pabrik, lajur ramp lain di permukaan tanah */
       const near=(r,x,z,d,gnd)=>{ for(let s=0;s<r.len;s+=2){ const p=samplePath(r.P,s); if(gnd&&rampY(r,s)[0]>0.4) continue; if(Math.hypot(p.x-x,p.z-z)<d){ r.P.ci=0; return true; } } r.P.ci=0; return false; };
@@ -5087,28 +5088,30 @@ function buildCityView(){
       for(const r of RAMPS.slice(2)){ const st=1.2; let lastP=-99;
         for(let s=0;s<r.len-1e-6;s+=st){ const s1=Math.min(s+st,r.len), a=samplePath(r.P,s), b=samplePath(r.P,s1), ya=rampY(r,s)[0], yb=rampY(r,s1)[0], ym=(ya+yb)/2;
           const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l<0.01) continue; const x=(a.x+b.x)/2, z=(a.z+b.z)/2, pit=-Math.atan2(yb-ya,l);
-          if(ym<0.03){ if(z>ZHW+7) PV.add(U,0xFFFFFF,x,0.015,z,h,4.8,1,l+0.25); continue; }   /* ruas darat di selatan tol; ruas darat utara = jalan lokal (strip) */
-          DT.addR(U,0xFFFFFF,x,ym+0.03,z,h,pit,4.3,1,l+0.06);                                  /* lantai jembatan (perkerasan) */
-          DK.addR(B1,CON,x,ym-0.36,z,h,pit,4.7,0.74,l+0.06);                                   /* pelat beton */
-          for(const o of [-2.2,2.2]){ const [px,pz]=off(x,z,h,o); DK.addR(B1,CON2,px,ym+0.4,pz,h,pit,0.3,0.86,l+0.06); }   /* tembok pembatas */
-          if(ym<2.6){ const hh=ym-0.73; if(hh>0.05) DK.addR(B1,CON2,x,hh/2,z,h,0,4.5,hh,l+0.06); }   /* timbunan berdinding di ujung tanjakan */
-          else if(s-lastP>13&&!blocked(x,z,r.k)){ lastP=s; const hh=ym-0.73; DK.add(gR(1.1,hh,1.5,0.12),CAP,x,hh/2,z,h); DK.addR(B1,CAP,x,hh-0.2,z,h,pit,5.0,0.45,1.3); } } }
+          if(ym<0.03){ if(z>ZHW+7) (z>ZHW+TH+0.5?PA:PV).add(U,0xFFFFFF,x,0.015,z,h,4.0,1,l+0.25);
+            continue; }   /* ruas darat di selatan tol; ruas darat utara yang lain = jalan lokal (strip) */
+          DT.addR(U,0xFFFFFF,x,ym+0.03,z,h,pit,3.3,1,l+0.06);                                  /* lantai jembatan (perkerasan). v65.1: lebar ramp satu lajur 3,6 m, karena dua ramp sejajar di sisi selatan hanya berjarak 3,75 m (dulu pelatnya saling tembus) */
+          DK.addR(B1,CON,x,ym-0.36,z,h,pit,3.6,0.74,l+0.06);                                   /* pelat beton */
+          if(ym>0.12) for(const o of [-1.65,1.65]){ const [px,pz]=off(x,z,h,o); DK.addR(B1,CON2,px,ym+0.4,pz,h,pit,0.3,0.86,l+0.06); }   /* tembok pembatas (mulai setelah tanjakan terangkat) */
+          if(ym<2.6){ const hh=ym-0.73; if(hh>0.05) DK.addR(B1,CON2,x,hh/2,z,h,0,3.4,hh,l+0.06); }   /* timbunan berdinding di ujung tanjakan */
+          else if(s-lastP>13&&!blocked(x,z,r.k)){ lastP=s; const hh=ym-0.73; DK.add(gR(1.1,hh,1.5,0.12),CAP,x,hh/2,z,h); DK.addR(B1,CAP,x,hh-0.2,z,h,pit,3.6,0.45,1.3); } } }
       { const m=new THREE.Mesh(PV.geometry(),RMT); m.receiveShadow=true; g.add(m); }
-      { const m=new THREE.Mesh(DT.geometry(),RMT); m.receiveShadow=true; m.castShadow=false; g.add(m); }
+      { const m=new THREE.Mesh(DT.geometry(),RM); m.receiveShadow=true; m.castShadow=false; g.add(m); }   /* v65.1: lantai jembatan beraspal, menyambung dengan jalan lokal */
+      { const m=new THREE.Mesh(PA.geometry(),RM); m.receiveShadow=true; g.add(m); }
       { const m=DK.build(.75); g.add(m); }
       /* marka tepi ramp selatan di permukaan tanah + garis tepi di lantai jembatan */
       const along=(r,step,fn)=>{ const P=r.P; for(let s=0;s<r.len-1e-6;s+=step){ const s1=Math.min(s+step,r.len), a=samplePath(P,s), b=samplePath(P,s1), ya=rampY(r,s)[0], yb=rampY(r,s1)[0];
           const h=Math.atan2(b.x-a.x,b.z-a.z), l=Math.hypot(b.x-a.x,b.z-a.z); if(l>0.01) fn((a.x+b.x)/2,(a.z+b.z)/2,(ya+yb)/2,h,l,-Math.atan2(yb-ya,l)); } P.ci=0; };
       const LM=new Parts();
       for(const r of RAMPS.slice(2)) along(r,1.5,(x,z,y,h,l,pit)=>{ if(z<ZHW+8.4&&y<0.03) return; if(z<ZHW-12&&y<0.03) return;
-        for(const o of [-1.8,1.8]){ const [px,pz]=off(x,z,h,o); LM.addR(gR(0.13,0.01,1,0),0xFFFFFF,px,y+0.05,pz,h,pit,1,1,l+0.05); } });
+        for(const o of [-1.35,1.35]){ const [px,pz]=off(x,z,h,o); LM.addR(gR(0.13,0.01,1,0),0xFFFFFF,px,y+0.05,pz,h,pit,1,1,l+0.05); } });
       { const m=LM.build(.5); noTheme(m); g.add(m); }
       /* pagar pengaman di sisi lahan (selatan lajur percepatan, berbatasan dengan Jl. Penghubung Pabrik) */
-      const RP=new Parts(), zg=WR.zI+2.6;
+      const RP=new Parts(), zg=WR.zI+2.15;
       for(let x=WR.xM1-6;x<=WR.xD+6;x+=4) RP.add(gR(0.12,0.75,0.12,0.03),0x9AA3BA,x,0.38,zg); RP.add(gR(WR.xD-WR.xM1+12.6,0.3,0.08,0.03),0xC7CFE6,(WR.xD+WR.xM1)/2,0.62,zg+0.05);
       /* jalan lokal utara: x xN2 (dari pintu keluar, ke utara) dan x xN3 (ke pintu masuk, ke selatan) */
       const c2z=WR.zO-WR.R-WR.climb, c3z=WR.zI-WR.R-WR.climb;
-      for(const [rx,z0] of [[WR.xN2,c2z],[WR.xN3,c3z]]){ strip(rx-2.9,rx+2.9,-660,z0+0.6);
+      for(const [rx,z0] of [[WR.xN2,c2z],[WR.xN3,c3z]]){ strip(rx-2.9,rx+2.9,-660,z0+7.5);   /* v65.1: aspal diteruskan ke bawah kaki jembatan (y < 0,3 m), dulu ada celah rumput ±3 m sebelum lantai jembatan */
         for(const sx of [-1,1]) L.box(0.13,0.01,(z0+0.6)-(-660),0,W,rx+sx*2.55,0.045,(z0+0.6-660)/2);
         for(let z=z0-40;z>-600;z-=30){ const x=rx+3.9; RP.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); RP.add(gR(1.5,0.08,0.08,0.02),0x8E97AC,x-0.7,6.1,z); RP.add(gR(0.28,0.14,0.5,0.05),0x5A6178,x-1.4,6.02,z); View.lampPts.push([x-1.4,5.9,z]); } }
       /* gardu satu lajur: pulau + kios di sisi kanan pengemudi (k2 ke utara: kanan = +x, k3 ke selatan: kanan = −x), atap, palang */
@@ -5129,7 +5132,7 @@ function buildCityView(){
       sgn('KELUAR','Citeureup',WR.xD-14,ZHW+TH+3.0,Math.PI/2,'#0E7C4A',2.8,1.3);
       sgn('Masuk Tol Jagorawi','Arah Bogor',WR.xN3-4.4,WR.zB-30,Math.PI,'#0E7C4A');
       sgn('Jl. Raya Citeureup','Keluar tol',WR.xN2+4.4,WR.zB-28,0,'#0E7C4A');
-      sgn('Lajur percepatan','Beri jalan',WR.xM0+12,WR.zI+2.0,Math.PI/2,'#1D4ED8',3.2,1.3);
+      sgn('Lajur percepatan','Beri jalan',WR.xM0+12,WR.zI+2.4,Math.PI/2,'#1D4ED8',3.2,1.3);
       g.add(P2.build(.6)); }
     /* rambu (v54) */
     { const post=(x,z,h)=>{ const P=new Parts(); P.add(gCyl(0.06,h,6),0x9AA3BA,x,h/2,z); g.add(P.build(.6)); };

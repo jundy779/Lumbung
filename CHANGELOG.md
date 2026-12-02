@@ -1,5 +1,12 @@
 # Changelog
 
+## v65.1 · 2 Des 2026
+Perbaikan tampilan simpang susun dari laporan Jundy. Simulasi ikut berubah sedikit (lajur percepatan arah Bogor digeser), jadi sidik jari regresi dicatat ulang.
+
+- Jalan lokal Citeureup yang baru tidak lagi bolong sebelum kaki jembatan. Dulu aspal berhenti sekitar 3 m sebelum lantai jembatan mulai terangkat, jadi terlihat celah rumput. Sekarang aspal diteruskan ke bawah kaki jembatan, dan tembok pembatas baru muncul setelah jalan mulai naik.
+- Lengkung simpang susun Citeureup arah Jakarta (v57) di luar badan tol kini beraspal, sama dengan jalan lokalnya. Dulu aspal jalan lokal langsung berganti beton di pertemuan dua lengkung, jadi kelihatan seperti terpotong. Lantai jembatan arah Bogor juga beraspal.
+- Dua ramp arah Bogor yang sejajar di sisi selatan tol dulu hanya berjarak 3,75 m dari as ke as, sehingga pelat jembatan yang naik dan yang turun saling tembus. Sekarang lajur percepatan digeser ke ZHW+14,35 dan lebar ramp jadi satu lajur 3,6 m, jadi ada celah sekitar 1 m di antara keduanya.
+
 ## v65 · 2 Des 2026
 Fokus rilis ini: Simpang Susun Citeureup untuk arah sebaliknya (arah Bogor), dari backlog. Simulasi berubah, jadi sidik jari regresi dicatat ulang (`tests/sidik-jari.json`).
 
