@@ -89,17 +89,74 @@ const gCylT=(r0,r1,h,s=7)=>{ s=rseg(Math.max(r0,r1),s); return memo('ct'+r0+'|'+
    palem untuk deretan tepi jalan. Variasi dari hash posisi, bukan RNG, supaya tidak menggeser urutan acak tata letak */
 const TREE_G=[0x4E7E34,0x5A8A3B,0x46702F,0x628E40,0x55813A];
 const hsh=(x,z,k=0)=>{ const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453; return v-Math.floor(v); };
-function realTree(P,x,z,s,kind,ox=0,oz=0){ const hsh0=hsh, hs=(a,b,k)=>hsh0(a+ox,b+oz,k), h=hs(x,z), g=TREE_G[Math.floor(h*TREE_G.length)], hi=(c,f)=>{ const k=new THREE.Color(c); k.offsetHSL(0.01,0.02,f); return k.getHex(); };
-  if(kind===1){ const th=3.6+s*2.2, lean=(hs(x,z,2)-0.5)*0.16;
-    P.add(gCylT(0.09,0.14,th,7),0x8A7258,x,th/2,z,0,1,1,1,lean,0);
-    const tx=x+Math.sin(lean)*th*0.5*0, ty=th+0.05; P.add(gIco(0),0x6B5A3A,tx,ty,z,0,0.28,0.22,0.28);
-    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+h*3, L=1.5+s*0.6; P.addR(gR(0.34,0.04,L,0),i%2?0x557F33:0x4A732C,tx+Math.sin(a)*L*0.42,ty-0.22,z+Math.cos(a)*L*0.42,a,0.42+hs(x,z,i)*0.2); }
-    return; }
-  const tr=0.1+s*0.05, th=0.9+s*0.6; P.add(gCylT(tr*0.75,tr,th,7),0x6B4F37,x,th/2,z);
-  const n=3+Math.floor(hs(x,z,1)*2), cy=th+s*0.75;
-  P.add(gIco(1),g,x,cy,z,h*6,s*1.05,s*0.82,s*1.05);
-  for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*5, r=s*0.55, k=0.62+hs(x,z,i+3)*0.2; P.add(gIco(0),hi(g,(i%2?-0.02:0.025)),x+Math.sin(a)*r,cy-s*0.12+hs(x,z,i+9)*s*0.25,z+Math.cos(a)*r,a,s*k,s*k*0.85,s*k); }
-  P.add(gIco(0),hi(g,0.05),x+s*0.12,cy+s*0.42,z-s*0.1,h*4,s*0.66,s*0.5,s*0.66); }
+/* v66: ragam pohon. Sembilan jenis yang umum di Bogor & sekitarnya, dibangun dari beberapa geometri satuan supaya bisa
+   dipakai di Parts (kota, gudang, toko) maupun InstancedMesh (pinggiran kota):
+     mg mangga/rambutan (kanopi bulat rimbun, pekarangan)   tb trembesi (payung lebar, peneduh jalan & sawah)
+     kt ketapang (kanopi bertingkat datar)                   kl kelapa (batang melengkung, pelepah terkulai)
+     ps pisang (rumpun batang semu + daun lebar)             bb bambu (rumpun batang ramping, pucuk berbulu)
+     cm cemara (kerucut bertingkat)                          fb flamboyan (payung dengan bunga jingga)
+     pd perdu/puring (semak rendah, kadang merah-kuning)
+   Semua variasi (ukuran, condong, warna, jumlah daun) dari hash posisi, tidak memanggil RNG, jadi tata letak & simulasi tidak bergeser.
+   E(geo,warna,x,y,z,ry,rx,sx,sy,sz): rotasi YXZ (arah lalu condong; rx positif = ujung +z turun). */
+const TG={ trunk:()=>memo('tgT',()=>new THREE.CylinderGeometry(0.7,1,1,7,1).translate(0,0.5,0)), pole:()=>memo('tgP',()=>new THREE.CylinderGeometry(1,1,1,5,1,true).translate(0,0.5,0)),
+  leaf:()=>memo('tgL',()=>new THREE.BoxGeometry(1,1,1).translate(0,0,0.5)), cone:()=>memo('tgC',()=>new THREE.ConeGeometry(1,1,9,1).translate(0,0.5,0)),
+  lump:q=>gIco(q?1:0) };
+const TREE_R={mg:1.7,tb:2.3,kt:1.9,kl:2.5,ps:1.4,bb:1.6,cm:1.2,fb:2.2,pd:0.75};   /* jari-jari tajuk pada skala 1 (untuk cek tabrakan) */
+const tShade=(c,f,hu=0)=>{ const k=_tc.set(c); k.offsetHSL(hu,0,f); return k.getHex(); }, _tc=new THREE.Color();
+function treeEmit(E,x,z,s,sp,hs,q){ const h=hs(x,z,0), H=k=>hs(x,z,k), L=TG.lump(q), T=TG.trunk(), BR=0x5A4230;
+  const lump=(c,px,py,pz,a,sx,sy,sz)=>E(L,c,px,py,pz,a,0,sx,sy,sz);
+  const crown=(G,cx,cy,cz,R,n,flat,flower)=>{ /* kanopi: gumpal tengah + n gumpal keliling, atas lebih terang */
+    lump(tShade(G,-0.03),cx,cy,cz,h*6,R*0.95,R*0.72*flat,R*0.95);
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*5, r=R*(0.55+H(i+3)*0.2), k=R*(0.55+H(i+9)*0.18), up=H(i+15);
+      lump(flower&&i%2?flower:tShade(G,(up-0.4)*0.09,(H(i+21)-0.5)*0.02),cx+Math.sin(a)*r,cy+(up-0.35)*R*0.45*flat,cz+Math.cos(a)*r,a,k,k*0.8*flat,k); }
+    lump(flower?flower:tShade(G,0.06),cx+(H(30)-0.5)*R*0.3,cy+R*0.5*flat,cz+(H(31)-0.5)*R*0.3,h*4,R*0.62,R*0.48*flat,R*0.62); };
+  if(sp==='mg'){ const th=1.25*s, G=[0x3C6A2A,0x467530,0x355F27,0x4A7A2E][Math.floor(H(1)*4)];
+    E(T,BR,x,0,z,0,0,0.16*s,th+0.5*s,0.16*s); crown(G,x,th+1.05*s,z,1.45*s,5,1,0); return; }
+  if(sp==='tb'||sp==='fb'){ const th=2.0*s, G=sp==='fb'?0x4E8236:[0x55873A,0x5D8F3F,0x4C7E35][Math.floor(H(1)*3)], FL=sp==='fb'?[0xE2522B,0xF07A2E][Math.floor(H(2)*2)]:0;
+    E(T,BR,x,0,z,0,0,0.2*s,th,0.2*s);
+    for(const k of [0,1,2]){ const a=h*6+k*2.1, t=0.55+H(k+40)*0.2; E(T,BR,x,th*0.92,z,a,t,0.1*s,1.35*s,0.1*s); }
+    crown(G,x,th+1.15*s,z,1.85*s,7,0.55,FL); return; }
+  if(sp==='kt'){ const th=3.0*s, G=[0x4B8A33,0x548F38][Math.floor(H(1)*2)];
+    E(T,0x6B5240,x,0,z,0,0,0.13*s,th+0.4*s,0.13*s);
+    for(const [k,yy,R] of [[0,th-1.1*s,1.75*s],[1,th-0.25*s,1.35*s],[2,th+0.45*s,0.9*s]]){ const n=k===2?3:4;
+      for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*7+k, r=R*0.55; lump(H(50+k*5+i)<0.08?0xB5532A:tShade(G,0.025*k),x+Math.sin(a)*r,yy,z+Math.cos(a)*r,a,R*0.62,0.26*s,R*0.62); }
+      lump(tShade(G,0.02*k),x,yy+0.05*s,z,h,R*0.55,0.24*s,R*0.55); } return; }
+  if(sp==='kl'){ const dir=h*6.283, n=3, segL=(2.0+H(1)*0.8)*s, lean=0.08+H(2)*0.18; let px=x,py=0,pz=z;
+    for(let i=0;i<n;i++){ const a=lean*(i+1)*0.55, rr=(0.17-i*0.025)*s; E(T,0x8A7258,px,py,pz,dir,a,rr,segL*1.02,rr); px+=Math.sin(dir)*Math.sin(a)*segL; py+=Math.cos(a)*segL; pz+=Math.cos(dir)*Math.sin(a)*segL; }
+    const LF=TG.leaf(), nf=9+Math.floor(H(3)*3);
+    for(let i=0;i<nf;i++){ const a=i/nf*Math.PI*2+h*4, up=-0.25-H(i+60)*0.35, L1=1.45*s, L2=1.55*s, c=tShade(i%2?0x6E8F35:0x7C9C3C,(H(i+70)-0.5)*0.06);
+      E(LF,c,px,py,pz,a,up,0.42*s,0.05,L1); const ex=px+Math.sin(a)*Math.cos(up)*L1, ey=py-Math.sin(up)*L1, ez=pz+Math.cos(a)*Math.cos(up)*L1;
+      E(LF,tShade(c,-0.02),ex,ey,ez,a,0.55+H(i+80)*0.35,0.36*s,0.05,L2); }
+    for(let i=0;i<3;i++){ const a=i*2.1+h; lump(0x7A7A2E,px+Math.sin(a)*0.22*s,py-0.3*s,pz+Math.cos(a)*0.22*s,a,0.17*s,0.19*s,0.17*s); } return; }
+  if(sp==='ps'){ const LF=TG.leaf(), ns=2+Math.floor(H(1)*2);
+    for(let k=0;k<ns;k++){ const a0=h*6+k*2.4, d=k?0.45*s:0, sx=x+Math.sin(a0)*d, sz=z+Math.cos(a0)*d, th=(1.3+H(k+2)*0.6)*s*(k?0.8:1);
+      E(T,0x8E9A4C,sx,0,sz,0,0,0.11*s,th,0.11*s);
+      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+a0, dead=H(k*7+i+90)<0.14, c=dead?0x9C8A4A:tShade(i%2?0x7DAA3A:0x8DB548,(H(k*7+i+95)-0.5)*0.06);
+        if(dead){ E(LF,c,sx,th-0.25*s,sz,a,1.3,0.45*s,0.03,1.1*s); continue; }
+        const up=-0.95+H(k*7+i+99)*0.35, L1=0.8*s, L2=1.0*s; E(LF,c,sx,th-0.05,sz,a,up,0.5*s,0.03,L1);
+        E(LF,tShade(c,-0.015),sx+Math.sin(a)*Math.cos(up)*L1,th-0.05-Math.sin(up)*L1,sz+Math.cos(a)*Math.cos(up)*L1,a,0.35+H(k*7+i+105)*0.4,0.55*s,0.03,L2); } } return; }
+  if(sp==='bb'){ const P=TG.pole(), n=8+Math.floor(H(1)*5);
+    lump(0x4C6E2A,x,0.3*s,z,h,0.85*s,0.45*s,0.85*s);
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+h*3, r=0.35*s*H(i+5), bx=x+Math.sin(a)*r, bz=z+Math.cos(a)*r, Lp=(5.5+H(i+20)*2.5)*s, t=0.08+H(i+30)*0.2;
+      const L1=Lp*0.6, L2=Lp*0.5, t2=t+0.45+H(i+33)*0.3, mx=bx+Math.sin(a)*Math.sin(t)*L1, my=Math.cos(t)*L1, mz=bz+Math.cos(a)*Math.sin(t)*L1;   /* batang bambu melengkung: dua ruas */
+      E(P,i%3?0x8FA548:0x7E9440,bx,0,bz,a,t,0.045*s,L1*1.02,0.045*s); E(P,i%3?0x8FA548:0x7E9440,mx,my,mz,a,t2,0.035*s,L2,0.035*s);
+      for(const f of [0.35,0.75]){ const fx=mx+Math.sin(a)*Math.sin(t2)*L2*f, fy=my+Math.cos(t2)*L2*f, fz=mz+Math.cos(a)*Math.sin(t2)*L2*f;
+        E(L,tShade(0x6F9235,(H(i+40)-0.5)*0.08+f*0.03),fx,fy,fz,a,t2,0.42*s,0.75*s,0.42*s); } } return; }
+  if(sp==='cm'){ const C=TG.cone(), G=[0x2F5A34,0x37663A][Math.floor(H(1)*2)];
+    E(T,BR,x,0,z,0,0,0.12*s,1.0*s,0.12*s);
+    for(const [k,y0,R,Hh] of [[0,0.7*s,1.25*s,2.1*s],[1,1.9*s,0.95*s,1.9*s],[2,3.0*s,0.62*s,1.7*s]]) E(C,tShade(G,0.03*k),x,y0,z,h*5+k,0,R,Hh,R); return; }
+  /* pd: semak / puring */
+  const red=H(1)<0.3, G=red?[0xB8452A,0xD9A232,0x9C3B2A][Math.floor(H(2)*3)]:[0x4C7A30,0x557F33][Math.floor(H(2)*2)];
+  for(let i=0;i<3;i++){ const a=i*2.1+h*5, r=0.35*s; lump(tShade(G,(H(i+5)-0.5)*0.08),x+Math.sin(a)*r,0.32*s,z+Math.cos(a)*r,a,0.55*s,0.45*s,0.55*s); }
+  lump(tShade(G,0.04),x,0.55*s,z,h,0.5*s,0.4*s,0.5*s); }
+/* pilih jenis dari konteks + hash. kind lama: 0 = pohon berdaun lebar, 1 = palem/kelapa; boleh juga kode jenis langsung */
+const TREE_MIX={broad:[['mg',.3],['tb',.22],['kt',.22],['fb',.08],['cm',.08],['kl',.1]]};
+function treePick(mix,h){ let a=0; for(const [k,w] of mix){ a+=w; if(h<a) return k; } return mix[mix.length-1][0]; }
+function realTree(P,x,z,s,kind,ox=0,oz=0){ const hs=(a,b,k)=>hsh(a+ox,b+oz,k);
+  const sp=typeof kind==='string'?kind:kind===1?'kl':treePick(TREE_MIX.broad,hs(x,z,11));
+  /* skala realTree dulu = tajuk ±1,6·s; jenis besar diperkecil sedikit supaya tetap muat di trotoar & halaman */
+  const k=sp==='tb'||sp==='fb'?0.82:sp==='kl'?0.95:sp==='cm'?1.05:1;
+  treeEmit((g,c,px,py,pz,ry,rx,sx,sy,sz)=>P.addR(g,c,px,py,pz,ry,rx,sx,sy,sz),x,z,s*k*1.12,sp,hs,true); }
 const gHemi=(r,s=14)=>{ s=rseg(r,s,RCAP_S); return memo('h'+r+'|'+s,()=>new THREE.SphereGeometry(r,s,Math.round(s/2),0,Math.PI*2,0,Math.PI/2)); };
 function gCap(r,len,seg=8,rad=12){ rad=rseg(r,rad,RCAP_S); return memo('cap'+r+'|'+len+'|'+seg+'|'+rad,()=>{const pts=[];
   for(let i=0;i<=seg;i++){const a=-Math.PI/2+i/seg*Math.PI/2; pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),-len/2+Math.sin(a)*r));}
@@ -775,7 +832,7 @@ function buildCityView(){
       for(const s of [-1,1]) for(let x=XW+10;x<XA-4;x+=30){ if(nearCut(x,s)) continue; const z=ZHW+s*(SW0+SWW-0.4);
         SH.add(gCyl(0.07,6.2,8),0x8E97AC,x,3.1,z); SH.add(gR(0.08,0.08,1.5,0.02),0x8E97AC,x,6.1,z-s*0.7); SH.add(gR(0.5,0.14,0.28,0.05),0x5A6178,x,6.02,z-s*1.4); View.lampPts.push([x,5.9,z-s*1.4]); } }
     for(let x=-240;x<640;x+=18+((x*7)%5)){ for(const s of [-1,1]){ const j=((x*13)%3), z=ZHW+s*(x>=XB?TH+2.1+j:Math.max(RW/2+4+j,apron(x)+2.6+j)); if(s>0&&Math.abs(x-LINK.x)<7) continue; if(s<0&&x>RAMP.xD-14&&x<RAMP.xM+18) continue; if(s>0&&x>RAMPW.xM1-12&&x<RAMPW.xD+14) continue;   /* v57/v65: simpang susun */
-      if(LOOK.real){ realTree(SH,x,z,0.85,hsh(x,z,5)<0.35?1:0); continue; } SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
+      if(LOOK.real){ realTree(SH,x,z,0.85,['tb','kt','mg','kl','tb'][Math.floor(hsh(Math.floor(x/150),z>ZHW?1:2,3)*5)]); continue; }   /* v66: satu jenis per ruas ±150 m, seperti pohon peneduh jalan sungguhan */ SH.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); SH.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } }
     const RMT=themedMat('--road-toll',{roughness:.88}), JC=LK(0x5D6890,0x83878C);
     /* v54: Jalan tol = perkerasan beton (rigid), 2×2 lajur 3,6 m + bahu luar 2,65 m, median beton, guardrail, lampu median.
        Sambungan melintang tiap 5 m memberi tekstur pelat beton yang membedakannya dari aspal jalan biasa. */
@@ -1054,11 +1111,13 @@ function buildOutskirts(){ if(!LOOK.real) return;
   const R=rng(9137), TW=48, TD=40, X0=-708, X1=708, Z0=-540, Z1=560, dens=LIGHT.on?0.2:LOWP?0.45:1;
   const F=new Parts(), W=new Parts(), houses=[], trees=[];
   const free=(x,z,w,d,m=1.5)=>!outskirtsBlocked(x,z,m)&&!outskirtsBlocked(x-w/2,z-d/2,m)&&!outskirtsBlocked(x+w/2,z-d/2,m)&&!outskirtsBlocked(x-w/2,z+d/2,m)&&!outskirtsBlocked(x+w/2,z+d/2,m);
-  const tree=(x,z,s,k=0)=>{ if(!outskirtsBlocked(x,z,1)) trees.push([x,z,s*1.3,k]); };
+  /* v66: kandidat pohon {x,z,s,sp,pri}; disaring setelah semua rumah diketahui (tidak menembus rumah, jalan, atau pohon lain) */
+  const tree=(x,z,s,sp='mg',pri=1)=>trees.push([x,z,s*1.35,sp,pri])   /* ×1,35: pohon desa lebih besar dari pohon trotoar kota (mangga ±4,5 m tajuknya) */, pickR=mix=>treePick(mix,R());
+  const YARD=[['mg',.34],['ps',.26],['kl',.2],['pd',.12],['bb',.08]], EDGE=[['kl',.55],['bb',.2],['mg',.15],['tb',.1]], WILD=[['mg',.3],['tb',.2],['kt',.15],['bb',.15],['kl',.15],['cm',.05]];
   const RICE=[0x7DA43C,0x8FB047,0x6E9A35,0x9CB54E,0xA8B45A], DRY=[0xB49B66,0xA48D5C], WATER=[0x5F7F78,0x6C8A80];
   for(let tx=X0;tx<X1;tx+=TW) for(let tz=Z0;tz<Z1;tz+=TD){ const cx=tx+TW/2, cz=tz+TD/2;
     if(!free(cx,cz,TW-2,TD-2,0.5)){ /* petak terpotong jalan/kota: cukup beberapa pohon di bagian yang bebas */
-      for(let i=0;i<4;i++) if(R()<0.5*dens) tree(tx+R()*TW,tz+R()*TD,0.7+R()*0.5);
+      for(let i=0;i<5;i++) if(R()<0.55*dens) tree(tx+R()*TW,tz+R()*TD,0.8+R()*0.45,pickR(WILD));
       continue; }
     const n=hsh(cx*0.013,cz*0.017,3), dCity=Math.max(Math.abs(cx)-266,Math.abs(cz-38)-170,0), kind=n<0.2+Math.max(0,0.25-dCity/600)?'kampung':n<0.34?'kebun':'sawah';
     if(kind==='sawah'){ const nx=2+Math.floor(R()*2), nz=2+Math.floor(R()*2), pw=(TW-1.2)/nx, pd=(TD-1.2)/nz, rot=R()<0.5;
@@ -1066,14 +1125,23 @@ function buildOutskirts(){ if(!LOOK.real) return;
       for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=tx+0.6+pw*(i+0.5), z=tz+0.6+pd*(j+0.5), r=R(), w=pw-0.7, d=pd-0.7;
         if(r<0.18) W.add(gR(w,0.04,d,0),WATER[Math.floor(R()*2)],x,0.07,z);
         else F.add(gR(w,0.08,d,0),r<0.28?DRY[Math.floor(R()*2)]:RICE[Math.floor(R()*RICE.length)],x,0.07,z,0,1,1,1,0,0,rot?d/4:w/4,rot?w/4:d/4,null); }
-      if(R()<0.75){ const e=R()<0.5; for(let k=0;k<9;k++) if(R()<0.7*dens) tree(e?tx+0.6+R()*0.8:tx+R()*TW,e?tz+R()*TD:tz+0.6+R()*0.8,0.75+R()*0.45,R()<0.35?1:0); }
-      if(R()<0.3){ const qx=tx+R()*TW, qz=tz+R()*TD; for(let k=0;k<6*dens;k++) tree(qx+(R()-0.5)*7,qz+(R()-0.5)*7,0.8+R()*0.5); }   /* rumpun pohon di tengah sawah */
-      if(R()<0.12) houses.push([cx+(R()-0.5)*TW*0.6,tz+2.5,6,5,R()*0.1,0]); }                                    /* gubuk/rumah tani */
+      if(R()<0.7){ /* deretan di satu pematang: biasanya kelapa berjarak teratur, kadang rumpun bambu */ const e=R()<0.5, sp=pickR(EDGE), gap=sp==='bb'?9:sp==='kl'?6.5:7.5;
+        for(let t=2+R()*3;t<(e?TD:TW)-1;t+=gap*(0.85+R()*0.3)) if(R()<0.85*dens) tree(e?tx+0.6:tx+t,e?tz+t:tz+0.6,0.9+R()*0.3,R()<0.85?sp:pickR(EDGE),1.5); }
+      if(R()<0.16) tree(tx+(R()<0.5?2:TW-2),tz+(R()<0.5?2:TD-2),1.15+R()*0.25,R()<0.8?'tb':'mg',1.6);   /* pohon peneduh di sudut petak, tempat petani berteduh */
+      if(R()<0.12) houses.push([cx+(R()-0.5)*TW*0.6,tz+2.5,6,5,R()*0.1,0]); }                                    /* gubuk/rumah tani (pohon pekarangannya diisi di bawah) */
     else if(kind==='kampung'){ const rows=3, cols=4;
       for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){ if(R()<0.22) continue; const w=6+R()*4, d=6+R()*3.5, x=tx+5+i*(TW-10)/(cols-1)+(R()-0.5)*2, z=tz+5+j*(TD-10)/(rows-1)+(R()-0.5)*2;
         houses.push([x,z,w,d,(R()<0.5?0:Math.PI/2)+(R()-0.5)*0.08,R()<0.12?1:0]); }
-      for(let i=0;i<15*dens;i++) tree(tx+R()*TW,tz+R()*TD,0.7+R()*0.6,R()<0.3?1:0); }
-    else { for(let i=0;i<34*dens;i++) tree(tx+R()*TW,tz+R()*TD,0.85+R()*0.75,R()<0.12?1:0); } }
+      for(let i=0;i<5*dens;i++) tree(tx+R()*TW,tz+R()*TD,0.9+R()*0.35,pickR(WILD)); }
+    else { /* kebun: satu jenis per petak, ditanam berbaris (mangga, kelapa, pisang, atau campuran pekarangan luas) */
+      const sp=treePick([['mg',.35],['kl',.25],['ps',.2],['mix',.2]],R()), gap=sp==='ps'?4:sp==='kl'?7:sp==='mg'?7.5:8, jit=sp==='mix'?2.2:0.5, sk=0.9+R()*0.3;
+      for(let gx=tx+3;gx<tx+TW-2;gx+=gap) for(let gz=tz+3;gz<tz+TD-2;gz+=gap) if(R()<0.92*dens) tree(gx+(R()-0.5)*jit,gz+(R()-0.5)*jit,sk*(0.88+R()*0.24),sp==='mix'?pickR(WILD):sp,1.2); } }
+  /* pekarangan: tiap rumah 1–3 pohon di belakang/samping (di luar tapak + tajuk), semak di depan */
+  for(const [hx,hz,w,d,ry] of houses){ const cs=Math.cos(ry), sn=Math.sin(ry), at=(lx,lz)=>[hx+lx*cs+lz*sn,hz-lx*sn+lz*cs], n=1+Math.floor(R()*3);
+    for(let i=0;i<n;i++){ const sp=pickR(YARD), sc=0.95+R()*0.25, r=TREE_R[sp]*sc*1.35*1.05, side=R(); let lx,lz;
+      if(side<0.5){ lx=(R()-0.5)*w; lz=-(d/2+r+0.7); } else { lx=(side<0.75?-1:1)*(w/2+r+0.6); lz=(R()-0.5)*d; }
+      const [px,pz]=at(lx,lz); tree(px,pz,sc,sp,2); }
+    if(R()<0.6){ const [px,pz]=at((R()-0.5)*w*0.8,d/2+1.2); tree(px,pz,0.9+R()*0.3,'pd',2.2); } }
   const g=new THREE.Group(); scene.add(g);
   { const m=F.build(.95,false,RICE_TEX); m.receiveShadow=true; g.add(m); }
   if(!W.empty){ const m=W.build(.12,false); m.receiveShadow=true; m.material.metalness=0.1; g.add(m); }
@@ -1087,14 +1155,22 @@ function buildOutskirts(){ if(!LOOK.real) return;
     roof.setMatrixAt(i,M4.compose(V.set(x,h,z),Q,S.set(w+0.9,Math.min(w,d)*0.9+0.6,d+0.9))); roof.setColorAt(i,_cA.set(ROOF[Math.floor(hsh(x,z,2)*ROOF.length)]).convertSRGBToLinear()); });
   for(const m of [body,roof]){ m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); View.clutter.push(m); }
   View.nightMats.push({m:body.material,max:1.1});
-  /* pohon: batang + 2 gumpal kanopi (ikosahedron kasar) per pohon; palem/pisang (k=1) = batang tinggi + kanopi pipih */
-  const T=trees.length, trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12,0.18,1,5,1,true).translate(0,0.5,0),new THREE.MeshStandardMaterial({color:C(0x6E5139),roughness:.9}),T);
-  const crown=new THREE.InstancedMesh(gIco(0),new THREE.MeshStandardMaterial({roughness:.85,flatShading:false}),T*2);
-  trees.forEach(([x,z,s,k],i)=>{ const th=k?4.2+s*2:1.1+s*0.9; trunk.setMatrixAt(i,M4.compose(V.set(x,0,z),Q.identity(),S.set(s,th,s)));
-    const c=TREE_G[Math.floor(hsh(x,z)*TREE_G.length)];
-    if(k){ crown.setMatrixAt(i*2,M4.compose(V.set(x,th,z),Q.setFromEuler(E.set(0,hsh(x,z,4)*6,0)),S.set(1.9*s,0.45*s,1.9*s))); crown.setMatrixAt(i*2+1,_hide); }
-    else { crown.setMatrixAt(i*2,M4.compose(V.set(x,th+s*0.8,z),Q.setFromEuler(E.set(0,hsh(x,z,4)*6,0)),S.set(1.5*s,1.15*s,1.5*s)));
-      crown.setMatrixAt(i*2+1,M4.compose(V.set(x+(hsh(x,z,5)-0.5)*s*1.2,th+s*1.45,z+(hsh(x,z,6)-0.5)*s*1.2),Q,S.set(1.0*s,0.85*s,1.0*s))); }
-    crown.setColorAt(i*2,_cA.set(c).convertSRGBToLinear()); crown.setColorAt(i*2+1,_cA.set(c).offsetHSL(0,0.02,0.04).convertSRGBToLinear()); });
-  for(const m of [trunk,crown]){ m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); View.clutter.push(m); }
+  /* v66: saring kandidat. Prioritas dulu (pekarangan > baris kebun/pematang > acak), lalu tolak yang tajuknya mengenai jalan,
+     rumah (tapak diputar + jari-jari tajuk), atau pohon lain. Grid 8 m untuk rumah & pohon yang sudah diterima. */
+  const HG=new Map(), TGd=new Map(), key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
+  houses.forEach((hh,i)=>{ const [x,z,w,d]=hh, e=Math.hypot(w,d)/2+4; for(let gx=Math.floor((x-e)/8);gx<=Math.floor((x+e)/8);gx++) for(let gz=Math.floor((z-e)/8);gz<=Math.floor((z+e)/8);gz++){ const k=gx+','+gz; if(!HG.has(k)) HG.set(k,[]); HG.get(k).push(i); } });
+  const hitHouse=(x,z,r)=>{ for(const i of HG.get(key(x,z))||[]){ const [hx,hz,w,d,ry]=houses[i], dx=x-hx, dz=z-hz, cs=Math.cos(ry), sn=Math.sin(ry), lx=dx*cs-dz*sn, lz=dx*sn+dz*cs;
+      if(Math.abs(lx)<w/2+r+0.3&&Math.abs(lz)<d/2+r+0.3) return true; } return false; };
+  const hitTree=(x,z,r)=>{ const gx=Math.floor(x/8), gz=Math.floor(z/8); for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(const t of TGd.get((gx+i)+','+(gz+j))||[]){ if(Math.hypot(t[0]-x,t[1]-z)<(t[2]+r)*0.62) return true; } return false; };
+  const ok=[]; trees.sort((a,b)=>b[4]-a[4]);
+  for(const t of trees){ const [x,z,sc,sp]=t, r=TREE_R[sp]*sc; if(outskirtsBlocked(x,z,r*0.85)||hitHouse(x,z,r)||hitTree(x,z,r)) continue;
+    ok.push(t); const k=key(x,z); if(!TGd.has(k)) TGd.set(k,[]); TGd.get(k).push([x,z,r]); }
+  /* satu InstancedMesh per bentuk (batang, tiang bambu, daun pipih, kerucut, gumpal): tiap pohon menyumbang beberapa instance */
+  const GRP=new Map(), Q2=new THREE.Quaternion(), E2=new THREE.Euler(0,0,0,'YXZ');
+  const emit=(geo,c,x,y,z,ry,rx,sx,sy,sz)=>{ let G=GRP.get(geo); if(!G) GRP.set(geo,G={m:[],c:[]}); E2.set(rx,ry,0,'YXZ'); Q2.setFromEuler(E2); G.m.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),Q2.clone(),new THREE.Vector3(sx,sy,sz))); G.c.push(c); };
+  for(const [x,z,sc,sp] of ok) treeEmit(emit,x,z,sc,sp,hsh,false);
+  const TM=new THREE.MeshStandardMaterial({roughness:.86});
+  for(const [geo,G] of GRP){ const m=new THREE.InstancedMesh(geo,TM,G.m.length); G.m.forEach((M,i)=>{ m.setMatrixAt(i,M); m.setColorAt(i,_cA.set(G.c[i]).convertSRGBToLinear()); });
+    m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); View.clutter.push(m); }
+  const T=ok.length;
   return {houses:N,trees:T}; }

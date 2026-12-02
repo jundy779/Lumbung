@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v66):** sembilan jenis pohon (`treeEmit`), pohon pekarangan desa di luar tapak rumah, baris kelapa/bambu di pematang, kebun berbaris, pohon desa seukuran asli, peneduh Jl. Lingkar Utara satu jenis per ruas. Hanya tampilan.
+
 **Selesai (v65.2):** penyisiran semua jalan: Jl. Lingkar Utara, badan tol, jalan kota di luar grid, dan jalan lokal Citeureup diteruskan sampai tepi dunia (dulu buntu di tengah sawah); jalan z −114 timur diberi palang jalan buntu sebelum pagar pabrik. Hanya tampilan.
 
 **Selesai (v65.1):** perbaikan tampilan simpang susun Citeureup: jalan lokal arah Bogor tidak bolong di kaki jembatan, lengkung v57 di luar tol beraspal (dulu terlihat terpotong), dua ramp selatan tidak saling tembus (`RAMPW.zI` ZHW+14,35, ramp satu lajur 3,6 m). Sidik jari dicatat ulang.

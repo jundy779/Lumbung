@@ -1,5 +1,15 @@
 # Changelog
 
+## v66 · 2 Des 2026
+Pohon dirombak dari laporan Jundy: jenisnya beragam, penempatannya masuk akal, dan pohon di pekarangan rumah tidak lagi menembus bangunan. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v65.2).
+
+- Sembilan jenis pohon yang umum di Bogor dan sekitarnya: mangga/rambutan (bulat rimbun), trembesi (payung lebar), ketapang (bertingkat datar, kadang ada daun merah), kelapa (batang melengkung, pelepah terkulai, ada buahnya), pisang (rumpun batang dengan daun lebar dan daun kering), bambu (rumpun batang melengkung), cemara (kerucut bertingkat), flamboyan (payung dengan bunga jingga), dan semak/puring merah-kuning. Ukuran, condong batang, warna daun, dan jumlah daun berbeda tiap pohon.
+- Desa di pinggiran kota: tiap rumah punya 1 sampai 3 pohon pekarangan di belakang atau samping rumah (mangga, pisang, kelapa, bambu) dan kadang semak di depan. Pohon yang tajuknya mengenai rumah, jalan, atau pohon lain dibuang, jadi tidak ada lagi pohon yang menembus atap.
+- Sawah: kelapa atau rumpun bambu berbaris teratur di pematang, dan sesekali satu trembesi peneduh di sudut petak. Kebun ditanam berbaris dengan satu jenis per petak (mangga, kelapa, atau pisang).
+- Pohon desa sekarang seukuran pohon sungguhan (tajuk mangga sekitar 4,5 m), bukan lagi tiang panjang dengan daun kecil.
+- Jalan Lingkar Utara: pohon peneduh satu jenis per ruas sekitar 150 m, seperti deretan pohon jalan sungguhan. Pohon kota, gudang, toko, dan kampung ikut memakai jenis-jenis baru.
+- Pohon desa digambar per bentuk dengan InstancedMesh. Draw call di tampilan awal turun dari 204 ke 191, segitiga naik sekitar 5%.
+
 ## v65.2 · 2 Des 2026
 Penyisiran semua jalan di peta setelah laporan jalan terpotong. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v65.1).
 
