@@ -1,5 +1,14 @@
 # Changelog
 
+## v67 · 2 Des 2026
+Lampu malam sekarang berpendar. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v66).
+
+- Saat malam, lampu jalan, lampu dock, lampu dan sorot kendaraan, kanopi gerbang tol, jendela kereta, dan lampu stasiun memancarkan pendar halus. Pendar muncul perlahan menjelang malam dan hilang saat pagi. Siang hari efek ini tidak berjalan sama sekali, jadi tidak ada biaya tambahan.
+- Pengaturan baru di menu Waktu & cuaca: **Pendar lampu malam** (Otomatis, Nyala, Mati). Otomatis = nyala di laptop & desktop, mati di HP dan di Mode Ringan supaya tetap ringan. Pilihan tersimpan dan langsung berlaku tanpa memuat ulang. Tautan bisa memaksa dengan `?bloom=1` atau `?bloom=0`.
+- Bila perangkat mulai berat, performa adaptif mematikan pendar lebih dulu sebelum menurunkan resolusi.
+- Mode foto ikut menyimpan gambar dengan pendar.
+- Teknis: efek dibuat sendiri tanpa pustaka baru (render target MSAA 4× di WebGL2, bright pass ½ resolusi, blur gauss di ½ dan ¼ resolusi, campuran screen).
+
 ## v66 · 2 Des 2026
 Pohon dirombak dari laporan Jundy: jenisnya beragam, penempatannya masuk akal, dan pohon di pekarangan rumah tidak lagi menembus bangunan. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v65.2).
 

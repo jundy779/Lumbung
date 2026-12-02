@@ -341,7 +341,7 @@ Object.assign(I18N_EN,{
   /* v59: kantor admin gudang */
   'menyerahkan surat jalan di kantor admin':'handing in the delivery note at the admin office','menuju kantor admin':'heading to the admin office','Kantor Admin':'Admin Office','Surat jalan · Dokumen':'Delivery notes · Documents','Loket':'Counter',
   /* v58: Mode Ringan */
-  'Mode ringan':'Lite mode','Nyala':'On','Mati':'Off','Sedang nyala':'Currently on','Sedang mati':'Currently off','RAM perangkat ±{0} GB':'Device RAM ±{0} GB',
+  'Mode ringan':'Lite mode','Pendar lampu malam':'Night light glow','Sedang nyala, terlihat saat malam':'Currently on, visible at night','Nyala di laptop & desktop, mati di HP supaya ringan':'On for laptops & desktops, off on phones to stay light','Lampu jalan, dock, dan kendaraan berpendar saat malam':'Street, dock, and vehicle lights glow at night','Tanpa efek pendar':'No glow effect','Nyala':'On','Mati':'Off','Sedang nyala':'Currently on','Sedang mati':'Currently off','RAM perangkat ±{0} GB':'Device RAM ±{0} GB',
   'Nyala sendiri di perangkat dengan RAM 4 GB atau kurang':'Turns on by itself on devices with 4 GB of RAM or less',
   'Model lebih sederhana, tanpa bayangan, tekstur setengah ukuran: untuk HP RAM 2–4 GB':'Simpler models, no shadows, half-size textures: for phones with 2–4 GB of RAM','Kualitas penuh':'Full quality',
   'Memuat ulang peta dengan Mode Ringan…':'Reloading the map in lite mode…','Memuat ulang peta dengan kualitas penuh…':'Reloading the map in full quality…','Memuat ulang peta dengan pengaturan otomatis…':'Reloading the map with automatic settings…',

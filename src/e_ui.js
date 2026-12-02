@@ -527,7 +527,7 @@ function renderEnvMenu(){
   $('#envMenu').innerHTML=`<button class="cleanrow" role="switch" aria-checked="${CLEAN}" data-clean="1"><span><b>Tampilan bersih</b><small>Sembunyikan lalu lintas, gedung & rambu kota</small></span><i></i></button>
     <h4>Ukuran tampilan</h4><div class="seg seg3">${[['s','Ringkas'],['auto','Otomatis'],['l','Besar']].map(([k,l])=>`<button data-uiscale="${k}" aria-pressed="${UISCALE===k}">${l}</button>`).join('')}</div>
     <h4>Tema</h4><div class="seg seg3">${[['auto','Ikuti sistem'],['light','Terang'],['dark','Gelap']].map(([k,l])=>`<button data-themepick="${k}" aria-pressed="${THEME.pref===k}">${l}</button>`).join('')}</div>
-    <h4>Bahasa · Language</h4><div class="seg seg2" data-noi18n>${[['id','Indonesia'],['en','English']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join('')}</div><h4>Gaya peta</h4><div class="seg seg2">${[['real','Realistis'],['classic','Klasik']].map(([k,l])=>`<button data-look="${k}" aria-pressed="${(LOOK.real?'real':'classic')===k}" title="${k==='real'?'Tanah, aspal, pepohonan, sawah & kampung di pinggir kota, cahaya filmis':'Gaya isometrik bersih yang lama'}">${l}</button>`).join('')}</div><h4>Mode ringan</h4><div class="seg seg3">${[['auto','Otomatis'],['on','Nyala'],['off','Mati']].map(([k,l])=>`<button data-light="${k}" aria-pressed="${LIGHT.pref===k}" title="${k==='auto'?'Nyala sendiri di perangkat dengan RAM 4 GB atau kurang':k==='on'?'Model lebih sederhana, tanpa bayangan, tekstur setengah ukuran: untuk HP RAM 2–4 GB':'Kualitas penuh'}">${l}</button>`).join('')}</div><p class="lnote">${LIGHT.on?'Sedang nyala':'Sedang mati'}${navigator.deviceMemory?` · RAM perangkat ±${navigator.deviceMemory} GB`:''}</p><div class="clk"><span>${phaseOf(c.hour)} · ${c.mode==='live'?'mengikuti jam WIB':'simulasi'}</span><b>${hhmm(c.hour)}</b></div>
+    <h4>Bahasa · Language</h4><div class="seg seg2" data-noi18n>${[['id','Indonesia'],['en','English']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join('')}</div><h4>Gaya peta</h4><div class="seg seg2">${[['real','Realistis'],['classic','Klasik']].map(([k,l])=>`<button data-look="${k}" aria-pressed="${(LOOK.real?'real':'classic')===k}" title="${k==='real'?'Tanah, aspal, pepohonan, sawah & kampung di pinggir kota, cahaya filmis':'Gaya isometrik bersih yang lama'}">${l}</button>`).join('')}</div><h4>Mode ringan</h4><div class="seg seg3">${[['auto','Otomatis'],['on','Nyala'],['off','Mati']].map(([k,l])=>`<button data-light="${k}" aria-pressed="${LIGHT.pref===k}" title="${k==='auto'?'Nyala sendiri di perangkat dengan RAM 4 GB atau kurang':k==='on'?'Model lebih sederhana, tanpa bayangan, tekstur setengah ukuran: untuk HP RAM 2–4 GB':'Kualitas penuh'}">${l}</button>`).join('')}</div><p class="lnote">${LIGHT.on?'Sedang nyala':'Sedang mati'}${navigator.deviceMemory?` · RAM perangkat ±${navigator.deviceMemory} GB`:''}</p><h4>Pendar lampu malam</h4><div class="seg seg3">${[['auto','Otomatis'],['on','Nyala'],['off','Mati']].map(([k,l])=>`<button data-bloom="${k}" aria-pressed="${BLOOM.pref===k}" title="${k==='auto'?'Nyala di laptop & desktop, mati di HP supaya ringan':k==='on'?'Lampu jalan, dock, dan kendaraan berpendar saat malam':'Tanpa efek pendar'}">${l}</button>`).join('')}</div><p class="lnote">${bloomWant()?'Sedang nyala, terlihat saat malam':'Sedang mati'}</p><div class="clk"><span>${phaseOf(c.hour)} · ${c.mode==='live'?'mengikuti jam WIB':'simulasi'}</span><b>${hhmm(c.hour)}</b></div>
     <button class="cleanrow seedrow" data-photo="1"><span><b>Mode foto</b><small>Sembunyikan panel, atur kamera, lalu simpan gambar PNG (P)</small></span></button>
     <button class="cleanrow seedrow" data-tour="1"><span><b>Tur perkenalan</b><small>Kenali bagian-bagian layar dalam 1 menit</small></span></button>
     <button class="cleanrow seedrow keysrow" data-keys="1"><span><b>Pintasan keyboard</b><small>Kendalikan peta tanpa mouse (?)</small></span></button>
@@ -562,6 +562,7 @@ $('#envMenu').addEventListener('click',e=>{ e.stopPropagation(); const b=e.targe
   if(b.dataset.photo){ $('#envMenu').hidden=true; startPhoto(); return; }
   if(b.dataset.themepick){ applyTheme(b.dataset.themepick); renderEnvMenu(); return; }
   if(b.dataset.lang){ if(b.dataset.lang!==LANG) setLang(b.dataset.lang); return; }
+  if(b.dataset.bloom){ const k=b.dataset.bloom; BLOOM.pref=k; BLOOM.perfOff=false; try{ if(k==='auto') localStorage.removeItem('lumbung.bloom'); else localStorage.setItem('lumbung.bloom',k==='on'?'1':'0'); }catch(_){} renderEnvMenu(); return; }
   if(b.dataset.light){ const k=b.dataset.light; if(k===LIGHT.pref) return; try{ if(k==='auto') localStorage.removeItem('lumbung.light'); else localStorage.setItem('lumbung.light',k==='on'?'1':'0'); }catch(_){} showToast('Memuat ulang peta '+(k==='on'?'dengan Mode Ringan':k==='off'?'dengan kualitas penuh':'dengan pengaturan otomatis')+'…','#2E5BFF'); const u=new URL(location.href); u.searchParams.delete('ringan'); setTimeout(()=>location.replace(u.toString()),450); return; }   /* v58 */
   if(b.dataset.look){ const want=b.dataset.look==='real'; if(want===LOOK.real) return; try{ localStorage.setItem('lumbung.look',b.dataset.look); }catch(_){} showToast('Memuat ulang peta dengan gaya '+(want?'realistis':'klasik')+'…','#2E5BFF'); const u=new URL(location.href); u.searchParams.delete('look'); setTimeout(()=>location.replace(u.toString()),450); return; }
   if(b.dataset.tour){ $('#envMenu').hidden=true; startTour(); return; }
@@ -1285,7 +1286,7 @@ function sndTick(dt){ if(!SND.on||!SND.ctx) return; const T=cam.target, H=82/cam
 const PHOTO={on:false};
 function startPhoto(){ if(PHOTO.on) return; stopCine(); if(RP.on) exitReplay(); closeMenus&&closeMenus(); $('#envMenu').hidden=true; select(null); PHOTO.on=true; document.body.classList.add('photo'); }
 function stopPhoto(){ if(!PHOTO.on) return; PHOTO.on=false; document.body.classList.remove('photo','photo-labels'); $('#pbLabels').setAttribute('aria-pressed','false'); }
-function takePhoto(){ renderer.render(scene,camera); const src=renderer.domElement, W=src.width, H=src.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+function takePhoto(){ renderFrame(); const src=renderer.domElement, W=src.width, H=src.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
   x.drawImage(src,0,0); const s=S_(), k=Math.max(1,W/1600), pad=28*k;
   const g=x.createLinearGradient(0,H-150*k,0,H); g.addColorStop(0,'rgba(10,15,40,0)'); g.addColorStop(1,'rgba(10,15,40,.55)'); x.fillStyle=g; x.fillRect(0,H-150*k,W,150*k);
   const L=64*k; drawLogo(x,pad+L/2,H-pad-L/2+4*k,L); const tx=pad+L+14*k; /* v42.2: logo di keterangan foto */
@@ -1304,6 +1305,55 @@ addEventListener('keydown',e=>{ const ae=document.activeElement; if(ae===q||(ae&
   else if(PHOTO.on&&e.key==='Escape'){ e.preventDefault(); stopPhoto(); }
   else if(PHOTO.on&&e.key==='Enter'){ e.preventDefault(); takePhoto(); } });
 let last=performance.now(), uiT=0, fno=0, tiltB=-1; const simAcc=new Map();
+/* ---------- v67: bloom lampu malam (hanya tampilan; simulasi & sidik jari tidak berubah) ----------
+   Adegan digambar ke render target (MSAA 4× di WebGL2) dengan encoding sRGB yang sama dengan layar, jadi tanpa bloom
+   hasilnya identik. Lalu: bright pass (bagian yang hampir putih: lampu jalan, dock, lampu kendaraan, jendela malam) ke ½
+   resolusi, blur gauss terpisah di ½ (pendar dekat) dan ¼ (pendar lebar), lalu digabung dengan campuran "screen".
+   Kekuatan ikut faktor malam ENV.cur.n; siang hari jalur ini dilewati sepenuhnya (render langsung, tanpa biaya).
+   Pilihan: ?bloom=0|1 > localStorage 'lumbung.bloom' ('1'|'0') > otomatis (mati di ponsel/LOWP/Mode Ringan).
+   Performa adaptif mematikan bloom otomatis lebih dulu sebelum menurunkan resolusi. */
+const BLOOM={pref:'auto', perfOff:false, k:0, w:0, h:0, rt:null, A:null, B:null, C:null, D:null, M:null, q:null, sc:new THREE.Scene(), cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1), v:new THREE.Vector2()};
+try{ const p=localStorage.getItem('lumbung.bloom'); BLOOM.pref=p==='1'?'on':p==='0'?'off':'auto'; }catch(_){}
+function bloomWant(){ const q=QS.get('bloom'); if(q==='0') return false; if(q==='1') return true;
+  return BLOOM.pref==='on'?true:BLOOM.pref==='off'?false:!LOWP&&!BLOOM.perfOff; }
+function bloomInit(){ const opt={format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false};
+  BLOOM.rt=renderer.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(1,1,opt):new THREE.WebGLRenderTarget(1,1,opt);
+  if(BLOOM.rt.isWebGLMultisampleRenderTarget) BLOOM.rt.samples=4; BLOOM.rt.texture.encoding=THREE.sRGBEncoding;
+  const o={format:THREE.RGBAFormat,depthBuffer:false,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
+  for(const k of ['A','B','C','D']) BLOOM[k]=new THREE.WebGLRenderTarget(1,1,o);
+  const vs='varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
+  const mk=(fs,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
+  BLOOM.M={
+    bright:mk(`uniform sampler2D t; uniform vec2 px; uniform float th; varying vec2 vUv;
+      vec3 f(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; float l=max(c.r,max(c.g,c.b)); return c*smoothstep(th,th+0.22,l); }
+      void main(){ gl_FragColor=vec4((f(vec2(-0.5,-0.5))+f(vec2(0.5,-0.5))+f(vec2(-0.5,0.5))+f(vec2(0.5,0.5)))*0.25,1.0); }`,
+      {t:{value:null},px:{value:new THREE.Vector2()},th:{value:0.76}}),
+    blur:mk(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
+      void main(){ vec3 c=texture2D(t,vUv).rgb*0.2270270;
+        c+=(texture2D(t,vUv+d*1.3846154).rgb+texture2D(t,vUv-d*1.3846154).rgb)*0.3162162;
+        c+=(texture2D(t,vUv+d*3.2307692).rgb+texture2D(t,vUv-d*3.2307692).rgb)*0.0702703; gl_FragColor=vec4(c,1.0); }`,
+      {t:{value:null},d:{value:new THREE.Vector2()}}),
+    mix:mk(`uniform sampler2D tS,tA,tB; uniform float s; varying vec2 vUv;
+      void main(){ vec3 c=texture2D(tS,vUv).rgb; vec3 b=(texture2D(tA,vUv).rgb*0.85+texture2D(tB,vUv).rgb*1.25)*s;
+        gl_FragColor=vec4(1.0-(1.0-c)*(1.0-min(b,vec3(1.0))),1.0); }`,
+      {tS:{value:null},tA:{value:null},tB:{value:null},s:{value:0}})};
+  BLOOM.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),BLOOM.M.mix); BLOOM.q.frustumCulled=false; BLOOM.sc.add(BLOOM.q); }
+function bloomPass(mat,dst){ BLOOM.q.material=mat; renderer.setRenderTarget(dst); renderer.render(BLOOM.sc,BLOOM.cam); }
+/* dipanggil sekali per frame sebelum renderFrame: menaikkan/menurunkan kekuatan dengan halus */
+function bloomTick(dt){ const n=ENV.cur?ENV.cur.n:0, want=bloomWant()&&!SIM_PAUSED;
+  const tgt=want?Math.max(0,Math.min(1,(n-0.22)/0.5)):0; BLOOM.k+=(tgt-BLOOM.k)*(1-Math.exp(-dt*3)); if(BLOOM.k<0.004&&tgt===0) BLOOM.k=0; }
+function renderFrame(){ const s=BLOOM.k; if(s<=0.004){ renderer.setRenderTarget(null); renderer.render(scene,camera); return; }
+  if(!BLOOM.rt) bloomInit(); renderer.getDrawingBufferSize(BLOOM.v); const W=BLOOM.v.x|0, H=BLOOM.v.y|0;
+  if(W!==BLOOM.w||H!==BLOOM.h){ BLOOM.w=W; BLOOM.h=H; BLOOM.rt.setSize(W,H); const w2=Math.max(1,W>>1), h2=Math.max(1,H>>1), w4=Math.max(1,W>>2), h4=Math.max(1,H>>2);
+    BLOOM.A.setSize(w2,h2); BLOOM.B.setSize(w2,h2); BLOOM.C.setSize(w4,h4); BLOOM.D.setSize(w4,h4); }
+  const M=BLOOM.M, w2=BLOOM.A.width, h2=BLOOM.A.height, w4=BLOOM.C.width, h4=BLOOM.C.height;
+  renderer.setRenderTarget(BLOOM.rt); renderer.render(scene,camera);
+  M.bright.uniforms.t.value=BLOOM.rt.texture; M.bright.uniforms.px.value.set(1/W,1/H); bloomPass(M.bright,BLOOM.A);
+  const bl=M.blur.uniforms; bl.t.value=BLOOM.A.texture; bl.d.value.set(1/w2,0); bloomPass(M.blur,BLOOM.B);
+  bl.t.value=BLOOM.B.texture; bl.d.value.set(0,1/h2); bloomPass(M.blur,BLOOM.A);
+  bl.t.value=BLOOM.A.texture; bl.d.value.set(1.6/w4,0); bloomPass(M.blur,BLOOM.C);
+  bl.t.value=BLOOM.C.texture; bl.d.value.set(0,1.6/h4); bloomPass(M.blur,BLOOM.D);
+  const mu=M.mix.uniforms; mu.tS.value=BLOOM.rt.texture; mu.tA.value=BLOOM.A.texture; mu.tB.value=BLOOM.D.texture; mu.s.value=s*0.9; bloomPass(M.mix,null); }
 /* ---------- performa adaptif ----------
    1) Batas 60 fps: layar 90/120 Hz tidak perlu menggambar dua kali lebih sering (hemat baterai & panas di ponsel/laptop).
    2) Resolusi dinamis: bila rata-rata frame > 26 ms (di bawah ±38 fps) selama 2 dtk, resolusi render turun 0,25 langkah
@@ -1316,12 +1366,13 @@ function perfSetPR(pr){ PERF.pr=pr; renderer.setPixelRatio(pr); resize(); }
 function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) return; PERF.acc+=rdt; PERF.n++; PERF.t+=rdt; if(PERF.t<2) return;
   const avg=PERF.acc/PERF.n; PERF.acc=PERF.n=PERF.t=0;
   if(avg>0.026){ PERF.fast=0;
-    if(PERF.pr>PERF.min+0.01) perfSetPR(Math.max(PERF.min,PERF.pr-0.25));
+    if(BLOOM.k>0.05&&BLOOM.pref==='auto'&&!QS.get('bloom')) BLOOM.perfOff=true;   /* v67: matikan bloom otomatis dulu */
+    else if(PERF.pr>PERF.min+0.01) perfSetPR(Math.max(PERF.min,PERF.pr-0.25));
     else if(sun.shadow.mapSize.x>1024){ const n=sun.shadow.mapSize.x/2; sun.shadow.mapSize.set(n,n); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }
   else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
   else PERF.fast=0;
-  window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x}; }
-if(window.__L) Object.assign(window.__L,{PERF,perfTick,SPBU,lpBuild,lpData,runReportTest});
+  window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x,bloom:+BLOOM.k.toFixed(2)}; }
+if(window.__L) Object.assign(window.__L,{PERF,perfTick,BLOOM,renderFrame,SPBU,lpBuild,lpData,runReportTest});
 function frame(now){
   { const nx=PERF.drawn+1000/60; if(!SIM_PAUSED&&now<nx-2){ requestAnimationFrame(frame); return; } PERF.drawn=Math.max(nx,now-1000/60); } /* jadwal 60 fps: di layar 90/120 Hz sebagian frame dilewati dengan jarak rata */
   const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++; perfTick(rdt);
@@ -1353,7 +1404,7 @@ function frame(now){
   if(sel&&sel.kind==='pallet'&&!Store.get('pallets',sel.id)){ sel=null; clearSelVis(); document.body.classList.remove('has-sel'); }
   if(selVis&&sel&&sel.kind==='pallet'){ const v=View.pallets.get(sel.id); if(v&&selVis.parent!==v.mesh) v.mesh.add(selVis); }
   updateRoute();
-  if(!tableOpen&&(!SIM_PAUSED||fno%20===0)) renderer.render(scene,camera); /* saat uji mandiri, render jarang supaya uji cepat */
+  if(!tableOpen&&(!SIM_PAUSED||fno%20===0)){ bloomTick(Math.min(rdt,0.25)); renderFrame(); } /* saat uji mandiri, render jarang supaya uji cepat */
   drawLabels();
   uiT+=dt; if(uiT>0.5){ uiT=0; refreshUI(); }
   requestAnimationFrame(frame);

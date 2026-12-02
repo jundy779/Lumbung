@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v67):** bloom lampu malam (`BLOOM`, `renderFrame`, menu Pendar lampu malam), otomatis mati di HP/Mode Ringan dan saat perangkat berat. Hanya tampilan.
+
 **Selesai (v66):** sembilan jenis pohon (`treeEmit`), pohon pekarangan desa di luar tapak rumah, baris kelapa/bambu di pematang, kebun berbaris, pohon desa seukuran asli, peneduh Jl. Lingkar Utara satu jenis per ruas. Hanya tampilan.
 
 **Selesai (v65.2):** penyisiran semua jalan: Jl. Lingkar Utara, badan tol, jalan kota di luar grid, dan jalan lokal Citeureup diteruskan sampai tepi dunia (dulu buntu di tengah sawah); jalan z −114 timur diberi palang jalan buntu sebelum pagar pabrik. Hanya tampilan.
@@ -387,7 +389,7 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Selesai (v51):** variasi armada (`TRUCK_CLASS`, `FLEET_MIX`, `truckClassFor`, `tClass/truckCap/truckDz/cargoOff`, `truckCirc/truckCircDrv` di b_layout; `cabL` di c_sim; `truckBodyGeo(car,cls)` dan `makeTruck(car,{cls})` di d_part1; `truckLamps(dz)` di d_part2). Pabrik pemasok `PBK-01` (`FACTORY_CONFIG`/`createFactory` di b_layout, tabel `factories`, state truk `factory`, `factoryStart`/`factoryStep`/`factoryExitPath`/`factoryRelease`, `buildFactoryView`/`syncFactory`). Jadwal kedatangan `enRoute(site)<2`. Toko hanya dilayani truk ≤ 4 palet atau reefer; pabrik hanya mengisi truk ≥ 4 palet.
 
-**Berikutnya:** riwayat harian & laporan berkala, lalu bloom lampu malam.
+**Berikutnya:** kawasan industri Citeureup (2–3 pabrik: semen, makanan), riwayat harian & laporan berkala.
 
 **Selesai (v50):** sorter paket DC Cikarang (`buildSorter`, `sortTick`, `PLANS.sortind`/`sortsack`, `buildSorterView`/`syncSorters`), mesin stretch wrapping di meja packing (`machineRecord`, `wrapperView`/`syncWraps`), tabel `machines` + `SCHEMA.machines` (`machineSummary`), panel mesin & bagian Sorter paket di panel DC, truk di dock tembus pandang saat kamera di dalam gudang (`DOCK_XRAY`), giliran gerbang `gateTurn`, pemeriksa ke-30 `sorter`. Berikutnya yang disarankan: variasi armada, rantai pasok kota (pabrik pemasok).
 

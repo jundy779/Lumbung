@@ -71,7 +71,7 @@ Shift Pagi (06.00–18.00) dan Shift Malam (18.00–06.00) dengan seragam dan na
 Real-time (WIB), pagi, siang, sore, malam, atau siklus cepat — plus cerah, berawan, hujan, badai petir, kabut, dan badai pasir. Cuaca memengaruhi kecepatan truk, forklift, dan jarak pandang.
 
 ### 🌾 Gaya Peta Realistis
-Aspal, beton, dan rumput bertekstur, bekas ban dan noda oli di halaman gudang, cahaya filmis dengan senja keemasan dan malam gelap, pohon rindang dan palem, serta sawah dan kampung di pinggir kota. Saat hujan, tanah basah mengilap, ada genangan yang memantulkan langit, dan riak tetesan air. Gaya isometrik bersih yang lama tetap bisa dipilih (Gaya peta → Klasik).
+Aspal, beton, dan rumput bertekstur, bekas ban dan noda oli di halaman gudang, cahaya filmis dengan senja keemasan dan malam gelap, pohon rindang dan palem, serta sawah dan kampung di pinggir kota. Saat malam, lampu jalan, dock, dan kendaraan berpendar (otomatis mati di HP supaya ringan; atur di menu Waktu & cuaca). Saat hujan, tanah basah mengilap, ada genangan yang memantulkan langit, dan riak tetesan air. Gaya isometrik bersih yang lama tetap bisa dipilih (Gaya peta → Klasik).
 
 ### 🌙 Tema & Tur
 Tema terang, gelap, atau ikuti sistem (menu Waktu & cuaca atau tombol bulan di kontrol peta). Di gaya Klasik peta 3D ikut gelap tanpa dimuat ulang; di gaya Realistis hanya panel yang gelap, sedangkan peta tetap mengikuti jam dan cuaca. Pengunjung pertama mendapat tur singkat yang bisa diulang dengan tombol **?**.
