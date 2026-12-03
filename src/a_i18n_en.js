@@ -9,6 +9,7 @@ Object.assign(I18N_NAMES,{
   'Hub':'Hub','Cross-dock':'Cross-dock','Pusat distribusi':'Distribution center','Gudang dingin':'Cold storage','Hub robotik':'Robotics hub','Supermarket':'Supermarket','Mal':'Mall',
   'Gudang Dingin Cileungsi':'Cileungsi Cold Store','Hub Robotik Depok':'Depok Robotics Hub',
   'Pabrik pemasok':'Supplier plant','Pabrik Pemasok Jagorawi':'Jagorawi Supplier Plant',
+  'Pabrik Semen Bukit Kapur':'Bukit Kapur Cement Plant','Pabrik Pangan Sawah Segar':'Sawah Segar Food Plant','Pabrik semen & bahan bangunan':'Cement & building materials plant','Pabrik makanan & minuman':'Food & beverage plant','Kawasan Industri Citeureup':'Citeureup Industrial Estate',
   'Warung Makan':'Food Stall','Kopi dan Gorengan':'Coffee & Fritters','Bakso':'Meatball Soup','Sembako':'Grocery Stall','Pulsa dan Token':'Phone Credit & Power Tokens','Tambal Ban':'Tyre Repair','Masjid Al-Hikmah':'Al-Hikmah Mosque',
   /* barang */
   'Semen 50 kg':'Cement 50 kg','Beras 50 kg':'Rice 50 kg',
@@ -369,6 +370,11 @@ Object.assign(I18N_EN,{
   'lalu lintas umum':'general traffic','Jalan akses tol':'Toll access road','menuju Jl. Lingkar Utara':'towards Jl. Lingkar Utara','jalan akses kawasan gudang':'warehouse district access road',
   /* v55: jalan penghubung pabrik, mobil di arteri & tol */
   'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
+  /* v68: Kawasan Industri Citeureup */
+  'Produk':'Products','Barang umum gudang':'General warehouse goods','Kawasan':'Estate','Jl. Kawasan Industri':'Industrial Estate Road','lalu Jl. Lingkar Utara (bukan tol)':'then Jl. Lingkar Utara (not a toll road)',
+  'Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)':'Industrial Estate Road, Factory Link Road, then Jl. Lingkar Utara (not a toll road)',
+  '{0} keluar kawasan':'{0} leaving the estate','Keluar kawasan':'Leaving estate','satu arah ke barat':'one-way westbound','{0} pabrik':'{0} plants','jalan buntu di ujung timur':'dead end at the east end',
+  'Corong asap {0}':'{0} smokestack','Pabrik semen · pangan · pemasok':'Cement · food · supplier plants','Pabrik semen':'Cement plant','pangan':'food','pemasok':'supplier',
   'Jl. Penghubung Pabrik':'Factory Link Road','Bukan jalan tol':'Not a toll road','Jalan non-tol ke {0}':'Non-toll road to {0}','simpang tiga di Jl. Lingkar Utara':'T-junction on Jl. Lingkar Utara',
   'lalu lewat jalan penghubung':'then via the link road','via jalan penghubung':'via the link road',
   /* v54: jalan tol vs jalan biasa */

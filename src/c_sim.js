@@ -263,24 +263,36 @@ function dispatch(site,t,bay,m0){
   fillCargo(site,t,t.mode==='unload'?t.total:0);
   t.state='inbound'; t.pos.set(HWY.xEnd-site.ox,0,HWY.zWs-site.oz); t.heading=-Math.PI/2; t.v=12; t.solid=true; t.doorsT=0; t.wantDoors=0; t.stuck=0; t.presence=0;
   setPath(t,inboundPath(site),false,HWY.vToll,4);
-  if(t.mode==='unload'&&truckCap(t)>=4&&!isSack(t)){ const F=factoryOf(), d=F&&F.docks.find(o=>!o.truckId); if(d&&RAND()<0.6) factoryStart(site,t,F,d,sh); }   /* CDE tidak mengambil dari pabrik */
+  if(t.mode==='unload'&&truckCap(t)>=4&&!isSack(t)){ const C=factoryChoices(site); if(C.length&&RAND()<0.6){ const F=C[Math.floor(RAND()*C.length)]; factoryStart(site,t,F,F.docks.find(o=>!o.truckId),sh); } }   /* CDE tidak mengambil dari pabrik */
 }
 /* ---------- v51: pabrik pemasok ----------
    Truk bongkar yang dipilih muncul di dock pabrik dengan pintu belakang terbuka (sedang dimuat), lalu menutup pintu.
    v55: keluar lewat jalan penghubung non-tol (LINK) ke Jl. Lingkar Utara, langsung state 'approach' (`t.fromFac`), tidak lewat gardu tol.
    Dulu lewat celah guardrail langsung ke badan tol, padahal jalan tol tidak boleh punya akses langsung. */
-const factoryOf=()=>Store.get('factories',FACTORY_CONFIG.id);
-function factoryStart(site,t,F,d,sh){ d.truckId=t.id; t.fac=d.code; t.state='factory'; t.pos.set(d.x-site.ox,0,d.z-site.oz); t.heading=-Math.PI/2; t.v=0; t.path=null; t.s=0;
-  t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=14+RAND()*10; t.facT=0; if(sh){ sh.origin=F.name; sh.factoryId=F.id; } }
-function factoryRoutePath(site,d,bay){ const F=factoryOf(), ox=site.ox, oz=site.oz;
+const factoryOf=id=>Store.get('factories',id||FACTORY_CONFIG.id);
+/* v68: pabrik yang boleh mengirim ke gudang ini (punya dock kosong & memproduksi barang yang disimpan gudang itu) */
+const facItems=(F,site)=>F.cfg&&F.cfg.items?site.inv.filter(i=>!i.extra&&F.cfg.items.includes(i.name)):null;
+function factoryChoices(site){ return Store.all('factories').filter(F=>F.docks.some(o=>!o.truckId)&&(!F.cfg||!F.cfg.items||facItems(F,site).length)); }
+/* truk pabrik: {F, d} dari t.facId + t.fac (kode dock P1.. hanya unik per pabrik) */
+function facDock(t){ const F=t.facId&&factoryOf(t.facId); return {F,d:F&&t.fac?F.docks.find(o=>o.code===t.fac):null}; }
+/* satu truk keluar dari seluruh kawasan pada satu waktu: Jl. Kawasan Industri dipakai bersama sampai x 640 */
+const facLeaving=t=>Store.all('factories').some(F=>F.leaving&&F.leaving!==t.id);
+function factoryStart(site,t,F,d,sh){ d.truckId=t.id; t.fac=d.code; t.facId=F.id; t.state='factory'; t.pos.set(d.x-site.ox,0,d.z-site.oz); t.heading=-Math.PI/2; t.v=0; t.path=null; t.s=0;
+  t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=14+RAND()*10; t.facT=0; if(sh){ sh.origin=F.name; sh.factoryId=F.id; }
+  const its=facItems(F,site); if(its&&its.length) t.cargo.forEach((pid,k)=>{ const p=pid&&Store.get('pallets',pid), it=its[k%its.length]; if(!p) return;   /* muatan = produk pabrik itu */
+    p.item=it.name; p.col=it.col; if(it.sack){ p.packing='sack'; p.layers=2; p.qty=KULI_N; p.kg=KULI_N*50; } }); }
+function factoryRoutePath(site,d,bay){ const F=factoryOf(d.fid), ox=site.ox, oz=site.oz;
   const P=polyPath([{x:d.x-ox,z:d.z-oz},{x:F.exitX-ox,z:d.z-oz},{x:F.exitX-ox,z:LINK.z-oz},{x:LINK.x-ox,z:LINK.z-oz},{x:LINK.x-ox,z:HWY.zW-oz},{x:LINK.x-14-ox,z:HWY.zW-oz}],5);
   return approachPath(site,bay,P.p); }
-function factoryRelease(t){ const F=factoryOf(); if(!F) return; for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id) F.leaving=null; }
-function factoryStep(site,t,dt){ const F=factoryOf(), d=F&&F.docks.find(o=>o.code===t.fac);
+function factoryRelease(t){ for(const F of Store.all('factories')){ for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id) F.leaving=null; } }
+/* dock dilepas setelah 14 m, giliran keluar kawasan dilepas setelah truk melewati x 640 (barat gerbang PBK-01) */
+function factoryLeft(site,t){ if(t.s>14) for(const F of Store.all('factories')) for(const d of F.docks) if(d.truckId===t.id) d.truckId=null;
+  if(t.pos.x+site.ox<640) for(const F of Store.all('factories')) if(F.leaving===t.id) F.leaving=null; }
+function factoryStep(site,t,dt){ const {F,d}=facDock(t);
   t.presence=Math.min(1,t.presence+dt*0.45); t.v=0; t.facT=(t.facT||0)+dt;
   if(!F||!d){ t.state='inbound'; t.presence=1; setPath(t,inboundPath(site),false,HWY.vToll,4); t.pos.set(HWY.xEnd-site.ox,0,HWY.zWs-site.oz); t.heading=-Math.PI/2; return; }
   if(t.wait>0){ t.wait-=dt; if(t.wait<=0) t.wantDoors=0; return; }
-  if(t.doorsT>0.02||(F.leaving&&F.leaving!==t.id)) return;
+  if(t.doorsT>0.02||facLeaving(t)) return;
   F.leaving=t.id; t.state='approach'; t.fromFac=true; t.presence=1; t.fac=null; setPath(t,factoryRoutePath(site,d,t.bay||gatePseudo(site)),false,8,3);
   F.shipped++; F.pallets+=t.total; const c=tClass(t).key; F.byClass[c]=(F.byClass[c]||0)+1;
   logEvent(site,`${t.id} berangkat dari ${F.name} · ${t.total} palet ke ${site.name}`,'#0E7C4A',t); }
@@ -425,7 +437,7 @@ function gateTick(site,dt){ const g=siteGate(site);
 function cutLaneTo(t,xEnd){ const s=t.site, yZ=yardZ(s), P=t.path; if(!P) return; const pts=[];
   for(let i=0;i<P.p.length;i++){ const p=P.p[i]; if(Math.abs(p.z-yZ)<0.05&&p.x>xEnd&&P.L[i]>t.s+1) break; pts.push(p); }
   const last=pts[pts.length-1]; if(last.x<xEnd-0.5) pts.push({x:xEnd,z:yZ}); const N=finalize(pts); N.ci=Math.min(P.ci,N.p.length-2); N.gateS=P.gateS; t.path=N; }
-function goAway(site,t,wait){ if(t.fac||t.fromFac){ factoryRelease(t); t.fac=null; t.fromFac=false; } if(t.crew){ const L=site.lounge, sp=L&&t.crew.spot!=null?L.spots[t.crew.spot]:null; if(sp&&sp.who===t.id) sp.who=null; crewIn(t); } release(site,t); jReleaseAll(t); if(t.dest){ const st=Store.get('stores',t.dest); if(st&&st.bays[0].truckId===t.id) st.bays[0].truckId=null; t.dest=null; } if(t.mode==='unload') clearCargo(t); else clearCargo(t);
+function goAway(site,t,wait){ if(t.fac||t.fromFac){ factoryRelease(t); t.fac=null; t.facId=null; t.fromFac=false; } if(t.crew){ const L=site.lounge, sp=L&&t.crew.spot!=null?L.spots[t.crew.spot]:null; if(sp&&sp.who===t.id) sp.who=null; crewIn(t); } release(site,t); jReleaseAll(t); if(t.dest){ const st=Store.get('stores',t.dest); if(st&&st.bays[0].truckId===t.id) st.bays[0].truckId=null; t.dest=null; } if(t.mode==='unload') clearCargo(t); else clearCargo(t);
   if(t.shipment) t.shipment.status=t.mode==='load'?'delivered':'completed';
   t.queued=false; t.gq=null; t.gated=false; if(t._commit) t._commit=null; if(t.gtkS) t.gtkS=null; if(t.xfer){ const B=Store.get('sites',t.xfer); if(B&&B.tgate) B.tgate.incoming.delete(t.id); t.xfer=null; }
   if(t.homeId&&t.homeId!==site.id) hidden(t,'moveTo',t.homeId);   /* truk antar-gudang kembali ke pool gudang asalnya (dipindah setelah loop simSite) */
@@ -607,14 +619,14 @@ function truckStep(site,t,dt){
     case 'factory': factoryStep(site,t,dt); break;
     case 'inbound': {
       const block=Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t)); t.presence=t.fromFac?1:clamp(t.s/40,0,1);
-      if(t.fromFac){ const F=factoryOf(); if(F){ if(t.s>14) for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id&&t.pos.x+site.ox<640) F.leaving=null; } }
+      if(t.fromFac) factoryLeft(site,t);
       if(moveStep(t,dt,block)){ t.state='toll_in'; t.wait=1.6; if(t.fromFac){ factoryRelease(t); t.fromFac=false; } }
       break; }
     case 'toll_in':
       t.wait-=dt; if(t.wait<=0){ t.state='approach'; t.presence=1; setPath(t,approachPath(site,t.bay||gatePseudo(site)),false,9,3); }
       break;
     case 'approach': {
-      if(t.fromFac){ const F=factoryOf(); if(F){ if(t.s>14) for(const d of F.docks) if(d.truckId===t.id) d.truckId=null; if(F.leaving===t.id&&t.s>30) F.leaving=null; } if(t.gated){ factoryRelease(t); t.fromFac=false; } }   /* v55 */
+      if(t.fromFac){ factoryLeft(site,t); if(t.gated){ factoryRelease(t); t.fromFac=false; } }   /* v55, v68 */
       if(!t.gated){ const g=siteGate(site), d=gateS(site,t.path)-t.s;
         if(d<-1.5){ t.gated=true; if(t.gtkS) t.gtkS=null; }   /* pengaman: jalur tanpa gerbang */
         else { t.presence=1; moveStep(t,dt,Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),Math.max(0,d),gateTurn(site,t,d,dt)));
@@ -1618,7 +1630,8 @@ function rampMergeOk(c,HWT,k=1){ const d0=RAMPS[k].dir, lane=RAMPS[k].lane;
 /* v57: mobil di lajur tol memperhatikan mobil ramp (searah) yang ada di depannya dan masih di pita lajurnya (sedang menyimpang/bergabung) */
 function rampBlock(L,c){ let b=Infinity;
   for(const o of Store.tables.cars.values()){ if(!o.ramp||!o.active||o.wait>0||RAMP_SIDE(o.ramp.k)!==L.dir||(o.x-c.x)*L.dir<-0.5) continue;
-    for(const q of carCircW(o)){ if(Math.abs(q.z-L.c)>q.r+1.0) continue; b=Math.min(b,(q.x-c.x)*L.dir-q.r-2.1-1.6); } }
+    const bw=o.ramp.k===1||o.ramp.k===3?3.1:1.0;   /* v68: mobil ramp masuk yang sedang menyeberang lajur truk sudah dihitung (seed 13 7 pagi: lajur HWW menyusul mobil k3 di laneShift) */
+    for(const q of carCircW(o)){ if(Math.abs(q.z-L.c)>q.r+bw) continue; b=Math.min(b,(q.x-c.x)*L.dir-q.r-2.1-1.6); } }
   return b; }
 function stepRamps(dt,HWT){
   for(const c of Store.tables.cars.values()){ if(c.lane!==-1||c.ramp||c.sp) continue;
@@ -1789,7 +1802,7 @@ function stepTraffic(dt){
       const lead=cs.slice(0,i).reverse().find(o=>o.wait<=0);
       /* badan masih di persimpangan / zebra seberang → boleh merapat lebih dekat ke mobil depan supaya persimpangan & zebra cepat bersih */
       if(lead){ const inBox=L.juncs.some(jc=>c.p+2.1>jc.pIn&&c.p-2.1<jc.pOut+2.6); block=Math.min(block,lead.p-c.p-(inBox?4.4:6.2)); }
-      if(L.hw){ block=Math.min(block,hwTruckBlock(L,c,HWT)); if(li===HWL) block=Math.min(block,rampBlock(L,c));
+      if(L.hw){ block=Math.min(block,hwTruckBlock(L,c,HWT)); if(li===HWL||li===HWW) block=Math.min(block,rampBlock(L,c));   /* v68: dulu hanya HWL, lajur arah Bogor tidak melihat mobil k3 yang bergabung */
         /* gardu tol: berhenti di garis, tap kartu ±2,2 dtk, palang naik, lalu jalan (mobil yang muncul setelah garis dianggap sudah bayar) */
         if(L.booth!=null&&!c.paidB){ const d=L.booth-(c.p+2.1); if(d>-0.5){ block=Math.min(block,d); if(d<0.8&&c.v<0.3){ c.bT=(c.bT||0)+dt; if(c.bT>2.2){ c.paidB=true; c.bT=0; } } } else c.paidB=true; } }
       if(L.sp){ block=Math.min(block,hwTruckBlock(L,c,SPT),spBlock(L,c)); if(L.sp==='in') block=Math.min(block,L.len-c.p+1.6); }   /* v62: lajur SPBU dipakai bersama truk Segar Mart */

@@ -1,5 +1,16 @@
 # Changelog
 
+## v68 · 3 Des 2026
+Kawasan Industri Citeureup: dua pabrik baru ikut mengirim truk ke gudang, dan corong asapnya berasap. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
+
+- Dua pabrik baru di sebelah timur Pabrik Pemasok Jagorawi, di selatan tol: **PBK-02 Pabrik Semen Bukit Kapur** dan **PBK-03 Pabrik Pangan Sawah Segar**. Ketiganya membentuk Kawasan Industri Citeureup dan dihubungkan Jl. Kawasan Industri, jalan satu arah ke barat yang menyambung ke Jl. Penghubung Pabrik (bukan tol). Ujung timurnya diberi palang jalan buntu.
+- Pabrik hanya mengirim barang yang memang disimpan gudang tujuan. Pabrik semen membawa palet semen dan helm proyek ke Hub Cibinong dan Hub Robotik Depok. Pabrik pangan membawa air minum, botol air, beras, dan kacang polong beku ke DC Cikarang, Cross-Dock Sentul, dan Gudang Dingin Cileungsi. Pabrik Pemasok Jagorawi tetap mengirim barang umum ke semua gudang.
+- Hanya satu truk yang keluar dari kawasan pada satu waktu sampai melewati gerbang barat, jadi truk dari tiga pabrik tidak saling potong di jalan kawasan.
+- Bentuk gedung beda per pabrik. Pabrik semen punya silo besar, ban berjalan, menara pemanas, dan cerobong setinggi 34 m. Pabrik pangan punya tangki baja tahan karat, ruang ketel dengan dua cerobong, dan unit pendingin di atap.
+- Asap corong: gumpalan naik, membesar, lalu hanyut searah angin. Asap semen keabuan, uap pabrik pangan putih. Saat hujan asap lebih rendah dan tipis, saat malam lebih gelap. Hanya tampilan.
+- Panel pabrik menampilkan produk, kawasan, dan rute keluar yang benar (dulu masih tertulis "Lajur barat Tol Jagorawi" sejak v55). Tooltip jalan mengenali Jl. Kawasan Industri. Sinematik punya shot truk keluar dari tiap pabrik dan shot corong asap.
+- Perbaikan: mobil di lajur tol arah Bogor (v65) kini memperhatikan mobil dari pintu masuk Citeureup yang sedang bergabung. Dulu hanya lajur arah Jakarta yang melakukannya, sehingga pada seed `13 7 pagi` dua mobil bersenggolan di lajur percepatan.
+
 ## v67 · 2 Des 2026
 Lampu malam sekarang berpendar. Hanya tampilan, simulasi tidak berubah (sidik jari sama dengan v66).
 

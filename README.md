@@ -120,7 +120,7 @@ Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suh
 | **BGR-03** Gudang Dingin Cileungsi | Rantai dingin | Panel putih, kipas kondensor berputar, uap dingin, truk berpendingin | **Cek suhu muatan** sebelum bongkar; forklift lebih hati-hati |
 | **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik, grid rak robot | **AGV tanpa sopir** di dock; robot pengangkat rak ke stasiun petik |
 
-Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**, dan satu asal barang: **PBK-01 Pabrik Pemasok Jagorawi** di ujung timur tol.
+Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**, dan tiga asal barang di **Kawasan Industri Citeureup** di selatan tol: **PBK-01 Pabrik Pemasok Jagorawi** (barang umum), **PBK-02 Pabrik Semen Bukit Kapur** (semen & helm proyek), dan **PBK-03 Pabrik Pangan Sawah Segar** (air minum, beras, sayur beku). Corong asap pabrik mengeluarkan asap yang naik dan hanyut terbawa angin.
 
 Armadanya juga beragam: tronton wingbox (6 palet), CDD box (4 palet), CDE box (2 palet), serta tronton dan CDD reefer untuk rantai dingin. Truk besar membawa barang dari pabrik ke gudang, truk kecil mengantar ke toko.
 
@@ -389,6 +389,8 @@ Sejak v45:
 - [x] Laporan per gudang: PDF A4 siap cetak & Excel bergaya (7 lembar, filter, format bersyarat, rumus) · v63
 - [x] Pintasan keyboard lengkap + panel daftar pintasan (`?`) · v64
 - [x] Simpang Susun Citeureup arah Bogor: pintu keluar & pintu masuk lewat jembatan layang di atas tol · v65
+- [x] Pendar lampu malam (bloom), otomatis mati di HP · v67
+- [x] Kawasan Industri Citeureup: pabrik semen & pabrik pangan ikut jadi asal truk, corong asap berasap · v68
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

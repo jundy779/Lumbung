@@ -169,14 +169,14 @@ function renderDetail(){
     const here=e.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(Boolean), out=e.leaving&&Store.get('trucks',e.leaving);
     const cls=Object.entries(e.byClass).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(TRUCK_CLASS[k].short)} ${n}`).join(' · ');
     h=header(img3(ICON3D.depot(),'hd3'),'',`${e.type} · ${e.id}`,e.name,e.address)+dataBlock(e)+
-      `<div class="chips">${chip(here.length?['Memuat','info']:['Siaga','mut'])}<span>${here.length?`${here.length}/${e.docks.length} dock terisi`:'Menunggu truk berikutnya'}${out?` · ${esc(out.id)} keluar ke tol`:''}</span></div>
+      `<div class="chips">${chip(here.length?['Memuat','info']:['Siaga','mut'])}<span>${here.length?`${here.length}/${e.docks.length} dock terisi`:'Menunggu truk berikutnya'}${out?` · ${esc(out.id)} keluar kawasan`:''}</span></div>
       <div class="grid2">
         <div class="stat"><small>Truk berangkat hari ini</small><b>${e.shipped} <span>truk</span></b></div>
         <div class="stat"><small>Palet dikirim</small><b>${e.pallets} <span>palet</span></b></div>
       </div>
       <div class="sec"><h3>Dock muat</h3><small>${e.docks.length} pintu</small></div>
-      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(t?(t.state==='factory'?[t.wait>0?'Sedang dimuat':'Tutup pintu','info']:['Menuju tol','mut']):['Siaga','ok'])}</div>`; }).join('')}
-      <dl class="kv"><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Keluar ke</dt><dd>Lajur barat Tol Jagorawi, lalu Gerbang Tol Jagorawi</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
+      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(t?(t.state==='factory'?[t.wait>0?'Sedang dimuat':'Tutup pintu','info']:['Keluar kawasan','mut']):['Siaga','ok'])}</div>`; }).join('')}
+      <dl class="kv"><dt>Produk</dt><dd>${e.cfg&&e.cfg.items?e.cfg.items.map(esc).join(', '):'Barang umum gudang'}</dd><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Kawasan</dt><dd>${esc(KAWASAN.name)}</dd><dt>Keluar ke</dt><dd>Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
   } else if(e.kind==='truck'){
     const st=truckStatus(e), bay=e.bay||e.lastBay, atStore=e.bay&&Store.get('stores',e.bay.siteId), dst=e.dest&&Store.get('stores',e.dest);
     const where=atStore?`${atStore.name} · ${e.done}/${e.total} palet`:e.state==='to_store'&&dst?`Menuju ${dst.name}`:e.state==='transfer'&&e.xfer?`Menuju ${Store.get('sites',e.xfer).name}`:e.bay?`${s.id} · ${e.bay.label} · ${e.done}/${e.total} palet`:e.state==='parked'?`Area parkir · ${s.id}`:e.state==='gate'||e.state==='yard_wait'?`${s.id} · ${qText(e)}`:e.state==='factory'?`Dimuat di ${FACTORY_CONFIG.name} · ${e.total} palet`:`Tiba ±${truckEta(e)} mnt`;
@@ -762,9 +762,11 @@ function cineCandidates(){
     { const vc=[...SPBU.cars].find(v=>v.sp.ph==='fuel')||[...SPBU.cars][0]; if(vc) c.push({key:'isibbm',score:4,rec:{get pos(){ return {x:vc.x,z:vc.z}; }},zoom:2.6,phi:0.55,title:vc.sp.ph==='fuel'?'Mengisi BBM di SPBU':vc.sp.ph==='in'?'Mampir ke SPBU':'Keluar dari SPBU',sub:`${SPBU.cars.size} kendaraan di SPBU · ${SPBU.served} sudah mengisi`}); }   /* v62 */
     const bu=kp.filter(p=>p.role==='Pembeli'&&p.pose==='sitchat'); if(bu.length>=2) c.push({key:'warung',score:3.5,pos:new THREE.Vector3(K.cx-24,0,K.cz+32),zoom:2.2,phi:0.5,title:'Warung siang ramai',sub:`${bu.length} pembeli · makan, ngopi, mengobrol`}); }
   /* v51: pabrik pemasok: truk dimuat di dock pabrik atau keluar ke lajur tol */
-  { const F=factoryOf(); if(F){ const out=F.leaving&&Store.get('trucks',F.leaving), here=F.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(t=>t&&t.state==='factory');
-    if(out&&out.state==='inbound') c.push({key:'pabrik-out',score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
-    else if(here.length) c.push({key:'pabrik',score:4,rec:F,zoom:1.25,phi:0.6,title:`Truk dimuat di ${F.name}`,sub:`${here.length} dari ${F.docks.length} dock terisi · tujuan ${[...new Set(here.map(t=>t.site.name))].join(', ')}`}); } }
+  for(const F of Store.all('factories')){ const out=F.leaving&&Store.get('trucks',F.leaving), here=F.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(t=>t&&t.state==='factory'), key=F.id==='PBK-01'?'':'-'+F.id.slice(-2);
+    if(out&&out.fromFac&&out.state==='approach'&&out.s<90) c.push({key:'pabrik-out'+key,score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
+    else if(here.length) c.push({key:'pabrik'+key,score:4,rec:F,zoom:1.25,phi:0.6,title:`Truk dimuat di ${F.name}`,sub:`${here.length} dari ${F.docks.length} dock terisi · tujuan ${[...new Set(here.map(t=>t.site.name))].join(', ')}`}); }
+  /* v68: asap corong pabrik semen */
+  { const F=Store.get('factories','PBK-02'); if(F) c.push({key:'asap',score:1.2,rec:F,zoom:0.95,phi:0.5,title:`Corong asap ${F.name}`,sub:`${KAWASAN.name} · ${F.type}`}); }
   /* v36: KRL di Stasiun Cibinong (shot tetap di peron, kereta yang bergerak) */
   for(const tr of RAIL.trains||[]){ const st=tr.st; if(!st||!['melambat','berhenti','berangkat'].includes(st.ph)) continue;
     c.push({key:'krl',score:5,pos:new THREE.Vector3(RAIL.stX+tr.dir*14,0,RAIL.z),zoom:1.05,phi:0.42,title:krlTitle(tr,st.ph),sub:tr.name}); break; }
@@ -878,7 +880,8 @@ function roadInfo(x,z){ if(!isFinite(x)) return null; const half=ROAD/2+0.3, XT0
     if(Math.abs(x-RAMP.x)<24&&z>RAMP.zA-RAMP.R) return ['Simpang Susun Citeureup','Pintu keluar & pintu masuk Tol Jagorawi arah Jakarta · tidak memotong badan tol']; }
   if(Math.abs(z-ZHW)<13.4&&x>HWY.xToll-40){ if(x<HWY.xToll+28) return ['Gerbang Tol Jagorawi','Gardu tol otomatis · tap kartu uang elektronik · lajur dalam Gol I untuk mobil · lajur tengah Gol II–V untuk truk'];
     if(Math.abs(z-ZHW)<11.2) return ['Tol Jagorawi','Jalan tol berbayar · beton 2×2 lajur, median · tanpa persimpangan sebidang · truk di lajur kiri, 60–80 km/j']; }
-  if((x>LINK.x-3.6&&x<FACTORY_CONFIG.exitX-6&&Math.abs(z-LINK.z)<3.6)||(Math.abs(x-LINK.x)<3.6&&z>ZHW+ROAD/2&&z<LINK.z)) return ['Jl. Penghubung Pabrik',`Jalan non-tol ke ${FACTORY_CONFIG.name} · simpang tiga di Jl. Lingkar Utara`];
+  if((x>LINK.x-3.6&&x<KAWASAN.x0&&Math.abs(z-LINK.z)<3.6)||(Math.abs(x-LINK.x)<3.6&&z>ZHW+ROAD/2&&z<LINK.z)) return ['Jl. Penghubung Pabrik',`Jalan non-tol ke ${KAWASAN.name} · simpang tiga di Jl. Lingkar Utara`];
+  if(x>=KAWASAN.x0&&x<=KAWASAN.x1&&Math.abs(z-LINK.z)<3.6) return ['Jl. Kawasan Industri',`${KAWASAN.name} · satu arah ke barat · ${Store.tables.factories.size} pabrik · jalan buntu di ujung timur`];   /* v68 */
   if(Math.abs(z-ZHW)<half){ const vj=Object.keys(ROAD_NAMES_V).map(Number).find(v=>Math.abs(x-v)<half);   /* v56: persimpangan di Jl. Lingkar Utara */
     if(vj!=null) return [`Persimpangan Jl. Lingkar Utara × ${ROAD_NAMES_V[vj]}`,CAR_V.includes(vj)?'Lampu lalu lintas · boleh lurus, belok kiri/kanan · tanpa putar balik':'Lampu lalu lintas · jalan akses kawasan gudang'];
     return ['Jl. Lingkar Utara','Jalan arteri, bukan tol (gratis) · 2 lajur, maks 50 km/j · lampu merah & trotoar · garis ganda: dilarang menyalip']; }
@@ -955,8 +958,8 @@ function updateRoute(){
   const xB=t.xfer&&Store.get('sites',t.xfer), gEnd=B=>{ const g=siteGate(B); return {x:B.ox+g.xc,z:B.oz+yardZ(B)}; };
   if(t.state==='transfer'&&xB){ if(t.path) push(t.path,t.s+2); routeEnd={...gEnd(xB),text:`Ke ${xB.name}`,sub:`antar-gudang · ${t.cargo.filter(Boolean).length} palet`}; drawRoute(pts,site); return; }
   if(xB&&['docked','pull','close'].includes(t.state)){ const P=siteTripPath(site,t,xB); if(P) push(P,0); routeEnd={...gEnd(xB),text:`Ke ${xB.name}`,sub:'antar-gudang · check-in di gerbang'}; drawRoute(pts,site); return; }
-  const facD=t.state==='factory'&&t.fac&&factoryOf()&&factoryOf().docks.find(d=>d.code===t.fac); if(facD) push(factoryRoutePath(site,facD,(!t.queued&&t.bay)||gatePseudo(site)),0);
-  const fromTxt=t.fromFac||facD?{x:FACTORY_CONFIG.dockX,z:(FACTORY_CONFIG.z0+FACTORY_CONFIG.z1)/2,text:`Dari ${FACTORY_CONFIG.name}`,sub:facD?'sedang dimuat · lalu lewat jalan penghubung':'via jalan penghubung'}:null;
+  const FD=facDock(t), facD=t.state==='factory'&&FD.d; if(facD) push(factoryRoutePath(site,facD,(!t.queued&&t.bay)||gatePseudo(site)),0);
+  const fF=FD.F, fromTxt=fF&&(t.fromFac||facD)?{x:fF.docks[0].x,z:(fF.z0+fF.z1)/2,text:`Dari ${fF.name}`,sub:facD?'sedang dimuat · lalu lewat jalan penghubung':'via jalan penghubung'}:null;
   if(t.queued&&['factory','inbound','toll_in','approach','gate','yard_wait'].includes(t.state)){ if(t.path) push(t.path,t.s+2); if(t.state==='inbound'||t.state==='toll_in') push(approachPath(site,gatePseudo(site)),0);
     const g=siteGate(site); routeEnd={x:site.ox+g.headX,z:site.oz+yardZ(site),text:`Area tunggu ${site.name}`,sub:t.xferFrom?`dari ${Store.get('sites',t.xferFrom).name} · ${qText(t)}`:qText(t)}; drawRoute(pts,site); return; }
   if(['factory','inbound','toll_in','approach','gate','prep','reverse'].includes(t.state)&&t.bay){
@@ -1372,7 +1375,7 @@ function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) retu
   else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
   else PERF.fast=0;
   window.__perf={avgMs:+(avg*1000).toFixed(1),pixelRatio:PERF.pr,shadowMap:sun.shadow.mapSize.x,bloom:+BLOOM.k.toFixed(2)}; }
-if(window.__L) Object.assign(window.__L,{PERF,perfTick,BLOOM,renderFrame,SPBU,lpBuild,lpData,runReportTest});
+if(window.__L) Object.assign(window.__L,{PERF,perfTick,BLOOM,renderFrame,SMOKE,SPBU,lpBuild,lpData,runReportTest});
 function frame(now){
   { const nx=PERF.drawn+1000/60; if(!SIM_PAUSED&&now<nx-2){ requestAnimationFrame(frame); return; } PERF.drawn=Math.max(nx,now-1000/60); } /* jadwal 60 fps: di layar 90/120 Hz sebagian frame dilewati dengan jarak rata */
   const rdt=Math.max(0,(now-last)/1000), dt=Math.min(0.05,rdt); last=Math.max(last,now); fno++; perfTick(rdt);
@@ -1539,7 +1542,7 @@ async function runLangTest(){
     for(const st of SITES()) await step(tag+' laporan '+st.id,()=>{ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); });
     await step(tag+' pintasan keyboard',()=>openKeys()); await step(tag+' tutup pintasan',()=>closeKeys()); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[760,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });

@@ -1687,70 +1687,117 @@ function initClouds(){
 function updateClouds(dt,E){ if(!CLOUDS) return; const c=Store.weather.condition, want=(c==='clear'?0.3:c==='cloudy'?0.45:0)*(1-clamp(E.n*1.6,0,1))*(reduceMotion?0.6:1);
   CLOUDS.o+=(want-CLOUDS.o)*Math.min(1,dt*0.8); CLOUD_U.cloudAmt.value=CLOUDS.o; const wind=(Store.weather.windKmh||8)/8;
   CLOUD_U.cloudOff.value.x+=dt*0.0011*wind; CLOUD_U.cloudOff.value.y+=dt*0.0005*wind; }
-/* ---------- v51: pabrik pemasok (tampilan) ----------
-   Gedung pabrik, dock muat 4 pintu menghadap utara, halaman beton, jalan keluar ke celah guardrail tol,
-   silo, cerobong, tumpukan palet produk. Pintu gulung dock terbuka saat ada truk dimuat. */
-function factorySign(text,sub){ return canvasTex(1024,200,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
+/* ---------- v51/v68: Kawasan Industri Citeureup (tampilan) ----------
+   Tiga pabrik berderet di selatan tol: PBK-01 pemasok umum (atap gergaji, silo), PBK-02 semen (silo besar, menara
+   pemanas, ban berjalan, cerobong tinggi), PBK-03 pangan (tangki baja tahan karat, ruang ketel dengan dua cerobong uap).
+   Dock muat menghadap barat, pintu gulung terbuka saat ada truk dimuat. Corong asap mengeluarkan asap (SMOKE). */
+function factorySign(text,sub,bg){ return canvasTex(1024,200,(x,w,h)=>{ x.fillStyle=bg||'#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
   const tx=T(text).toUpperCase(); let fs=78; x.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; while(x.measureText(tx).width>w-60&&fs>30){ fs-=4; x.font=`800 ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`; } x.fillText(tx,w/2,78); x.font='600 40px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(T(sub),w/2,152); }); }
-function buildFactoryView(){ const F=Store.get('factories',FACTORY_CONFIG.id); if(!F) return;
-  const g=new THREE.Group(); scene.add(g); const V={g,docks:[]}; View.factory=V;
-  const B=new Parts(), LN=new Parts();
-  const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, ACC=0x0E7C4A, PX0=dx+3.2;
-  const AZ0=-141, AZ1=z1+7, AX1=x1+7;
-  /* halaman beton; v55: keluar lewat sisi barat ke jalan penghubung (LINK.z), bukan ke badan tol */
-  B.box(AX1-(ex-6),0.05,AZ1-AZ0,0,0xCBD1DC,(AX1+ex-6)/2,0.025,(AZ1+AZ0)/2);
-  LN.box(0.4,0.01,5.8,0,0xFFFFFF,ex-5.6,0.056,LINK.z);   /* garis henti gerbang keluar pabrik */
-  for(let z=AZ0+3;z<AZ1-2;z+=4) LN.box(0.12,0.01,2.0,0,0xF0B43C,ex,0.056,z);
-  for(const d of F.docks){ for(const k of [-1,1]) LN.box(7.4,0.01,0.12,0,0xF0B43C,PX0-3.7,0.056,d.z+k*1.85); LN.box(0.12,0.01,3.7,0,0xF0B43C,PX0-7.4,0.056,d.z); }
-  /* gedung: dinding, list hijau, atap gergaji */
-  B.box(W,H,D,0.12,0xE7EBF2,cx,H/2,cz);
-  B.box(W+0.3,0.8,D+0.3,0.1,ACC,cx,H-0.4,cz);
-  for(let i=0;i<5;i++){ const rz=z0+D*(i+0.5)/5; B.box(W*0.9,1.3,D/5-0.25,0.1,0xAEB7CB,cx,H+0.65,rz); B.box(W*0.9+0.1,0.12,D/5-0.7,0.03,0xD3D9E6,cx,H+1.36,rz); }
-  for(let k=0;k<7;k++) B.box(0.14,H*0.8,0.1,0.03,0xD1D7E4,x0+3+k*(W-6)/6,H*0.44,z1+0.06);
-  for(let k=0;k<6;k++) B.box(3.2,1.0,0.1,0.04,0x9DB4EE,x0+5+k*(W-10)/5,H*0.62,z1+0.07);
-  /* platform dock & pintu gulung di sisi barat */
-  B.box(x0-PX0,PH,D,0.05,0xC9D1EA,(x0+PX0)/2,PH/2,cz);
-  B.box(0.3,0.08,D,0.02,0xF0B43C,PX0+0.15,PH+0.04,cz);
-  const doorMatF=new THREE.MeshStandardMaterial({color:C(0xDDE2EC),roughness:.55,metalness:.15});
-  for(const d of F.docks){ const DW=2.6, DH=2.9;
-    for(const k of [-1,1]) B.box(0.3,DH+0.3,0.34,0.05,0x2B2F3A,x0-0.15,PH+(DH+0.3)/2,d.z+k*(DW/2+0.17));
-    B.box(0.3,0.34,DW+0.68,0.05,0x2B2F3A,x0-0.15,PH+DH+0.15,d.z);
-    B.box(0.05,DH,DW,0,0x1C2030,x0+0.02,PH+DH/2,d.z);
-    for(const k of [-1,1]) B.box(0.18,0.4,0.28,0.07,0x2B2F3A,PX0-0.05,PH-0.28,d.z+k*1.0);
-    const door=new THREE.Mesh(gR(0.06,DH,DW-0.02,0),doorMatF); door.position.set(x0-0.05,PH+DH/2,d.z); door.castShadow=true; g.add(door);
-    const lamp=RB(g,0.06,0.18,0.18,0.04,LAMP[0],x0-0.08,PH+2.5,d.z+DW/2+0.55,{cast:false});
-    const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.5),new THREE.MeshBasicMaterial({map:canvasTex(180,100,(x,w,h)=>{ x.fillStyle='#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 64px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(d.code,w/2,h/2+3); })}));
-    tag.position.set(x0-0.04,PH+DH+0.75,d.z); tag.rotation.y=-Math.PI/2; g.add(tag);
-    V.docks.push({d,door,lamp,open:0,DH}); }
-  /* papan nama di fasad selatan & barat */
-  for(const [px,pz,ry,w] of [[cx,z1+0.32,0,16],[x0-0.32,z0+5.4,-Math.PI/2,9]]){
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.195),new THREE.MeshBasicMaterial({map:factorySign(F.name,F.type+' · '+F.id)}));
-    sign.position.set(px,H+0.25,pz); sign.rotation.y=ry; g.add(sign); }
-  B.box(16.4,3.4,0.2,0.05,0x2B2F3A,cx,H+0.25,z1+0.18); B.box(0.2,2.1,9.3,0.05,0x2B2F3A,x0-0.18,H+0.25,z0+5.4);
-  /* silo & cerobong di sisi timur (di belakang gedung dari kamera bawaan) */
-  for(let i=0;i<3;i++){ const sx=x1+3.4, sz=z0+4+i*5.4; B.add(gCyl(2.2,11,18),0xD8DDE7,sx,5.5,sz); B.add(gCyl(2.3,0.5,18),0xAEB7CB,sx,11.2,sz); B.add(gCyl(0.25,1.2,8),0x9AA3BA,sx,12,sz);
-    for(const k of [-1,1]) B.box(0.14,5.6,0.14,0.02,0x8A93A8,sx-1.6,2.8,sz+k*1.6); B.box(3.4,0.2,0.6,0.03,0x9AA3BA,sx-3.0,11.0,sz); }
-  { const chx=x1-3, chz=z1-3; for(let k=0;k<6;k++) B.add(gCyl(0.9-k*0.05,2.8,14),k%2?0xE5484D:0xF4F6FB,chx,H+1.4+k*2.8-2.8,chz); }
-  /* pos jaga di jalan keluar */
-  { const px=ex-8.6, pz=LINK.z+5.6; B.box(2.2,2.6,2.2,0.15,0xF4F6FB,px,1.3,pz); B.box(2.5,0.2,2.5,0.06,ACC,px,2.7,pz); B.box(2.24,1.0,1.2,0.05,0x9DB4EE,px,1.75,pz-0.5); }
-  /* tumpukan palet produk siap kirim & krat kosong */
-  const pr=rng(strHash(F.id+'#pal'));
-  for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let l=0;l<(pr()<0.6?2:1);l++) makePallet_static(pr()<0.3?'white':'box',pr,2,x0+3+i*1.3,GY+l*1.18,z1+2.4+j*1.3,0.9,g);
-  for(let i=0;i<4;i++) makePallet_static('crate',pr,1,x0+14+i*1.4,GY,z1+2.4,0.9,g);
-  const FN=new Parts(); const fence=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/3); for(let i=0;i<=n;i++){ const u=i/n; FN.add(gCyl(0.05,1.8,6),0x8A93A8,ax+(bx-ax)*u,0.9,az+(bz-az)*u); }
+const hexN=c=>parseInt(String(c).replace('#',''),16);
+function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene.add(g);
+  const B=new Parts(), LN=new Parts(), FN=new Parts(), zl=LINK.z, zr=zl+3.4;
+  const fence=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/3); for(let i=0;i<=n;i++){ const u=i/n; FN.add(gCyl(0.05,1.8,6),0x8A93A8,ax+(bx-ax)*u,0.9,az+(bz-az)*u); }
     FN.box(Math.abs(bx-ax)+0.1,1.5,Math.abs(bz-az)+0.1,0,0xB9C1D2,(ax+bx)/2,0.85,(az+bz)/2); };
-  fence(AX1,AZ0,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,LINK.z+3.6,ex-6,AZ1); fence(ex-6,AZ0,AX1,AZ0);
+  const lamp=(x,z)=>{ B.add(gCyl(0.07,6,6),0x9AA3BA,x,3,z); B.box(0.5,0.12,0.25,0.03,0x5A6178,x,6,z); View.lampPts.push([x,5.8,z]); };
+  const doorMatF=new THREE.MeshStandardMaterial({color:C(0xDDE2EC),roughness:.55,metalness:.15});
+  /* pagar pemisah kawasan dengan tol (utara Jl. Kawasan Industri) + garis henti di gerbang barat */
+  fence(KAWASAN.x0,zl-3.9,KAWASAN.x1,zl-3.9); LN.box(0.4,0.01,5.8,0,0xFFFFFF,KAWASAN.x0+0.4,0.056,zl);
+  { const px=FACTORY_CONFIG.exitX-8.6, pz=zl+5.6; B.box(2.2,2.6,2.2,0.15,0xF4F6FB,px,1.3,pz); B.box(2.5,0.2,2.5,0.06,0x0E7C4A,px,2.7,pz); B.box(2.24,1.0,1.2,0.05,0x9DB4EE,px,1.75,pz-0.5); }   /* pos jaga kawasan */
+  for(const F of Store.all('factories')){ const Cf=F.cfg||FACTORY_CONFIG, look=Cf.look||'umum', ACC=hexN(Cf.acc||'#0E7C4A');
+    const V={F,docks:[]}; View.factories.push(V);
+    const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, PX0=dx+3.2, AZ1=z1+7, AX1=x1+(look==='umum'?7:9);
+    /* halaman beton di selatan Jl. Kawasan Industri; lajur keluar di x = exitX, satu arah ke utara */
+    B.box(AX1-(ex-6),0.05,AZ1-zr,0,0xCBD1DC,(AX1+ex-6)/2,0.025,(AZ1+zr)/2);
+    for(let z=zr+3;z<AZ1-2;z+=4) LN.box(0.12,0.01,2.0,0,0xF0B43C,ex,0.056,z);
+    LN.box(4.6,0.01,0.4,0,0xFFFFFF,ex,0.056,zr+1.0);   /* garis henti sebelum masuk jalan kawasan */
+    for(const d of F.docks){ for(const k of [-1,1]) LN.box(7.4,0.01,0.12,0,0xF0B43C,PX0-3.7,0.056,d.z+k*1.85); LN.box(0.12,0.01,3.7,0,0xF0B43C,PX0-7.4,0.056,d.z); }
+    /* gedung */
+    const wall=look==='semen'?0xC9CBC9:look==='pangan'?0xF3F4F6:0xE7EBF2;
+    B.box(W,H,D,0.12,wall,cx,H/2,cz); B.box(W+0.3,0.8,D+0.3,0.1,ACC,cx,H-0.4,cz);
+    if(look==='umum'){ for(let i=0;i<5;i++){ const rz=z0+D*(i+0.5)/5; B.box(W*0.9,1.3,D/5-0.25,0.1,0xAEB7CB,cx,H+0.65,rz); B.box(W*0.9+0.1,0.12,D/5-0.7,0.03,0xD3D9E6,cx,H+1.36,rz); } }
+    else if(look==='semen'){ B.box(W*0.94,0.4,D*0.94,0.05,0xA9ADB3,cx,H+0.2,cz); for(let k=0;k<4;k++) B.box(2.2,1.0,1.6,0.08,0x8E949C,x0+5+k*6.5,H+0.9,z0+4); }
+    else { for(const k of [-1,1]) B.addR(gR(W*0.96,0.18,D*0.56,0.03),0xE3E6EA,cx,H+1.1,cz+k*D*0.24,0,k*0.2); B.box(W*0.96,0.3,0.5,0.05,ACC,cx,H+2.2,cz); }
+    for(let k=0;k<7;k++) B.box(0.14,H*0.8,0.1,0.03,look==='semen'?0xB4B7BB:0xD1D7E4,x0+3+k*(W-6)/6,H*0.44,z1+0.06);
+    for(let k=0;k<5;k++) B.box(3.0,1.0,0.1,0.04,0x9DB4EE,x0+4+k*(W-8)/4,H*0.62,z1+0.07);
+    /* platform dock & pintu gulung di sisi barat */
+    B.box(x0-PX0,PH,D,0.05,0xC9D1EA,(x0+PX0)/2,PH/2,cz); B.box(0.3,0.08,D,0.02,0xF0B43C,PX0+0.15,PH+0.04,cz);
+    for(const d of F.docks){ const DW=2.6, DH=2.9;
+      for(const k of [-1,1]) B.box(0.3,DH+0.3,0.34,0.05,0x2B2F3A,x0-0.15,PH+(DH+0.3)/2,d.z+k*(DW/2+0.17));
+      B.box(0.3,0.34,DW+0.68,0.05,0x2B2F3A,x0-0.15,PH+DH+0.15,d.z); B.box(0.05,DH,DW,0,0x1C2030,x0+0.02,PH+DH/2,d.z);
+      for(const k of [-1,1]) B.box(0.18,0.4,0.28,0.07,0x2B2F3A,PX0-0.05,PH-0.28,d.z+k*1.0);
+      const door=new THREE.Mesh(gR(0.06,DH,DW-0.02,0),doorMatF); door.position.set(x0-0.05,PH+DH/2,d.z); door.castShadow=true; g.add(door);
+      const lp=RB(g,0.06,0.18,0.18,0.04,LAMP[0],x0-0.08,PH+2.5,d.z+DW/2+0.55,{cast:false});
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.5),new THREE.MeshBasicMaterial({map:canvasTex(180,100,(x,w,h)=>{ x.fillStyle=Cf.acc||'#0E7C4A'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.font='800 64px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(d.code,w/2,h/2+3); })}));
+      tag.position.set(x0-0.04,PH+DH+0.75,d.z); tag.rotation.y=-Math.PI/2; g.add(tag);
+      V.docks.push({d,door,lamp:lp,open:0,DH}); }
+    /* papan nama di fasad selatan & barat */
+    const sw=Math.min(16,W*0.6);
+    for(const [px,pz,ry,w] of [[cx,z1+0.32,0,sw],[x0-0.32,z0+5.4,-Math.PI/2,9]]){
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.195),new THREE.MeshBasicMaterial({map:factorySign(F.name,F.type+' · '+F.id,Cf.acc)}));
+      sign.position.set(px,H+0.25,pz); sign.rotation.y=ry; g.add(sign); }
+    B.box(sw+0.4,sw*0.195+0.3,0.2,0.05,0x2B2F3A,cx,H+0.25,z1+0.18); B.box(0.2,2.1,9.3,0.05,0x2B2F3A,x0-0.18,H+0.25,z0+5.4);
+    /* perlengkapan khas tiap pabrik + corong asap (SMOKE: x, y puncak, z, warna, jari-jari mulut) */
+    if(look==='umum'){
+      for(let i=0;i<3;i++){ const sx=x1+3.4, sz=z0+4+i*5.4; B.add(gCyl(2.2,11,18),0xD8DDE7,sx,5.5,sz); B.add(gCyl(2.3,0.5,18),0xAEB7CB,sx,11.2,sz); B.add(gCyl(0.25,1.2,8),0x9AA3BA,sx,12,sz);
+        for(const k of [-1,1]) B.box(0.14,5.6,0.14,0.02,0x8A93A8,sx-1.6,2.8,sz+k*1.6); B.box(3.4,0.2,0.6,0.03,0x9AA3BA,sx-3.0,11.0,sz); }
+      const chx=x1-3, chz=z1-3; for(let k=0;k<6;k++) B.add(gCyl(0.9-k*0.05,2.8,14),k%2?0xE5484D:0xF4F6FB,chx,H+1.4+k*2.8-2.8,chz);
+      SMOKE.src.push({x:chx,y:H+14.6,z:chz,col:[0.88,0.88,0.88],r:0.65,n:18,rise:13,drift:16,rate:0.07});
+    } else if(look==='semen'){
+      /* silo semen besar berjajar di timur + ban berjalan miring ke atap, menara pemanas, cerobong tinggi */
+      for(let i=0;i<3;i++){ const sx=x1+4.2, sz=z0+3.6+i*6.6, h=16; B.add(gCyl(2.8,h,20),0xD5D6D3,sx,h/2,sz); B.add(gCone(2.9,1.6,20),0xB9BBB8,sx,h+0.8,sz); B.add(gCyl(2.95,0.35,20),0x9EA2A6,sx,h*0.55,sz);
+        B.add(gCylT(0.5,1.4,2.2,12),0x9EA2A6,sx,1.6,sz); }
+      { const ax=x1-4, ay=H+0.6, bx=x1+4.2, by=17.4, L=Math.hypot(bx-ax,by-ay), a=Math.atan2(by-ay,bx-ax);
+        const G=new THREE.Mesh(gR(L,0.9,1.4,0.05),M(0x8E949C)); G.position.set((ax+bx)/2,(ay+by)/2,z0+10.2); G.rotation.z=a; G.castShadow=true; g.add(G); }
+      const tx=x0+6, tz=z0+5; B.box(6,22,6,0.1,0xB0B4B8,tx,11,tz); for(let k=0;k<4;k++){ B.add(gCylT(1.6,0.7,2.4,14),0x9EA2A6,tx+1.2,5+k*4.4,tz-1.2); B.box(6.6,0.25,6.6,0.03,0x6B7280,tx,3.2+k*4.4,tz); }
+      B.box(6.4,0.5,6.4,0.05,ACC,tx,22.25,tz);
+      const chx=x0+14, chz=z0+3.4, CH=34; B.add(gCylT(1.0,1.5,CH,16),0xC9CBC9,chx,CH/2,chz); for(const [y,c] of [[CH-1.2,0xE5484D],[CH-3.6,0xF4F6FB],[CH-6.0,0xE5484D]]) B.add(gCyl(1.08,2.4,16),c,chx,y,chz);
+      B.add(gCyl(1.15,0.3,16),0x5B6472,chx,CH,chz);
+      SMOKE.src.push({x:chx,y:CH+0.4,z:chz,col:[0.80,0.77,0.72],r:0.95,n:26,rise:18,drift:28,rate:0.05});
+      SMOKE.src.push({x:tx,y:22.6,z:tz,col:[0.92,0.91,0.88],r:0.8,n:12,rise:7,drift:10,rate:0.09});
+    } else {
+      /* tangki baja tahan karat, ruang ketel dengan dua cerobong uap putih, unit pendingin ruang beku */
+      for(let i=0;i<2;i++) for(let j=0;j<3;j++){ const sx=x1+2.6+i*3.4, sz=z0+3.2+j*4.2; B.add(gCyl(1.35,7.5,18),0xDDE3EA,sx,4.6,sz); B.add(gHemi(1.35,16),0xDDE3EA,sx,8.35,sz);
+        for(const k of [-1,1]) B.box(0.12,0.9,0.12,0.02,0x8A93A8,sx+k*0.9,0.45,sz); B.add(gCyl(1.4,0.12,18),0xAEB7CB,sx,6.2,sz); }
+      const bx=x1+4.8, bz=z0+18; B.box(6.4,5.2,6,0.1,0xE7EBF2,bx,2.6,bz); B.box(6.7,0.3,6.3,0.05,ACC,bx,5.35,bz);
+      for(const [k,h] of [[-1.6,15],[1.6,12]]){ B.add(gCyl(0.55,h,14),0xF4F6FB,bx+k,h/2,bz); B.add(gCyl(0.62,0.6,14),0x9AA3BA,bx+k,h-0.3,bz);
+        SMOKE.src.push({x:bx+k,y:h+0.2,z:bz,col:[1,1,1],r:0.55,n:18,rise:9,drift:12,rate:0.1}); }
+      for(let k=0;k<3;k++){ B.box(1.6,1.2,1.0,0.08,0xC9CED8,x0+16+k*2.2,H+0.9,z0+3); B.add(gCyl(0.42,0.08,14),0x3A3F4E,x0+16+k*2.2,H+1.54,z0+3); }
+    }
+    /* tumpukan produk siap kirim */
+    const pr=rng(strHash(F.id+'#pal')), pk=look==='semen'?'sack':look==='pangan'?'white':'box';
+    for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let l=0;l<(pr()<0.6?2:1);l++) makePallet_static(pk==='box'&&pr()<0.3?'white':pk,pr,2,x0+3+i*1.3,GY+l*1.18,z1+2.4+j*1.3,0.9,g);
+    for(let i=0;i<4;i++) makePallet_static('crate',pr,1,x0+14+i*1.4,GY,z1+2.4,0.9,g);
+    fence(AX1,zr,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,zr+0.2,ex-6,AZ1);
+    for(const [x,z] of [[ex-3.6,z0+2],[ex-3.6,z1-2],[ex+4.5,AZ1-2]]) lamp(x,z);
+    const pkb=pickBox(W,H+1.6,D); pkb.position.set(cx,H/2,cz); g.add(pkb); tagRef(pkb,'factories',F.id);
+    for(const v of V.docks){ const p=pickBox(1.2,3.6,3.2); p.position.set(x0-0.6,PH+1.6,v.d.z); g.add(p); tagRef(p,'factories',F.id); } }
+  /* pohon peneduh di selatan kawasan, satu jenis per pabrik */
+  { let i=0; for(let x=KAWASAN.x0+6;x<KAWASAN.x1-2;x+=11){ const z=-96+(i%2)*1.6; if(LOOK.real) realTree(B,x,z,0.9,['mg','tb','kt'][Math.floor(i/6)%3]); else { B.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); B.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } i++; } }
   const fm=FN.build(.8); fm.material.transparent=true; fm.material.opacity=0.55; g.add(fm);
-  for(const [x,z] of [[AX1+3,-128],[ex-9,-128],[ex-9,-112],[x1+2,AZ1+4]]) if(LOOK.real) realTree(B,x,z,0.9,0); else { B.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); B.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); }
-  for(const [x,z] of [[ex-3.6,-132],[ex-3.6,-118],[ex+4.5,AZ1-2],[x1-6,AZ0+1.5]]){ B.add(gCyl(0.07,6,6),0x9AA3BA,x,3,z); B.box(0.5,0.12,0.25,0.03,0x5A6178,x,6,z); View.lampPts.push([x,5.8,z]); }
   const bm=B.build(.7); bm.castShadow=true; bm.receiveShadow=true; g.add(bm); const lm=LN.build(.6); noTheme(lm); g.add(lm);
-  const pk=pickBox(W,H+1.6,D); pk.position.set(cx,H/2,cz); g.add(pk); tagRef(pk,'factories',F.id);
-  for(const v of V.docks){ const p=pickBox(1.2,3.6,3.2); p.position.set(x0-0.6,PH+1.6,v.d.z); g.add(p); tagRef(p,'factories',F.id); }
-}
-function syncFactory(dt){ const V=View.factory; if(!V) return;
-  for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
+  smokeInit(); }
+function syncFactory(dt){ if(!View.factories) return;
+  for(const V of View.factories) for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
     v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
-    const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } } }
+    const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } }
+  smokeSync(dt); }
+/* ---------- v68: asap corong pabrik (hanya tampilan) ----------
+   Tiap corong memancarkan gumpalan yang naik, membesar, dan hanyut searah angin. Opasitas per gumpalan tidak bisa
+   diatur pada satu InstancedMesh, jadi gumpalan dibagi ke 4 pita umur (Sprites terpisah, opasitas menurun).
+   Warna dikali cahaya hari (malam lebih gelap, tidak memicu bloom), hujan menekan asap ke bawah, angin badai memanjangkannya. */
+const SMOKE={src:[],bands:[],t:0,op:[0.72,0.56,0.38,0.17]};
+const smokeTex=canvasTex(128,128,(x,w,h)=>{ const r=rng(77); x.clearRect(0,0,w,h);
+  for(let i=0;i<9;i++){ const a=r()*6.28, d=r()*22, cx=64+Math.cos(a)*d, cy=64+Math.sin(a)*d, rr=26+r()*16, g=x.createRadialGradient(cx,cy,0,cx,cy,rr);
+    g.addColorStop(0,'rgba(255,255,255,0.55)'); g.addColorStop(0.6,'rgba(255,255,255,0.22)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); } });
+function smokeInit(){ const n=SMOKE.src.reduce((a,s)=>a+s.n,0); for(let b=0;b<4;b++) SMOKE.bands.push(new Sprites(n,1.0,0xFFFFFF,{additive:false,map:smokeTex,colors:true,order:6})); }
+function smokeSync(dt){ if(!SMOKE.bands.length) return; SMOKE.t+=dt; const E=ENV.cur, night=E?E.n:0, wx=Store.weather.condition, wet=wx==='rain'||wx==='storm'?1:0;
+  const wind=Math.min(3,(Store.weather.windKmh||8)/10), lf=1-0.7*night, wdx=0.94, wdz=-0.34, cnt=[0,0,0,0], keep=LOWP?0.6:1;
+  for(const s of SMOKE.src){ const n=Math.max(4,Math.round(s.n*keep));
+    for(let k=0;k<n;k++){ const life=(SMOKE.t*s.rate+k/n)%1, b=Math.min(3,Math.floor(life*4)), q=Math.pow(life,1.35), sw=Math.sin(SMOKE.t*0.7+k*1.9)*life*1.4;
+      const y=s.y+life*s.rise*(wet?0.6:1)*(1-0.25*q), dr=q*s.drift*(0.55+0.45*wind);
+      const S=SMOKE.bands[b], i=cnt[b]++; const jit=0.8+0.4*((k*0.618)%1); S.set(i,s.x+wdx*dr-wdz*sw,y,s.z+wdz*dr+wdx*sw,(s.r*2.6+life*s.r*11)*jit);
+      S.color(i,s.col[0]*lf,s.col[1]*lf,s.col[2]*lf); } }
+  for(let b=0;b<4;b++){ const S=SMOKE.bands[b]; S.m.visible=cnt[b]>0; S.m.material.opacity=SMOKE.op[b]*(wet?0.7:1); if(cnt[b]) S.update(cnt[b]); } }
 
 /* ---------- v52: perlengkapan K3 gudang (hanya tampilan) ----------
    APAR di dinding dock, rambu wajib APD & batas kecepatan di gerbang, polisi tidur di lajur halaman, cermin cembung,

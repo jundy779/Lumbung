@@ -898,14 +898,18 @@ function buildCityView(){
       if(i<2) View.barriers.push({piv,x:bx,z:bz+dir*1.6,open:0,dir,car:i===0}); }
     g.add(BP.build(.6));
     /* v55: jalan penghubung pabrik pemasok (non-tol): dari halaman pabrik ke barat, lalu simpang tiga di Jl. Lingkar Utara. Tidak menyentuh badan tol. */
-    { const LW=3.2, xe=FACTORY_CONFIG.exitX-6, zl=LINK.z, zn=ZHW+RW/2;
+    { const LW=3.2, xe=KAWASAN.x1, zl=LINK.z, zn=ZHW+RW/2;   /* v68: diteruskan sebagai Jl. Kawasan Industri sampai ujung timur kawasan */
       strip(LINK.x-LW,xe,zl-LW,zl+LW); strip(LINK.x-LW,LINK.x+LW,zn,zl+LW);
       for(let x=LINK.x+LW+3;x<xe-2;x+=6) L.box(2.4,0.01,0.12,0,W,x+1.2,0.045,zl);
       for(let z=zl-LW-3;z>zn+3;z-=6) L.box(0.12,0.01,2.4,0,W,LINK.x,0.045,z-1.2);
       for(const s of [-1,1]){ L.box(xe-(LINK.x+LW),0.01,0.12,0,W,(xe+LINK.x+LW)/2,0.045,zl+s*(LW-0.25)); L.box(0.12,0.01,zl-LW-zn,0,W,LINK.x+s*(LW-0.25),0.045,(zl-LW+zn)/2); }
       L.box(LW*2-0.6,0.01,0.4,0,W,LINK.x,0.046,zn+1.1);   /* garis henti di mulut simpang */
       const P=new Parts(); P.add(gCyl(0.06,2.4,8),0x9AA3BA,LINK.x+LW+1.2,1.2,zn+5.5); g.add(P.build(.6));
-      kBack(kSign(g,'Jl. Penghubung Pabrik','Bukan jalan tol',LINK.x+LW+1.2,2.75,zn+5.5,0,3.4,1.1,'#0E7C4A'),3.4,1.1); }
+      kBack(kSign(g,'Jl. Penghubung Pabrik','Bukan jalan tol',LINK.x+LW+1.2,2.75,zn+5.5,0,3.4,1.1,'#0E7C4A'),3.4,1.1);
+      /* v68: ujung timur Jl. Kawasan Industri = palang jalan buntu, papan nama kawasan di gerbang barat */
+      for(let i=0;i<6;i++) L.box(0.25,0.9,LW*2/6-0.02,0.02,i%2?0xE5484D:0xF4F6FB,xe-0.3,0.55,zl-LW+LW/6+i*LW*2/6); for(const k of [-1,1]) L.box(0.12,1.2,0.12,0.03,0x8E97AC,xe-0.3,0.6,zl+k*(LW-0.1));
+      { const sx=KAWASAN.x0-3, sz=zl-LW-1.4, Q=new Parts(); for(const k of [-1,1]) Q.add(gCyl(0.07,2.6,8),0x9AA3BA,sx+k*1.9,1.3,sz); g.add(Q.build(.6));
+        kBack(kSign(g,KAWASAN.name,'Pabrik semen · pangan · pemasok',sx,2.95,sz,0,4.4,1.1,'#0E7C4A'),4.4,1.1); } }
     /* v57: Simpang Susun Citeureup. Ramp beton digambar mengikuti jalur RAMPS (c_sim) supaya mobil selalu tepat di atas perkerasannya.
        Bagian ramp yang masih di badan tol tertutup permukaan tol (sedikit lebih rendah), di luar itu ramp punya marka tepi & guardrail sendiri. */
     { const RX=RAMP.x, zc=RAMP.zA-RAMP.R, zB=RAMP.zB, PV=new Parts(), PA=new Parts(), RP=new Parts(), U=gR(1,0.04,1,0);
@@ -1094,7 +1098,7 @@ function outskirtsBlocked(x,z,m=0){
   if(x>-266-m&&x<266+m&&z>-126-m&&z<202+m) return true;                        /* kota */
   if(Math.abs(z-ZHW)<15+m) return true;   /* v65.2: jalan lingkar & tol sampai tepi dunia */                                 /* Jalan Lingkar Utara & tol */
   if(x>296-m&&x<370+m&&Math.abs(z-ZHW)<30+m) return true;                       /* gerbang tol */
-  if(x>636-m&&x<722+m&&z>-156-m&&z<-96+m) return true;                         /* v51: pabrik pemasok */
+  if(x>636-m&&x<KAWASAN.x1+8+m&&z>-156-m&&z<-92+m) return true;               /* v51/v68: Kawasan Industri Citeureup */
   if(x>RAMP.xD-16-m&&x<RAMP.xM+20+m&&z<ZHW-6&&z>RAMP.zA-RAMP.R-6-m) return true;   /* v57: simpang susun Citeureup */
   if(Math.abs(x-RAMP.x)<10+m&&z<ZHW) return true;                                /* v57: jalan lokal Citeureup */
   if(x>RAMPW.xM1-14-m&&x<RAMPW.xD+16+m&&z>ZHW&&z<RAMPW.zI+6+m) return true;          /* v65: ramp arah Bogor (selatan) */

@@ -289,13 +289,24 @@ function personRecord(site,R,role,o){
    Sebagian truk bongkar tidak muncul dari ujung tol, tetapi dimuat dulu di dock pabrik ini lalu keluar lewat
    celah guardrail ke lajur barat tol. Lajur itu di timur titik muncul truk (x 620), jadi truk pabrik tidak
    berpapasan dengan arus lain saat bergabung; satu truk keluar pada satu waktu (`leaving`). */
-const FACTORY_CONFIG={id:'PBK-01',name:'Pabrik Pemasok Jagorawi',type:'Pabrik pemasok',address:'Jl. Raya Jagorawi Km 44, Citeureup',
-  x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5]};
+/* v68: Kawasan Industri Citeureup = tiga pabrik berderet di selatan tol, dihubungkan Jl. Kawasan Industri (z = LINK.z)
+   yang mengalir ke barat sampai Jl. Penghubung Pabrik. Geometri tiap pabrik sama dengan PBK-01: dock di x0−6,4,
+   lajur keluar di x0−17. `items` = barang yang diproduksi (null = umum); pabrik hanya mengirim ke gudang yang menyimpan
+   barang itu. `look` memilih bentuk gedung & warna asap corong (hanya tampilan). Koordinat dunia. */
+const FACTORIES=[
+  {id:'PBK-01',name:'Pabrik Pemasok Jagorawi',type:'Pabrik pemasok',address:'Jl. Raya Jagorawi Km 44, Citeureup',
+    x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5],look:'umum',items:null,acc:'#0E7C4A'},
+  {id:'PBK-02',name:'Pabrik Semen Bukit Kapur',type:'Pabrik semen & bahan bangunan',address:'Kawasan Industri Citeureup Blok B',
+    x0:740,x1:772,z0:-134,z1:-112,H:8.4,dockX:733.6,exitX:723,dz:[-130.5,-125.5,-120.5],look:'semen',items:['Semen 50 kg','Helm Proyek'],acc:'#5B6472'},
+  {id:'PBK-03',name:'Pabrik Pangan Sawah Segar',type:'Pabrik makanan & minuman',address:'Kawasan Industri Citeureup Blok C',
+    x0:806,x1:838,z0:-134,z1:-112,H:7.6,dockX:799.6,exitX:789,dz:[-130.5,-125.5,-120.5],look:'pangan',items:['Air Mineral 24-pak','Botol Air 600ml','Kacang Polong Beku 10 kg','Beras 50 kg'],acc:'#C2410C'}];
+const FACTORY_CONFIG=FACTORIES[0];
+const KAWASAN={name:'Kawasan Industri Citeureup',x0:FACTORIES[0].exitX-6,x1:FACTORIES[FACTORIES.length-1].x1+14};   /* ujung timur Jl. Kawasan Industri */
 /* dock di sisi barat gedung (menghadap kamera bawaan); truk mundur ke dock menghadap barat, keluar maju ke barat lalu ke utara */
-function createFactory(){ const C=FACTORY_CONFIG;
+function createFactory(){ for(const C of FACTORIES){
   const F={kind:'factory',id:C.id,name:C.name,type:C.type,address:C.address,x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,H:C.H,exitX:C.exitX,
-    docks:C.dz.map((z,i)=>({code:'P'+(i+1),x:C.dockX,z,truckId:null})),leaving:null,shipped:0,pallets:0,byClass:{}};
-  return Store.add('factories',F); }
+    docks:C.dz.map((z,i)=>({code:'P'+(i+1),x:C.dockX,z,truckId:null,fid:C.id})),leaving:null,shipped:0,pallets:0,byClass:{}};
+  hidden(F,'cfg',C); Store.add('factories',F); } }
 /* ---------- toko / mal tujuan pengiriman (data) ---------- */
 const STORE_CONFIG=[
   {id:'TK-01',name:'Segar Mart',type:'Supermarket',address:'Jl. Raya Bogor Km 32',gx:2,gz:0,W:14,D:10,H:5.2,color:'#16A34A'},

@@ -24,7 +24,7 @@ function i18nNames(){
   try{ CITIES.forEach(add); CUSTOMERS.forEach(add); DRIVERS.forEach(add); WORKERS.forEach(add); CARRIERS.forEach(c=>add(c.name)); }catch(_){}
   try{ SITE_CONFIG.forEach(c=>{ add(c.name); add(c.address); add(c.type); (c.inventory||[]).forEach(i=>add(i[0])); }); }catch(_){}
   try{ STORE_CONFIG.forEach(c=>{ add(c.name); add(c.address); add(c.type); }); }catch(_){}
-  try{ const c=FACTORY_CONFIG; add(c.name); add(c.address); add(c.type); }catch(_){}
+  try{ for(const c of FACTORIES){ add(c.name); add(c.address); add(c.type); } add(KAWASAN.name); }catch(_){}
   try{ KAMPUNG.wNames.forEach(add); add('Masjid Al-Hikmah'); }catch(_){}
   try{ SORT_DEST.forEach(d=>add(d.name)); }catch(_){}
   try{ Object.values(ROAD_NAMES_H).forEach(add); Object.values(ROAD_NAMES_V).forEach(add); }catch(_){}
