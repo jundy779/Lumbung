@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v69):** proses pabrik: lini produksi dengan jadwal henti, gudang barang jadi, forklift muat palet demi palet, checker segel & surat jalan, jembatan timbang (`F.pr`, `factoryTick`, `wbBlock`, pemeriksa `pabrik`).
+
 **Selesai (v68):** Kawasan Industri Citeureup: PBK-02 semen & PBK-03 pangan ikut jadi asal truk (hanya barang yang disimpan gudang tujuan), Jl. Kawasan Industri satu arah dengan satu truk keluar sekaligus, corong asap berasap (`SMOKE`). Perbaikan `rampBlock` lajur tol arah Bogor.
 
 **Selesai (v67):** bloom lampu malam (`BLOOM`, `renderFrame`, menu Pendar lampu malam), otomatis mati di HP/Mode Ringan dan saat perangkat berat. Hanya tampilan.

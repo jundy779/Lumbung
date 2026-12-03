@@ -1,5 +1,16 @@
 # Changelog
 
+## v69 · 3 Des 2026
+Pabrik sekarang benar-benar bekerja: ada produksi, gudang barang jadi, forklift muat, checker, segel, dan jembatan timbang. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
+
+- **Lini produksi.** Tiap pabrik punya lini dengan kapasitas sendiri: Pabrik Pemasok Jagorawi 40 palet/jam, Pabrik Semen Bukit Kapur 24 palet/jam (mesin pengantong semen & palletizer), Pabrik Pangan Sawah Segar 32 palet/jam (lini pengisian, pengemasan & pembekuan). Palet jadi masuk gudang barang jadi di dalam gedung.
+- **Jadwal henti seperti pabrik sungguhan.** Lini berhenti sebentar saat serah terima shift (06.00, 14.00, 22.00), saat perawatan kiln & packer pabrik semen (02.00–03.00), saat sanitasi lini (CIP) pabrik pangan (03.00–03.40), dan saat gudang barang jadi penuh. Lampu andon di gedung berubah warna sesuai status, dan asap corong menipis saat lini berhenti.
+- **Truk dimuat palet demi palet.** Forklift pabrik mengambil palet dari gudang barang jadi, keluar lewat pintu dock, masuk ke bak truk, menaruh palet dari yang paling dalam, lalu mundur. Palet di bak muncul satu per satu. Pabrik Pemasok Jagorawi punya dua forklift, pabrik lain satu. Bila stok barang jadi habis, truk menunggu produksi.
+- **Checker dock.** Petugas berdiri di platform di antara dock, mencatat saat muat, lalu menyegel pintu dan menyerahkan surat jalan sebelum truk berangkat.
+- **Jembatan timbang.** Truk yang keluar kawasan berhenti di Pos Timbang di Jl. Penghubung Pabrik. Layar menampilkan berat (tara truk + muatan), palang naik setelah ditimbang.
+- Panel pabrik menampilkan status lini, produksi hari ini, stok barang jadi, rata-rata waktu muat, alur proses, status tiap dock, dan tugas tiap forklift. Status truk kini lebih rinci (merapat, dimuat x/n, menunggu produksi, segel & surat jalan, timbang keluar). Sinematik punya shot forklift memuat truk dan truk di jembatan timbang.
+- Pemeriksa keselamatan ke-32 `pabrik`: forklift hanya boleh masuk bak truk yang siap, truk tidak boleh keluar sebelum penuh, dan tidak boleh melewati jembatan timbang tanpa ditimbang.
+
 ## v68 · 3 Des 2026
 Kawasan Industri Citeureup: dua pabrik baru ikut mengirim truk ke gudang, dan corong asapnya berasap. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
 

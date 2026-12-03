@@ -370,7 +370,22 @@ Object.assign(I18N_EN,{
   'lalu lintas umum':'general traffic','Jalan akses tol':'Toll access road','menuju Jl. Lingkar Utara':'towards Jl. Lingkar Utara','jalan akses kawasan gudang':'warehouse district access road',
   /* v55: jalan penghubung pabrik, mobil di arteri & tol */
   'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
+  /* v69: proses pabrik */
+  'Merapat di dock pabrik':'Docking at plant','Segel & surat jalan':'Seal & delivery note','Antre keluar kawasan':'Queuing to leave estate','Menunggu produksi':'Waiting for production',
+  'Dimuat di pabrik {0}/{1}':'Loading at plant {0}/{1}','Timbang keluar':'Exit weighing','Produksi berjalan':'Production running','Serah terima shift':'Shift handover','Lini berhenti':'Line stopped',
+  'Gudang barang jadi penuh':'Finished goods store full','Perawatan kiln & packer terjadwal':'Scheduled kiln & packer maintenance','Sanitasi lini (CIP)':'Line sanitation (CIP)',
+  'Lini perakitan & pengemasan barang umum':'General goods assembly & packing line','Mesin pengantong semen (rotary packer) & palletizer':'Cement bagging machine (rotary packer) & palletizer','Lini pengisian & pengemasan pangan':'Food filling & packing line',
+  '{0} palet/jam':'{0} pallets/hour','Produksi hari ini':'Produced today','Gudang barang jadi':'Finished goods store','/ {0} palet':'/ {0} pallets','Rata-rata waktu muat':'Average loading time','menit':'minutes',
+  'Alur proses':'Process flow','simulasi':'simulation','Lini produksi menghasilkan palet barang jadi':'The production line makes finished-goods pallets','Palet masuk gudang barang jadi':'Pallets go into the finished goods store',
+  'Truk merapat di dock muat':'The truck docks at a loading bay','Forklift memuat palet satu per satu':'A forklift loads the pallets one by one','Checker menghitung, menyegel, dan menyerahkan surat jalan':'The checker counts, seals, and hands over the delivery note',
+  'Truk ditimbang di Pos Timbang, lalu keluar kawasan':'The truck is weighed at the weighbridge, then leaves the estate','{0}/{1} terisi':'{0}/{1} occupied','Forklift muat':'Loading forklifts','{0} unit':'{0} units',
+  'Di gudang barang jadi':'In the finished goods store','Mengambil palet barang jadi':'Picking a finished-goods pallet','Membawa palet ke truk':'Carrying a pallet to the truck','Menaruh palet di bak truk':'Placing a pallet in the truck','Kembali ke gudang':'Returning to the store',
+  'Lini':'Line','Kapasitas lini':'Line capacity','Jadwal henti':'Planned stops','Tidak ada':'None','serah terima shift {0}, {1}, {2}':'shift handover {0}, {1}, {2}',
+  'Pos Timbang, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)':'Weighbridge, Factory Link Road, then Jl. Lingkar Utara (not a toll road)','lalu Jl. Lingkar Utara (bukan tol)':'then Jl. Lingkar Utara (not a toll road)',
+  'Merapat':'Docking','Dimuat {0}/{1}':'Loading {0}/{1}','Antre keluar':'Queuing to leave','Forklift memuat truk di {0}':'Forklift loading a truck at {0}','palet ke-{0}':'pallet #{0}','{0} ditimbang keluar':'{0} being weighed out','Pos Timbang {0}':'{0} weighbridge',
+  '{0} selesai dimuat di {1} ({2} palet)':'{0} finished loading at {1} ({2} pallets)','periksa & segel':'check & seal','{0} ditimbang keluar di Pos Timbang Kawasan':'{0} weighed out at the estate weighbridge',
   /* v68: Kawasan Industri Citeureup */
+  'SIAP':'READY','MENIMBANG':'WEIGHING','{0} kg':'{0} kg','Pos Timbang':'Weighbridge','Jembatan timbang kawasan':'Estate weighbridge',
   'Produk':'Products','Barang umum gudang':'General warehouse goods','Kawasan':'Estate','Jl. Kawasan Industri':'Industrial Estate Road','lalu Jl. Lingkar Utara (bukan tol)':'then Jl. Lingkar Utara (not a toll road)',
   'Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)':'Industrial Estate Road, Factory Link Road, then Jl. Lingkar Utara (not a toll road)',
   '{0} keluar kawasan':'{0} leaving the estate','Keluar kawasan':'Leaving estate','satu arah ke barat':'one-way westbound','{0} pabrik':'{0} plants','jalan buntu di ujung timur':'dead end at the east end',

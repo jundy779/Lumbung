@@ -292,14 +292,19 @@ function personRecord(site,R,role,o){
 /* v68: Kawasan Industri Citeureup = tiga pabrik berderet di selatan tol, dihubungkan Jl. Kawasan Industri (z = LINK.z)
    yang mengalir ke barat sampai Jl. Penghubung Pabrik. Geometri tiap pabrik sama dengan PBK-01: dock di x0−6,4,
    lajur keluar di x0−17. `items` = barang yang diproduksi (null = umum); pabrik hanya mengirim ke gudang yang menyimpan
-   barang itu. `look` memilih bentuk gedung & warna asap corong (hanya tampilan). Koordinat dunia. */
+   barang itu. `look` memilih bentuk gedung & warna asap corong (hanya tampilan). Koordinat dunia.
+   v69: `line` nama lini produksi, `rate` palet/jam saat lini jalan, `fgCap` kapasitas gudang barang jadi, `forks` jumlah
+   forklift muat (dock dibagi rata), `stop` jendela henti terjadwal [jam mulai, jam selesai, alasan]. */
 const FACTORIES=[
   {id:'PBK-01',name:'Pabrik Pemasok Jagorawi',type:'Pabrik pemasok',address:'Jl. Raya Jagorawi Km 44, Citeureup',
-    x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5],look:'umum',items:null,acc:'#0E7C4A'},
+    x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5],look:'umum',items:null,acc:'#0E7C4A',
+    line:'Lini perakitan & pengemasan barang umum',rate:40,fgCap:32,forks:2,stop:[]},
   {id:'PBK-02',name:'Pabrik Semen Bukit Kapur',type:'Pabrik semen & bahan bangunan',address:'Kawasan Industri Citeureup Blok B',
-    x0:740,x1:772,z0:-134,z1:-112,H:8.4,dockX:733.6,exitX:723,dz:[-130.5,-125.5,-120.5],look:'semen',items:['Semen 50 kg','Helm Proyek'],acc:'#5B6472'},
+    x0:740,x1:772,z0:-134,z1:-112,H:8.4,dockX:733.6,exitX:723,dz:[-130.5,-125.5,-120.5],look:'semen',items:['Semen 50 kg','Helm Proyek'],acc:'#5B6472',
+    line:'Mesin pengantong semen (rotary packer) & palletizer',rate:24,fgCap:24,forks:1,stop:[[2,3,'Perawatan kiln & packer terjadwal']]},
   {id:'PBK-03',name:'Pabrik Pangan Sawah Segar',type:'Pabrik makanan & minuman',address:'Kawasan Industri Citeureup Blok C',
-    x0:806,x1:838,z0:-134,z1:-112,H:7.6,dockX:799.6,exitX:789,dz:[-130.5,-125.5,-120.5],look:'pangan',items:['Air Mineral 24-pak','Botol Air 600ml','Kacang Polong Beku 10 kg','Beras 50 kg'],acc:'#C2410C'}];
+    x0:806,x1:838,z0:-134,z1:-112,H:7.6,dockX:799.6,exitX:789,dz:[-130.5,-125.5,-120.5],look:'pangan',items:['Air Mineral 24-pak','Botol Air 600ml','Kacang Polong Beku 10 kg','Beras 50 kg'],acc:'#C2410C',
+    line:'Lini pengisian & pengemasan pangan',rate:32,fgCap:28,forks:1,stop:[[3,3.67,'Sanitasi lini (CIP)']]}];
 const FACTORY_CONFIG=FACTORIES[0];
 const KAWASAN={name:'Kawasan Industri Citeureup',x0:FACTORIES[0].exitX-6,x1:FACTORIES[FACTORIES.length-1].x1+14};   /* ujung timur Jl. Kawasan Industri */
 /* dock di sisi barat gedung (menghadap kamera bawaan); truk mundur ke dock menghadap barat, keluar maju ke barat lalu ke utara */

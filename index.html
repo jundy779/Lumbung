@@ -213,6 +213,9 @@ svg{display:block}
 .flrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0}
 .flrow b{width:42px}.flrow span{flex:1;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .flrow .bar{width:54px;margin:0}
+/* v69 · alur proses pabrik */
+.fsteps{margin:6px 0 4px;padding-left:20px;display:grid;gap:3px;font-size:12px;color:var(--ink-2)}
+.fsteps li::marker{color:var(--blue);font-weight:700}
 
 .track{left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:min(760px,calc(100% - 32px - 390px));padding:14px 16px;display:flex;gap:16px;align-items:stretch}
 .track .main{flex:1;min-width:0}
@@ -1002,7 +1005,7 @@ const SCHEMA={
   trucks:    r=>({id:r.id,siteId:r.siteId,carrier:r.carrier.name,truckClass:r.cls,capacityPallets:typeof truckCap==='function'?truckCap(r):6,driver:r.driver,plate:r.plate,state:r.state,mode:r.mode,dockId:r.dockId,shipmentId:r.shipmentId,palletsDone:r.done,palletsTotal:r.total,cargo:r.cargo.filter(Boolean),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),rearDoors:r.doorsT>0.99?'open':r.doorsT<0.01?'closed':'moving'}),
   forklifts: r=>({id:r.id,siteId:r.siteId,label:r.short,type:r.role==='reach'?'reach-truck':r.role==='jack'?'pallet-jack':r.role==='drive'?'drive-unit':(Store.get('sites',r.siteId)||{}).profile==='robotic'?'agv':'counterbalance',task:r.task,charging:r.charging,battery:Math.round(r.battery),carryingPalletId:r.carryingPalletId,forkHeight:r2(r.lift),position:{x:r2(r.pos.x),z:r2(r.pos.z)},heading:r2(r.heading),speedMs:r2(r.v),movesToday:r.moves}),
   people:    r=>({id:r.id,siteId:r.siteId,name:r.name,role:r.role,shift:r.shift,activity:r.doing,position:{x:r2(r.pos.x),z:r2(r.pos.z)},speedMs:r2(r.v)}),
-  factories: r=>({id:r.id,name:r.name,type:r.type,address:r.address,docks:r.docks.map(d=>({code:d.code,truckId:d.truckId})),trucksLoadedToday:r.shipped,palletsToday:r.pallets}),
+  factories: r=>({id:r.id,name:r.name,type:r.type,address:r.address,docks:r.docks.map(d=>({code:d.code,truckId:d.truckId})),trucksLoadedToday:r.shipped,palletsToday:r.pallets,production:typeof factorySummary==='function'?factorySummary(r):null}),
   shipments: r=>({id:r.id,siteId:r.siteId,truckId:r.truckId,direction:r.direction,customer:r.customer,origin:r.origin,destination:r.destination,status:r.status,palletsTotal:r.total,createdAt:r.createdAt})
 };
 const publicRecord=rec=>{ const t=Store.tableOf(rec); return SCHEMA[t]?SCHEMA[t](rec):rec; };
@@ -1478,7 +1481,22 @@ Object.assign(I18N_EN,{
   'lalu lintas umum':'general traffic','Jalan akses tol':'Toll access road','menuju Jl. Lingkar Utara':'towards Jl. Lingkar Utara','jalan akses kawasan gudang':'warehouse district access road',
   /* v55: jalan penghubung pabrik, mobil di arteri & tol */
   'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
+  /* v69: proses pabrik */
+  'Merapat di dock pabrik':'Docking at plant','Segel & surat jalan':'Seal & delivery note','Antre keluar kawasan':'Queuing to leave estate','Menunggu produksi':'Waiting for production',
+  'Dimuat di pabrik {0}/{1}':'Loading at plant {0}/{1}','Timbang keluar':'Exit weighing','Produksi berjalan':'Production running','Serah terima shift':'Shift handover','Lini berhenti':'Line stopped',
+  'Gudang barang jadi penuh':'Finished goods store full','Perawatan kiln & packer terjadwal':'Scheduled kiln & packer maintenance','Sanitasi lini (CIP)':'Line sanitation (CIP)',
+  'Lini perakitan & pengemasan barang umum':'General goods assembly & packing line','Mesin pengantong semen (rotary packer) & palletizer':'Cement bagging machine (rotary packer) & palletizer','Lini pengisian & pengemasan pangan':'Food filling & packing line',
+  '{0} palet/jam':'{0} pallets/hour','Produksi hari ini':'Produced today','Gudang barang jadi':'Finished goods store','/ {0} palet':'/ {0} pallets','Rata-rata waktu muat':'Average loading time','menit':'minutes',
+  'Alur proses':'Process flow','simulasi':'simulation','Lini produksi menghasilkan palet barang jadi':'The production line makes finished-goods pallets','Palet masuk gudang barang jadi':'Pallets go into the finished goods store',
+  'Truk merapat di dock muat':'The truck docks at a loading bay','Forklift memuat palet satu per satu':'A forklift loads the pallets one by one','Checker menghitung, menyegel, dan menyerahkan surat jalan':'The checker counts, seals, and hands over the delivery note',
+  'Truk ditimbang di Pos Timbang, lalu keluar kawasan':'The truck is weighed at the weighbridge, then leaves the estate','{0}/{1} terisi':'{0}/{1} occupied','Forklift muat':'Loading forklifts','{0} unit':'{0} units',
+  'Di gudang barang jadi':'In the finished goods store','Mengambil palet barang jadi':'Picking a finished-goods pallet','Membawa palet ke truk':'Carrying a pallet to the truck','Menaruh palet di bak truk':'Placing a pallet in the truck','Kembali ke gudang':'Returning to the store',
+  'Lini':'Line','Kapasitas lini':'Line capacity','Jadwal henti':'Planned stops','Tidak ada':'None','serah terima shift {0}, {1}, {2}':'shift handover {0}, {1}, {2}',
+  'Pos Timbang, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)':'Weighbridge, Factory Link Road, then Jl. Lingkar Utara (not a toll road)','lalu Jl. Lingkar Utara (bukan tol)':'then Jl. Lingkar Utara (not a toll road)',
+  'Merapat':'Docking','Dimuat {0}/{1}':'Loading {0}/{1}','Antre keluar':'Queuing to leave','Forklift memuat truk di {0}':'Forklift loading a truck at {0}','palet ke-{0}':'pallet #{0}','{0} ditimbang keluar':'{0} being weighed out','Pos Timbang {0}':'{0} weighbridge',
+  '{0} selesai dimuat di {1} ({2} palet)':'{0} finished loading at {1} ({2} pallets)','periksa & segel':'check & seal','{0} ditimbang keluar di Pos Timbang Kawasan':'{0} weighed out at the estate weighbridge',
   /* v68: Kawasan Industri Citeureup */
+  'SIAP':'READY','MENIMBANG':'WEIGHING','{0} kg':'{0} kg','Pos Timbang':'Weighbridge','Jembatan timbang kawasan':'Estate weighbridge',
   'Produk':'Products','Barang umum gudang':'General warehouse goods','Kawasan':'Estate','Jl. Kawasan Industri':'Industrial Estate Road','lalu Jl. Lingkar Utara (bukan tol)':'then Jl. Lingkar Utara (not a toll road)',
   'Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)':'Industrial Estate Road, Factory Link Road, then Jl. Lingkar Utara (not a toll road)',
   '{0} keluar kawasan':'{0} leaving the estate','Keluar kawasan':'Leaving estate','satu arah ke barat':'one-way westbound','{0} pabrik':'{0} plants','jalan buntu di ujung timur':'dead end at the east end',
@@ -1790,14 +1808,19 @@ function personRecord(site,R,role,o){
 /* v68: Kawasan Industri Citeureup = tiga pabrik berderet di selatan tol, dihubungkan Jl. Kawasan Industri (z = LINK.z)
    yang mengalir ke barat sampai Jl. Penghubung Pabrik. Geometri tiap pabrik sama dengan PBK-01: dock di x0−6,4,
    lajur keluar di x0−17. `items` = barang yang diproduksi (null = umum); pabrik hanya mengirim ke gudang yang menyimpan
-   barang itu. `look` memilih bentuk gedung & warna asap corong (hanya tampilan). Koordinat dunia. */
+   barang itu. `look` memilih bentuk gedung & warna asap corong (hanya tampilan). Koordinat dunia.
+   v69: `line` nama lini produksi, `rate` palet/jam saat lini jalan, `fgCap` kapasitas gudang barang jadi, `forks` jumlah
+   forklift muat (dock dibagi rata), `stop` jendela henti terjadwal [jam mulai, jam selesai, alasan]. */
 const FACTORIES=[
   {id:'PBK-01',name:'Pabrik Pemasok Jagorawi',type:'Pabrik pemasok',address:'Jl. Raya Jagorawi Km 44, Citeureup',
-    x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5],look:'umum',items:null,acc:'#0E7C4A'},
+    x0:668,x1:706,z0:-134,z1:-110,H:7.2,dockX:661.6,exitX:651,dz:[-130.5,-125.5,-120.5,-115.5],look:'umum',items:null,acc:'#0E7C4A',
+    line:'Lini perakitan & pengemasan barang umum',rate:40,fgCap:32,forks:2,stop:[]},
   {id:'PBK-02',name:'Pabrik Semen Bukit Kapur',type:'Pabrik semen & bahan bangunan',address:'Kawasan Industri Citeureup Blok B',
-    x0:740,x1:772,z0:-134,z1:-112,H:8.4,dockX:733.6,exitX:723,dz:[-130.5,-125.5,-120.5],look:'semen',items:['Semen 50 kg','Helm Proyek'],acc:'#5B6472'},
+    x0:740,x1:772,z0:-134,z1:-112,H:8.4,dockX:733.6,exitX:723,dz:[-130.5,-125.5,-120.5],look:'semen',items:['Semen 50 kg','Helm Proyek'],acc:'#5B6472',
+    line:'Mesin pengantong semen (rotary packer) & palletizer',rate:24,fgCap:24,forks:1,stop:[[2,3,'Perawatan kiln & packer terjadwal']]},
   {id:'PBK-03',name:'Pabrik Pangan Sawah Segar',type:'Pabrik makanan & minuman',address:'Kawasan Industri Citeureup Blok C',
-    x0:806,x1:838,z0:-134,z1:-112,H:7.6,dockX:799.6,exitX:789,dz:[-130.5,-125.5,-120.5],look:'pangan',items:['Air Mineral 24-pak','Botol Air 600ml','Kacang Polong Beku 10 kg','Beras 50 kg'],acc:'#C2410C'}];
+    x0:806,x1:838,z0:-134,z1:-112,H:7.6,dockX:799.6,exitX:789,dz:[-130.5,-125.5,-120.5],look:'pangan',items:['Air Mineral 24-pak','Botol Air 600ml','Kacang Polong Beku 10 kg','Beras 50 kg'],acc:'#C2410C',
+    line:'Lini pengisian & pengemasan pangan',rate:32,fgCap:28,forks:1,stop:[[3,3.67,'Sanitasi lini (CIP)']]}];
 const FACTORY_CONFIG=FACTORIES[0];
 const KAWASAN={name:'Kawasan Industri Citeureup',x0:FACTORIES[0].exitX-6,x1:FACTORIES[FACTORIES.length-1].x1+14};   /* ujung timur Jl. Kawasan Industri */
 /* dock di sisi barat gedung (menghadap kamera bawaan); truk mundur ke dock menghadap barat, keluar maju ke barat lalu ke utara */
@@ -2114,7 +2137,7 @@ function facDock(t){ const F=t.facId&&factoryOf(t.facId); return {F,d:F&&t.fac?F
 /* satu truk keluar dari seluruh kawasan pada satu waktu: Jl. Kawasan Industri dipakai bersama sampai x 640 */
 const facLeaving=t=>Store.all('factories').some(F=>F.leaving&&F.leaving!==t.id);
 function factoryStart(site,t,F,d,sh){ d.truckId=t.id; t.fac=d.code; t.facId=F.id; t.state='factory'; t.pos.set(d.x-site.ox,0,d.z-site.oz); t.heading=-Math.PI/2; t.v=0; t.path=null; t.s=0;
-  t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=14+RAND()*10; t.facT=0; if(sh){ sh.origin=F.name; sh.factoryId=F.id; }
+  t.presence=0; t.doorsT=1; t.wantDoors=1; t.wait=0; t.facT=0; t.fp='arrive'; t.facN=0; t.facW=0; t.facS=0; t.facHold=false; t.wbS=null; t.wbT=0; t.wbDone=false; if(sh){ sh.origin=F.name; sh.factoryId=F.id; }
   const its=facItems(F,site); if(its&&its.length) t.cargo.forEach((pid,k)=>{ const p=pid&&Store.get('pallets',pid), it=its[k%its.length]; if(!p) return;   /* muatan = produk pabrik itu */
     p.item=it.name; p.col=it.col; if(it.sack){ p.packing='sack'; p.layers=2; p.qty=KULI_N; p.kg=KULI_N*50; } }); }
 function factoryRoutePath(site,d,bay){ const F=factoryOf(d.fid), ox=site.ox, oz=site.oz;
@@ -2127,11 +2150,63 @@ function factoryLeft(site,t){ if(t.s>14) for(const F of Store.all('factories')) 
 function factoryStep(site,t,dt){ const {F,d}=facDock(t);
   t.presence=Math.min(1,t.presence+dt*0.45); t.v=0; t.facT=(t.facT||0)+dt;
   if(!F||!d){ t.state='inbound'; t.presence=1; setPath(t,inboundPath(site),false,HWY.vToll,4); t.pos.set(HWY.xEnd-site.ox,0,HWY.zWs-site.oz); t.heading=-Math.PI/2; return; }
-  if(t.wait>0){ t.wait-=dt; if(t.wait<=0) t.wantDoors=0; return; }
-  if(t.doorsT>0.02||facLeaving(t)) return;
+  /* v69: tiba (merapat) → dimuat forklift pabrik palet demi palet → periksa, segel, surat jalan → keluar lewat jembatan timbang */
+  if(t.fp==='arrive'){ if(t.presence>=1){ t.fp='load'; t.facW=0; } return; }
+  if(t.fp==='load'){ t.facW+=dt; if(t.facN>=t.total&&!(F.pr&&F.pr.forks.some(f=>f.d===d&&f.ph!=='in'&&f.ph!=='fetch'))){ t.fp='seal'; t.facS=0; t.wantDoors=0;
+      logEvent(site,`${t.id} selesai dimuat di ${F.name} (${t.total} palet) · periksa & segel`,'#0E7C4A',t); } return; }
+  if(t.fp==='seal'){ t.facS+=dt; if(t.facS<FAC_SEAL||t.doorsT>0.02) return; t.fp='ready'; }
+  if(facLeaving(t)) return;
   F.leaving=t.id; t.state='approach'; t.fromFac=true; t.presence=1; t.fac=null; setPath(t,factoryRoutePath(site,d,t.bay||gatePseudo(site)),false,8,3);
+  { const P=t.path, ci=P.ci; t.wbS=null; for(let s=0;s<P.len;s+=0.5){ if(samplePath(P,s).x+site.ox<=WB.x){ t.wbS=s; break; } } P.ci=ci; t.wbT=0; t.wbDone=t.wbS==null; }
   F.shipped++; F.pallets+=t.total; const c=tClass(t).key; F.byClass[c]=(F.byClass[c]||0)+1;
+  if(F.pr){ F.pr.trucks++; F.pr.lt.push(t.facT); if(F.pr.lt.length>12) F.pr.lt.shift(); }
   logEvent(site,`${t.id} berangkat dari ${F.name} · ${t.total} palet ke ${site.name}`,'#0E7C4A',t); }
+/* ---------- v69: proses produksi & muat pabrik ----------
+   Tiap pabrik: lini produksi menghasilkan palet barang jadi (FG) ke gudang barang jadi di dalam gedung dengan laju
+   `rate` palet/jam, berhenti saat serah terima shift (06/14/22, ±7 mnt), saat jendela perawatan/sanitasi `stop`, dan
+   saat gudang FG penuh. Forklift muat (sim, koordinat dunia) mengambil palet FG di dalam gedung, keluar lewat pintu
+   dock, masuk bak truk sampai titik taruh palet ke-k (paling dalam dulu), menaruh, lalu mundur masuk lagi. Forklift
+   hanya bergerak di lajur dock miliknya (platform + bak truk yang diam), jadi tidak berpapasan dengan apa pun.
+   Bila FG habis truk menunggu (`t.facHold`). Waktu ambil di dalam gudang memakai RNG pabrik sendiri, bukan RAND.
+   Truk keluar berhenti di jembatan timbang WB (x 622, Jl. Penghubung Pabrik) 5,5 dtk sebelum lanjut. */
+const FAC_SHIFT=[6,14,22], FAC_CHG=0.12, FAC_SEAL=8, FAC_V=1.6, WB={x:622,z:LINK.z,stop:5.5};
+function facInit(F){ const C=F.cfg||FACTORY_CONFIG, n=C.forks||1;
+  hidden(F,'pr',{fg:Math.round((C.fgCap||40)*0.6),acc:0,made:0,loaded:0,trucks:0,lt:[],state:'run',why:'',rate:0,rng:rng((SEED^strHash(F.id+'#proses'))>>>0),forks:[]});
+  for(let i=0;i<n;i++){ const docks=F.docks.filter((_,j)=>Math.floor(j*n/F.docks.length)===i), d=docks[0];
+    F.pr.forks.push({i,id:`${F.id}-FL${i+1}`,docks,ph:'in',t:i*2,tid:null,d,k:0,x:F.x0+1.4,z:d.z,h:-Math.PI/2,lift:0.05,carry:false,v:0,pts:null,moves:0}); } }
+function facLine(F,h){ const C=F.cfg||FACTORY_CONFIG;
+  for(const [a,b,why] of C.stop||[]) if(h>=a&&h<b) return {run:0,state:'stop',why};
+  for(const s of FAC_SHIFT) if(((h-s)%24+24)%24<FAC_CHG) return {run:0,state:'shift',why:'Serah terima shift'};
+  if(F.pr.fg>=(C.fgCap||40)) return {run:0,state:'full',why:'Gudang barang jadi penuh'};
+  return {run:1,state:'run',why:''}; }
+/* titik forklift saat menaruh palet ke-k di bak truk (dunia); palet 1,18 m di depan pusat forklift */
+function facSpot(t,k){ const site=t.site; k+=cargoOff(t); const p=tLocal(t,(k%2)?0.44:-0.44,1.19-Math.floor(k/2)*1.1-1.18); return {x:p.x+site.ox,z:p.z+site.oz}; }
+function facForkGo(f,dt){ const q=f.pts[0], dx=q.x-f.x, dz=q.z-f.z, L=Math.hypot(dx,dz), st=FAC_V*WX.fork*dt;
+  f.v=FAC_V; if(L<=st){ f.x=q.x; f.z=q.z; f.pts.shift(); if(!f.pts.length){ f.v=0; return true; } return false; } f.x+=dx/L*st; f.z+=dz/L*st; return false; }
+function facForkStep(F,f,dt){ const P=F.pr;
+  if(f.ph==='in'){ f.v=0; f.t-=dt; if(f.t>0) return; let best=null;
+    for(const d of f.docks){ const t=d.truckId&&Store.get('trucks',d.truckId); if(!t||t.state!=='factory'||t.fp!=='load'||t.facN>=t.total) continue; if(!best||t.facW>best.t.facW) best={t,d}; }
+    if(!best) return; if(P.fg<1){ best.t.facHold=true; return; } best.t.facHold=false;
+    P.fg--; f.tid=best.t.id; f.d=best.d; f.k=best.t.facN; f.carry=true; f.lift=0.06; f.ph='fetch'; f.t=3.2+P.rng()*2.8; f.x=F.x0+1.4; f.z=best.d.z; f.h=-Math.PI/2; return; }
+  const t=f.tid&&Store.get('trucks',f.tid), ok=t&&t.state==='factory'&&t.fp==='load'&&f.d.truckId===t.id;
+  if(f.ph==='fetch'){ f.t-=dt; f.lift=Math.min(0.3,f.lift+dt*0.3); if(f.t>0) return;
+    if(!ok){ f.ph='home'; f.pts=[{x:F.x0+1.4,z:f.d.z}]; return; }
+    const S=facSpot(t,f.k); f.pts=[{x:F.x0-0.9,z:f.d.z},{x:S.x+0.9,z:S.z},{x:S.x,z:S.z}]; f.ph='out'; return; }
+  if(f.ph==='out'){ if(!ok){ f.ph='back'; f.pts=[{x:F.x0-0.9,z:f.d.z},{x:F.x0+1.4,z:f.d.z}]; return; } if(facForkGo(f,dt)){ f.ph='drop'; f.t=1.6; } return; }
+  if(f.ph==='drop'){ f.t-=dt; f.lift=Math.max(0.05,f.lift-dt*0.2); if(f.t>0) return;
+    if(ok){ t.facN=Math.min(t.total,t.facN+1); P.loaded++; f.moves++; } else P.fg++;
+    f.carry=false; f.ph='back'; f.pts=[{x:F.x0-0.9,z:f.d.z},{x:F.x0+1.4,z:f.d.z}]; return; }
+  if(f.ph==='back'||f.ph==='home'){ if(facForkGo(f,dt)){ f.ph='in'; f.t=0.8; f.tid=null; if(f.carry){ P.fg++; f.carry=false; } } } }
+function factoryTick(dt){ for(const F of Store.all('factories')){ if(!F.pr) facInit(F); const P=F.pr, C=F.cfg||FACTORY_CONFIG, L=facLine(F,Store.clock.hour);
+  P.state=L.state; P.why=L.why; P.rate=L.run?C.rate:0; P.acc+=P.rate/3600*dt; while(P.acc>=1){ P.acc-=1; if(P.fg<C.fgCap){ P.fg++; P.made++; } }
+  for(const f of P.forks) facForkStep(F,f,dt); } }
+/* jembatan timbang: jarak bebas sampai titik berhenti di atas pelat, timer timbang */
+function wbBlock(t,dt){ if(!t.fromFac||t.wbDone||t.wbS==null) return Infinity; const d=t.wbS-t.s;
+  if(d<0.6&&t.v<0.06){ t.wbT+=dt; if(t.wbT>=WB.stop){ t.wbDone=true; logEvent(t.site,`${t.id} ditimbang keluar di Pos Timbang Kawasan`,'#0E7C4A',t); return Infinity; } } return Math.max(0,d); }
+/* ringkasan untuk panel & SCHEMA */
+function factorySummary(F){ const P=F.pr; if(!P) return null; const C=F.cfg||FACTORY_CONFIG;
+  return {line:C.line,status:P.state,reason:P.why,ratePerHour:P.rate,producedToday:P.made,finishedGoods:P.fg,finishedCap:C.fgCap,palletsLoaded:P.loaded,trucksOut:P.trucks,
+    avgLoadMin:P.lt.length?+(P.lt.reduce((a,b)=>a+b,0)/P.lt.length/60).toFixed(1):null,forklifts:P.forks.map(f=>({id:f.id,task:f.ph,moves:f.moves}))}; }
 /* halaman gudang: truk berhenti & membuka pintu di dalam area gudang, bukan di jalan raya */
 const RY=6;
 const yardZ=s=>s.zDock+RY+0.4;
@@ -2465,7 +2540,7 @@ function truckStep(site,t,dt){
       if(t.fromFac){ factoryLeft(site,t); if(t.gated){ factoryRelease(t); t.fromFac=false; } }   /* v55, v68 */
       if(!t.gated){ const g=siteGate(site), d=gateS(site,t.path)-t.s;
         if(d<-1.5){ t.gated=true; if(t.gtkS) t.gtkS=null; }   /* pengaman: jalur tanpa gerbang */
-        else { t.presence=1; moveStep(t,dt,Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),Math.max(0,d),gateTurn(site,t,d,dt)));
+        else { t.presence=1; moveStep(t,dt,Math.min(lookAheadTruck(t,site),truckJunctionBlock(site,t),Math.max(0,d),gateTurn(site,t,d,dt),wbBlock(t,dt)));   /* v69: jembatan timbang */
           if(d<0.6&&t.v<0.05&&!g.truck){ t.state='gate'; t.v=0; g.truck=t; t.gateT=0; t.gateChecked=false; if(t.gq==null) t.gq=++g.seq;
             logEvent(site,`${t.id} tiba di gerbang ${site.name} · check-in`,'#1E2A55',t); }
           break; } }
@@ -4042,7 +4117,8 @@ function storeToTollPath(home,t,st){
   return polyPath(toLocal(storeExitPts(st).concat(mid,end),home),4.6);
 }
 /* simulasi toko: forklift toko + konsumsi barang + retur baru */
-function simStore(st,dt){
+function simStore(st,dt){ if(st===stores()[0]) factoryTick(dt);   /* v69: proses pabrik ikut tiap langkah simStore pertama (berjalan di semua jalur: aplikasi, pemanasan, uji) */
+
   refreshCircles(st.forks);
   for(const t of st.trucks){ const h=t.site; t.cw=t.cw||[]; circlesAt(t,t.pos.x+h.ox-st.ox,t.pos.z+h.oz-st.oz,t.heading,t.cw); }
   for(const f of st.forks) forkStep(st,f,dt);
@@ -4064,7 +4140,8 @@ const SAFETY_LABELS={
   teleport:'Truk "diteleport" pengaman macet (> 300 dtk)', gap:'Jarak antre truk < 1,5 m', kpi:'KPI gudang tidak valid (NaN / di luar batas)',
   gateSkip:'Truk sampai di dock tanpa check-in gerbang', gateArm:'Palang gerbang menutup di atas truk', roadQueue:'Truk antre di jalan raya depan gerbang gudang > 45 dtk',
   queueLong:'Truk menunggu di area tunggu > 10 menit',pedHit:'Mobil menyerempet penyeberang jalan',spbu:'SPBU: mobil yang mampir menyerempet orang atau tertahan > 3 menit',pedRed:'Penyeberang di zebra saat kendaraan arahnya hijau', lunch:'Istirahat: >1 forklift istirahat bersamaan atau pekerja tertahan > 30 dtk ke/dari kantin', personStall:'Pejalan kaki tertahan di tempat > 30 dtk (saling tunggu)', wrongSite:'Truk merapat di bay milik gudang lain', jump:'Posisi truk melompat (perpindahan gudang salah hitung)',
-  aisleShare:'Forklift dalam bergerak saat picker berada di lorong', rackLoc:'Isi lokasi rak tidak cocok dengan posisi palet', whStall:'Siklus gudang tertahan > 2,5–6 menit (pintu dalam, lorong, picker, atau pallet jack)', sorter:'Mesin gudang: paket sorter hilang/bertumpuk, karung melebihi kapasitas, atau wrapper macet'};
+  aisleShare:'Forklift dalam bergerak saat picker berada di lorong', rackLoc:'Isi lokasi rak tidak cocok dengan posisi palet', whStall:'Siklus gudang tertahan > 2,5–6 menit (pintu dalam, lorong, picker, atau pallet jack)', sorter:'Mesin gudang: paket sorter hilang/bertumpuk, karung melebihi kapasitas, atau wrapper macet',
+  pabrik:'Pabrik: forklift di bak truk yang tidak siap, truk keluar belum penuh/tanpa timbang, atau stok barang jadi tidak valid'};
 function makeSafetyChecker(){
   const V={}; for(const k in SAFETY_LABELS) V[k]={n:0,ex:[]};
   const bad=(k,msg)=>{ const v=V[k]; v.n++; if(v.ex.length<3&&!v.ex.includes(msg)) v.ex.push(msg); };
@@ -4172,6 +4249,14 @@ function makeSafetyChecker(){
       for(const st of G.st) tk('GS'+s.id+st.i,!!st.cur,120,`${s.id} ${st.label} dipakai satu robot > 2 mnt`);
       for(const pd of G.pods){ if(!pd.carriedBy) continue; const f=Store.get('forklifts',pd.carriedBy); if(!f||!f.job||f.job.pd!==pd) bad('rackLoc',`${pd.id} dibawa ${pd.carriedBy} tanpa tugas`); } }
     /* v50: sorter paket: tidak ada paket hilang, karung & rol kontainer tidak melebihi kapasitas, wrapper tidak macet */
+    /* v69: proses pabrik */
+    for(const F of Store.all('factories')){ const P=F.pr; if(!P) continue; const C=F.cfg||FACTORY_CONFIG;
+      if(!(P.fg>=0&&P.fg<=C.fgCap)) bad('pabrik',`${F.id} stok barang jadi ${P.fg}`);
+      for(const f of P.forks){ if(f.x>=F.x0-3.3) continue; const t=f.tid&&Store.get('trucks',f.tid);
+        if(!t||t.state!=='factory'||f.d.truckId!==t.id||t.presence<0.99||t.doorsT<0.9) bad('pabrik',`${f.id} di bak truk yang tidak siap (${t?t.id+' '+t.state+'/'+t.fp:'tanpa truk'})`); } }
+    for(const t of Store.all('trucks')){ if(!t.fromFac||t.state!=='approach') continue;
+      if(t.facN!=null&&t.facN<t.total) bad('pabrik',`${t.id} keluar pabrik ${t.facN}/${t.total} palet`);
+      if(!t.wbDone&&t.pos.x+t.site.ox<WB.x-6) bad('pabrik',`${t.id} melewati jembatan timbang tanpa ditimbang`); }
     for(const s of Store.all('sites')){ const O=s.so; if(O){ if(O.inducted!==O.sorted+O.rejects+O.belt.length) bad('sorter',`${s.id} paket tidak cocok: ${O.inducted} masuk, ${O.sorted} tersortir, ${O.rejects} no-read, ${O.belt.length} di konveyor`);
         O.sacks.forEach((k,i)=>{ if(k.n>SACK_CAP) bad('sorter',`${s.id} karung ${SORT_DEST[i].name} ${k.n}/${SACK_CAP}`); }); O.cage.forEach((n,i)=>{ if(n>CAGE_CAP) bad('sorter',`${s.id} rol kontainer ${i+1} ${n}/${CAGE_CAP}`); });
         { const B=O.belt.filter(q=>q.st==='belt').sort((a,b)=>a.x-b.x); for(let i=1;i<B.length;i++){ const a=B[i-1], b=B[i]; if(b.x-a.x<0.5) bad('sorter',`${s.id} paket ${a.id} & ${b.id} bertumpuk di konveyor`); } } }
@@ -5709,17 +5794,17 @@ function buildSiteView(s){
 
 /* ---------- binding: record → objek 3D ---------- */
 function bindEntities(){
-  peoplePools(Store.tables.people.size+Store.tables.trucks.size+42+ST_RIGS()); /* +5 mekanik (v37) +25 motor staf & ojol (v41) +5 operator forklift istirahat (v53) + cadangan + warga stasiun (v47) */
+  peoplePools(Store.tables.people.size+Store.tables.trucks.size+48+ST_RIGS());   /* v69: +4 checker pabrik & operator timbang */ /* +5 mekanik (v37) +25 motor staf & ojol (v41) +5 operator forklift istirahat (v53) + cadangan + warga stasiun (v47) */
   for(const t of Store.all('trucks')){ const m=makeTruck(t.carrier,{cls:t.cls}); View.sites.get(t.siteId).g.add(m.g); m.g.visible=false; tagRef(m.g,'trucks',t.id);
     const seed=strHash(t.id)%997/97, look={vest:new THREE.Color(t.carrier.cs).getHex(),hat:0x1F2A44,clip:false,civ:true,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(t.id)%3],pants:0x2E3550,seed};
     const rig=makePerson(look); View.sites.get(t.siteId).g.add(rig.g);
     View.trucks.set(t.id,{...m,spin:0,steerA:0,o:-1,drv:{rig,phase:seed,ww:0,poseT:0,lx:0,lz:0,lh:0,look}}); }
   for(const f of Store.all('forklifts')){ const fs=Store.get('sites',f.siteId), m=makeForklift(f.role==='reach'||f.role==='jack'||f.role==='drive'?f.role:fs?fs.profile:'general'); View.sites.get(f.siteId).g.add(m.g); tagRef(m.g,'forklifts',f.id); View.forks.set(f.id,{...m,spin:0,steerA:0}); }
-  peoplePools(Store.tables.people.size+Store.tables.trucks.size+36); /* +5 mekanik (v37) +25 motor staf & ojol (v41) + cadangan */
+  peoplePools(Store.tables.people.size+Store.tables.trucks.size+42); /* +5 mekanik (v37) +25 motor staf & ojol (v41) + cadangan */
   /* v37: satu mekanik per gudang (hanya tampilan), muncul saat aksi "Kirim mekanik" */
   View.mech=new Map(); for(const s of Store.all('sites')){ const look={vest:0x24305E,hat:0xE0393E,clip:false,civ:false,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(s.id)%3],pants:0x24305E,seed:strHash(s.id+'m')%997/97};
     const rig=makePerson(look); View.sites.get(s.id).g.add(rig.g); updatePerson(rig,false); View.mech.set(s.id,{rig,look,phase:look.seed,ww:0,poseT:0,lx:0,lz:0,lh:0,on:false,x:0,z:0,h:0,v:0,pose:null,route:null,truck:null}); }
-  initForkBreak(); /* v53 */
+  initForkBreak(); /* v53 */ initFactoryCrew(); /* v69 */
   initStaffMotos(); /* v41 */ initBirds(); /* v42 */ initStation(); /* v47 */
   for(const p of Store.all('people')){ const m=makePerson(p.look); (p.siteId?View.sites.get(p.siteId).g:scene).add(m.g); if(p.siteId||p.kp) tagRef(m.g,'people',p.id);
     View.people.set(p.id,{rig:m,phase:p.look.seed,ww:0,poseT:0,lx:p.pos.x,lz:p.pos.z,lh:p.heading}); }
@@ -5925,7 +6010,7 @@ function syncView(dt,now){
     if(!v){ const mesh=makePallet(p.packing,rng(strHash(p.id)),p.layers,false,p.col); T.parent.add(mesh); mesh.position.set(T.x,T.y,T.z); mesh.scale.setScalar(T.s);
       v={mesh,key:T.key,shape:shp}; View.pallets.set(p.id,v); updatePallet(mesh,true); }
     else if(v.key!==T.key){ T.parent.attach(v.mesh); v.mesh.position.set(T.x,T.y,T.z); v.mesh.scale.setScalar(T.s); v.key=T.key; v.mesh.userData.pallet.dirty=true; }
-    let vis=!RP.hide.has(p.id); if(vis&&p.location.type==='truck'){ const t=Store.get('trucks',p.location.id); vis=!!t&&(t.state==='parked'||t.presence>0.98); }
+    let vis=!RP.hide.has(p.id); if(vis&&p.location.type==='truck'){ const t=Store.get('trucks',p.location.id); vis=!!t&&(t.state==='parked'||t.presence>0.98)&&!(t.state==='factory'&&p.location.index>=(t.facN||0)); }   /* v69: palet muncul di bak satu per satu saat dimuat forklift pabrik */
     if(vis!==v.mesh.visible){ v.mesh.visible=vis; v.mesh.userData.pallet.dirty=true; }
     if(p.location.type==='fork'||p.location.type==='truck') v.mesh.userData.pallet.dirty=true;
     { const a=palletSpin(p); if(a!==(v.spin||0)){ v.spin=a; v.mesh.rotation.y=a; v.mesh.userData.pallet.dirty=true; } }
@@ -5944,6 +6029,7 @@ function worldPos(rec){
   if(rec.kind==='site') return siteHome(rec.idx);
   if(rec.kind==='store') return new THREE.Vector3(rec.ox,0,rec.oz+rec.fz+3);
   if(rec.kind==='factory') return new THREE.Vector3(rec.x0-4,0,(rec.z0+rec.z1)/2+4);
+  if(rec.kind==='wpos') return new THREE.Vector3(rec.pos.x,0,rec.pos.z);   /* v69: titik dunia langsung (shot sinematik pabrik)*/
   if(rec.kind==='rack'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+2.2); }
   if(rec.kind==='pod'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+1.2); }
   if(rec.kind==='machine'){ const st=Store.get('sites',rec.siteId); return new THREE.Vector3(rec.x+st.ox,0,rec.z+st.oz+(rec.type==='sorter'?0.6:1.2)); }
@@ -7141,7 +7227,7 @@ function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene
       for(let i=0;i<3;i++){ const sx=x1+3.4, sz=z0+4+i*5.4; B.add(gCyl(2.2,11,18),0xD8DDE7,sx,5.5,sz); B.add(gCyl(2.3,0.5,18),0xAEB7CB,sx,11.2,sz); B.add(gCyl(0.25,1.2,8),0x9AA3BA,sx,12,sz);
         for(const k of [-1,1]) B.box(0.14,5.6,0.14,0.02,0x8A93A8,sx-1.6,2.8,sz+k*1.6); B.box(3.4,0.2,0.6,0.03,0x9AA3BA,sx-3.0,11.0,sz); }
       const chx=x1-3, chz=z1-3; for(let k=0;k<6;k++) B.add(gCyl(0.9-k*0.05,2.8,14),k%2?0xE5484D:0xF4F6FB,chx,H+1.4+k*2.8-2.8,chz);
-      SMOKE.src.push({x:chx,y:H+14.6,z:chz,col:[0.88,0.88,0.88],r:0.65,n:18,rise:13,drift:16,rate:0.07});
+      SMOKE.src.push({fid:F.id,x:chx,y:H+14.6,z:chz,col:[0.88,0.88,0.88],r:0.65,n:18,rise:13,drift:16,rate:0.07});
     } else if(look==='semen'){
       /* silo semen besar berjajar di timur + ban berjalan miring ke atap, menara pemanas, cerobong tinggi */
       for(let i=0;i<3;i++){ const sx=x1+4.2, sz=z0+3.6+i*6.6, h=16; B.add(gCyl(2.8,h,20),0xD5D6D3,sx,h/2,sz); B.add(gCone(2.9,1.6,20),0xB9BBB8,sx,h+0.8,sz); B.add(gCyl(2.95,0.35,20),0x9EA2A6,sx,h*0.55,sz);
@@ -7152,15 +7238,15 @@ function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene
       B.box(6.4,0.5,6.4,0.05,ACC,tx,22.25,tz);
       const chx=x0+14, chz=z0+3.4, CH=34; B.add(gCylT(1.0,1.5,CH,16),0xC9CBC9,chx,CH/2,chz); for(const [y,c] of [[CH-1.2,0xE5484D],[CH-3.6,0xF4F6FB],[CH-6.0,0xE5484D]]) B.add(gCyl(1.08,2.4,16),c,chx,y,chz);
       B.add(gCyl(1.15,0.3,16),0x5B6472,chx,CH,chz);
-      SMOKE.src.push({x:chx,y:CH+0.4,z:chz,col:[0.80,0.77,0.72],r:0.95,n:26,rise:18,drift:28,rate:0.05});
-      SMOKE.src.push({x:tx,y:22.6,z:tz,col:[0.92,0.91,0.88],r:0.8,n:12,rise:7,drift:10,rate:0.09});
+      SMOKE.src.push({fid:F.id,x:chx,y:CH+0.4,z:chz,col:[0.80,0.77,0.72],r:0.95,n:26,rise:18,drift:28,rate:0.05});
+      SMOKE.src.push({fid:F.id,x:tx,y:22.6,z:tz,col:[0.92,0.91,0.88],r:0.8,n:12,rise:7,drift:10,rate:0.09});
     } else {
       /* tangki baja tahan karat, ruang ketel dengan dua cerobong uap putih, unit pendingin ruang beku */
       for(let i=0;i<2;i++) for(let j=0;j<3;j++){ const sx=x1+2.6+i*3.4, sz=z0+3.2+j*4.2; B.add(gCyl(1.35,7.5,18),0xDDE3EA,sx,4.6,sz); B.add(gHemi(1.35,16),0xDDE3EA,sx,8.35,sz);
         for(const k of [-1,1]) B.box(0.12,0.9,0.12,0.02,0x8A93A8,sx+k*0.9,0.45,sz); B.add(gCyl(1.4,0.12,18),0xAEB7CB,sx,6.2,sz); }
       const bx=x1+4.8, bz=z0+18; B.box(6.4,5.2,6,0.1,0xE7EBF2,bx,2.6,bz); B.box(6.7,0.3,6.3,0.05,ACC,bx,5.35,bz);
       for(const [k,h] of [[-1.6,15],[1.6,12]]){ B.add(gCyl(0.55,h,14),0xF4F6FB,bx+k,h/2,bz); B.add(gCyl(0.62,0.6,14),0x9AA3BA,bx+k,h-0.3,bz);
-        SMOKE.src.push({x:bx+k,y:h+0.2,z:bz,col:[1,1,1],r:0.55,n:18,rise:9,drift:12,rate:0.1}); }
+        SMOKE.src.push({fid:F.id,x:bx+k,y:h+0.2,z:bz,col:[1,1,1],r:0.55,n:18,rise:9,drift:12,rate:0.1}); }
       for(let k=0;k<3;k++){ B.box(1.6,1.2,1.0,0.08,0xC9CED8,x0+16+k*2.2,H+0.9,z0+3); B.add(gCyl(0.42,0.08,14),0x3A3F4E,x0+16+k*2.2,H+1.54,z0+3); }
     }
     /* tumpukan produk siap kirim */
@@ -7169,17 +7255,66 @@ function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene
     for(let i=0;i<4;i++) makePallet_static('crate',pr,1,x0+14+i*1.4,GY,z1+2.4,0.9,g);
     fence(AX1,zr,AX1,AZ1); fence(ex-6,AZ1,AX1,AZ1); fence(ex-6,zr+0.2,ex-6,AZ1);
     for(const [x,z] of [[ex-3.6,z0+2],[ex-3.6,z1-2],[ex+4.5,AZ1-2]]) lamp(x,z);
+    /* v69: lampu andon status lini di pojok barat-selatan + forklift muat (posisi dari sim F.pr.forks) */
+    B.add(gCyl(0.06,2.2,8),0x8A93A8,x0-0.5,H+1.1,z1-1.2); V.andon=new THREE.Mesh(gSph(0.28,14),new THREE.MeshBasicMaterial({color:0x22C55E})); V.andon.position.set(x0-0.5,H+2.35,z1-1.2); g.add(V.andon);
+    if(!F.pr) facInit(F); V.forks=F.pr.forks.map(f=>{ const m=makeForklift('general'); g.add(m.g); m.g.visible=false;
+      const pal=makePallet(look==='semen'?'sack':look==='pangan'?'white':'box',rng(strHash(f.id)),2,true); pal.position.set(0,0,1.18); pal.scale.setScalar(0.74); m.car.add(pal); pal.visible=false;
+      return {f,m,pal}; });
     const pkb=pickBox(W,H+1.6,D); pkb.position.set(cx,H/2,cz); g.add(pkb); tagRef(pkb,'factories',F.id);
     for(const v of V.docks){ const p=pickBox(1.2,3.6,3.2); p.position.set(x0-0.6,PH+1.6,v.d.z); g.add(p); tagRef(p,'factories',F.id); } }
   /* pohon peneduh di selatan kawasan, satu jenis per pabrik */
   { let i=0; for(let x=KAWASAN.x0+6;x<KAWASAN.x1-2;x+=11){ const z=-96+(i%2)*1.6; if(LOOK.real) realTree(B,x,z,0.9,['mg','tb','kt'][Math.floor(i/6)%3]); else { B.add(gCyl(0.11,1.0,6),0xB58B63,x,0.55,z); B.add(gSph(1,10),0x5FB880,x,1.9,z,0,0.95,1.2,0.95); } i++; } }
   const fm=FN.build(.8); fm.material.transparent=true; fm.material.opacity=0.55; g.add(fm);
   const bm=B.build(.7); bm.castShadow=true; bm.receiveShadow=true; g.add(bm); const lm=LN.build(.6); noTheme(lm); g.add(lm);
+  /* v69: Pos Timbang Kawasan di Jl. Penghubung Pabrik (x ±622): pelat timbang rata jalan, pos operator, layar berat, palang */
+  { const wx=WB.x, wz=WB.z, Q=new Parts(); Q.box(15,0.05,3.4,0.02,0x5B6170,wx,0.045,wz); for(const k of [-1,1]) Q.box(15,0.06,0.18,0,0xF0B43C,wx,0.05,wz+k*1.75);
+    for(let i=0;i<8;i++) Q.box(0.16,0.061,3.3,0,0x2B2F3A,wx-7+i*2,0.05,wz);
+    const bx=wx, bz=wz+5.4; Q.box(2.6,2.6,2.4,0.12,0xF4F6FB,bx,1.3,bz); Q.box(2.9,0.22,2.7,0.06,0x0E7C4A,bx,2.72,bz); Q.box(2.2,1.0,0.06,0.04,0x9DB4EE,bx,1.7,bz-1.22);
+    Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+8.6,1.6,wz-3.9); Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+10.2,1.6,wz-3.9);
+    Q.box(0.5,1.1,0.5,0.05,0xE5E7EB,wx-8.4,0.55,wz+2.6); g.add(Q.build(.7));
+    const draw=(x,w,h)=>{ x.fillStyle='#0B1220'; x.fillRect(0,0,w,h); x.fillStyle='#22C55E'; let fs=88; x.font=`800 ${fs}px ui-monospace, monospace`; const tx=T(WBV.txt); while(x.measureText(tx).width>w-30&&fs>40){ fs-=6; x.font=`800 ${fs}px ui-monospace, monospace`; } x.textAlign='center'; x.textBaseline='middle'; x.fillText(tx,w/2,h/2+4); };
+    const scr=canvasTex(512,160,draw); WBV.tex=scr; WBV.redraw=()=>{ const x=scr.image.getContext('2d'); x.clearRect(0,0,512,160); draw(x,512,160); scr.needsUpdate=true; }; const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.75),new THREE.MeshBasicMaterial({map:scr})); sm.position.set(wx+9.4,3.0,wz-3.84); g.add(sm); kBack(sm,2.4,0.75);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.6),new THREE.MeshBasicMaterial({map:factorySign('Pos Timbang','Jembatan timbang kawasan','#0E7C4A')})); sg.position.set(bx,3.1,bz-1.36); g.add(sg);
+    const arm=new THREE.Group(); arm.position.set(wx-8.4,1.0,wz+2.6); const AP=new Parts(); for(let i=0;i<6;i++) AP.box(0.08,0.1,0.85,0.02,i%2?0xE5484D:0xF4F6FB,0,0,-0.45-i*0.85); arm.add(AP.build(.6)); g.add(arm); WBV.arm=arm; WBV.a=0;
+    lamp(wx+3,wz+4.2); lamp(wx-9,wz+4.2); }
   smokeInit(); }
+/* v69: tampilan proses pabrik (forklift muat, checker dock, pos timbang); semua dibaca dari F.pr & truk */
+const WBV={txt:'SIAP',tex:null,arm:null,a:0}, TARE={tronton:9800,cdd:4300,cde:2700,reefer:10600,cddr:4900,bak:3600};
+const ANDON={run:0x22C55E,shift:0xF59E0B,stop:0xE5484D,full:0x3B82F6};
+function wbWeight(t){ return (TARE[tClass(t).key]||5000)+t.cargo.reduce((a,id)=>{ const p=id&&Store.get('pallets',id); return a+(p?p.kg+25:0); },0); }
+function initFactoryCrew(){ if(!View.factories) return; for(const V of View.factories){ const F=V.F, look={vest:0xF59E0B,hat:0xF4F6FB,clip:true,civ:false,skin:[0xF0C29C,0xD9A57B,0xB9825A][strHash(F.id)%3],pants:0x24305E,seed:strHash(F.id+'c')%997/97};
+    const rig=makePerson(look); scene.add(rig.g); updatePerson(rig,false); const d=F.docks[0], px=d.x+3.2+0.75;
+    V.chk={rig,look,phase:look.seed,ww:0,poseT:0,lx:px,lz:d.z+2.5,lh:0,x:px,z:d.z+2.5,h:-Math.PI/2,v:0,pose:'clipboard',route:[],at:d}; }
+  const look={vest:0x0E7C4A,hat:0x1F2A44,clip:true,civ:false,skin:0xD9A57B,pants:0x2E3550,seed:3.1}, rig=makePerson(look); scene.add(rig.g);
+  WBV.op={rig,look,phase:3.1,ww:0,poseT:0,lx:WB.x,lz:WB.z+4.6,lh:0}; }
 function syncFactory(dt){ if(!View.factories) return;
   for(const V of View.factories) for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
     v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
     const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } }
+  for(const V of View.factories){ const F=V.F, P=F.pr; if(!P) continue;
+    if(V.andon){ const c=ANDON[P.state]||ANDON.run; if(V.andonC!==c){ V.andonC=c; V.andon.material.color.setHex(c); } }
+    for(const o of V.forks||[]){ const f=o.f, show=f.ph!=='in'&&f.x<F.x0+0.6, pv=show&&f.carry; o.m.g.visible=show;
+      if(!show){ if(o.pal.visible){ o.pal.visible=false; o.pal.userData.pallet.dirty=true; updatePallet(o.pal,false); } continue; }
+      o.m.g.position.set(f.x,PH,f.z); o.m.g.rotation.y=f.h; o.m.car.position.y=f.lift; const nt=ENV.cur&&ENV.cur.n>0.5; if(o.m.day&&o.m.night){ o.m.day.visible=!nt; o.m.night.visible=nt; }
+      if(o.pal.visible!==pv){ o.pal.visible=pv; o.pal.userData.pallet.dirty=true; } if(pv) o.pal.userData.pallet.dirty=true; updatePallet(o.pal,false); }
+    /* checker: berdiri di platform di antara dua dock (di luar lajur forklift), mencatat saat muat, menyegel pintu saat truk selesai */
+    const K=V.chk; if(K){ let tgt=null, pose='clipboard', h=-Math.PI/2;
+      const act=F.docks.map(d=>({d,t:d.truckId&&Store.get('trucks',d.truckId)})).filter(o=>o.t&&o.t.state==='factory'&&o.t.presence>0.9);
+      const seal=act.find(o=>o.t.fp==='seal'), load=act.find(o=>o.t.fp==='load');
+      if(seal){ tgt={x:seal.d.x+3.2+0.35,z:seal.d.z+1.55}; pose='point'; h=-Math.PI/2; }
+      else if(load){ tgt={x:load.d.x+3.2+0.75,z:load.d.z+2.5}; }
+      else tgt={x:F.docks[0].x+3.2+0.75,z:F.docks[0].z+2.5}, pose='look';
+      const lane=z=>(V.forks||[]).some(o=>o.f.ph!=='in'&&o.f.ph!=='fetch'&&Math.abs(o.f.z-z)<1.6);
+      const dz=tgt.z-K.z, dx=tgt.x-K.x, dd=Math.hypot(dx,dz), sp=1.3*dt, nz=K.z+Math.sign(dz)*Math.min(Math.abs(dz),0.6);
+      if(dd>0.05&&!(Math.abs(dz)>0.3&&lane(nz))){ const st=Math.min(dd,sp); K.x+=dx/dd*st; K.z+=dz/dd*st; K.h=Math.atan2(dx,dz); K.v=1.3; K.pose=null; }
+      else { K.v=0; K.h=h; K.pose=pose; }
+      animPerson({pos:{x:K.x,z:K.z},y:PH,heading:K.h,v:K.v,pose:K.pose,look:K.look},K,dt); updatePerson(K.rig,true); } }
+  /* pos timbang: layar berat, palang, operator */
+  { let on=null, done=null; for(const t of Store.all('trucks')){ if(!t.fromFac||t.state!=='approach') continue; const wx=t.pos.x+t.site.ox; if(Math.abs(wx-WB.x)<9){ if(t.wbDone) done=t; else on=t; } }
+    const txt=on&&on.v<0.1?(on.wbT>1.2?fmt(wbWeight(on))+' kg':'MENIMBANG'):'SIAP';
+    if(txt!==WBV.txt&&WBV.redraw){ WBV.txt=txt; WBV.redraw(); }
+    const want=done&&!on?1:0; WBV.a+=(want-WBV.a)*Math.min(1,dt*3); if(WBV.arm) WBV.arm.rotation.x=WBV.a*1.35;
+    if(WBV.op){ animPerson({pos:{x:WB.x+1.9,z:WB.z+3.75},y:0.05,heading:Math.PI,v:0,pose:on?'clipboard':'look',look:WBV.op.look},WBV.op,dt); updatePerson(WBV.op.rig,true); } }
   smokeSync(dt); }
 /* ---------- v68: asap corong pabrik (hanya tampilan) ----------
    Tiap corong memancarkan gumpalan yang naik, membesar, dan hanyut searah angin. Opasitas per gumpalan tidak bisa
@@ -7192,10 +7327,10 @@ const smokeTex=canvasTex(128,128,(x,w,h)=>{ const r=rng(77); x.clearRect(0,0,w,h
 function smokeInit(){ const n=SMOKE.src.reduce((a,s)=>a+s.n,0); for(let b=0;b<4;b++) SMOKE.bands.push(new Sprites(n,1.0,0xFFFFFF,{additive:false,map:smokeTex,colors:true,order:6})); }
 function smokeSync(dt){ if(!SMOKE.bands.length) return; SMOKE.t+=dt; const E=ENV.cur, night=E?E.n:0, wx=Store.weather.condition, wet=wx==='rain'||wx==='storm'?1:0;
   const wind=Math.min(3,(Store.weather.windKmh||8)/10), lf=1-0.7*night, wdx=0.94, wdz=-0.34, cnt=[0,0,0,0], keep=LOWP?0.6:1;
-  for(const s of SMOKE.src){ const n=Math.max(4,Math.round(s.n*keep));
-    for(let k=0;k<n;k++){ const life=(SMOKE.t*s.rate+k/n)%1, b=Math.min(3,Math.floor(life*4)), q=Math.pow(life,1.35), sw=Math.sin(SMOKE.t*0.7+k*1.9)*life*1.4;
+  for(const s of SMOKE.src){ const n=Math.max(4,Math.round(s.n*keep)), F=s.fid&&Store.get('factories',s.fid), run=!F||!F.pr||F.pr.state==='run'||F.pr.state==='full', sk=run?1:0.6;   /* v69: lini berhenti → asap tipis */
+    for(let k=0;k<n;k++){ if(!run&&k%2) continue; const life=(SMOKE.t*s.rate+k/n)%1, b=Math.min(3,Math.floor(life*4)), q=Math.pow(life,1.35), sw=Math.sin(SMOKE.t*0.7+k*1.9)*life*1.4;
       const y=s.y+life*s.rise*(wet?0.6:1)*(1-0.25*q), dr=q*s.drift*(0.55+0.45*wind);
-      const S=SMOKE.bands[b], i=cnt[b]++; const jit=0.8+0.4*((k*0.618)%1); S.set(i,s.x+wdx*dr-wdz*sw,y,s.z+wdz*dr+wdx*sw,(s.r*2.6+life*s.r*11)*jit);
+      const S=SMOKE.bands[b], i=cnt[b]++; const jit=(0.8+0.4*((k*0.618)%1))*sk; S.set(i,s.x+wdx*dr-wdz*sw,y,s.z+wdz*dr+wdx*sw,(s.r*2.6+life*s.r*11)*jit);
       S.color(i,s.col[0]*lf,s.col[1]*lf,s.col[2]*lf); } }
   for(let b=0;b<4;b++){ const S=SMOKE.bands[b]; S.m.visible=cnt[b]>0; S.m.material.opacity=SMOKE.op[b]*(wet?0.7:1); if(cnt[b]) S.update(cnt[b]); } }
 
@@ -7928,7 +8063,7 @@ function truckStatus(t){
   if(t.state==='docked'&&t.coldCheck>0) return ['Cek suhu','info'];
   switch(t.state){
     case 'away': return ['Dijadwalkan','mut'];
-    case 'factory': return ['Dimuat di pabrik','info'];
+    case 'factory': return t.fp==='arrive'?['Merapat di dock pabrik','info']:t.fp==='seal'?['Segel & surat jalan','info']:t.fp==='ready'?['Antre keluar kawasan','mut']:t.facHold?['Menunggu produksi','warn']:[`Dimuat di pabrik ${t.facN||0}/${t.total}`,'info'];
     case 'inbound': return ['Di jalan tol','info'];
     case 'to_store': return ['Menuju toko','info'];
     case 'transfer': return ['Antar-gudang','info'];
@@ -7938,7 +8073,7 @@ function truckStatus(t){
     case 'leave': return ['Berangkat','mut'];
     case 'toll_in': case 'toll_out': return ['Gerbang tol','warn'];
     case 'highway': return ['Di jalan tol','mut'];
-    case 'approach': return [t.fromFac&&t.s<40?'Keluar pabrik':t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
+    case 'approach': return [t.fromFac&&!t.wbDone&&t.wbS!=null&&t.wbS-t.s<14?'Timbang keluar':t.fromFac&&t.s<40?'Keluar pabrik':t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
     case 'gate': return ['Check-in gerbang','warn'];
     case 'yard_wait': return ['Area tunggu','warn'];
     case 'prep': case 'reverse': return ['Docking','info'];
@@ -7967,7 +8102,7 @@ function crewLabel(t){ const d=t.crew; if(t.state==='away') return '—'; if(!d|
   if(d.task==='rest'){ if(d.phase==='admin') return 'menyerahkan surat jalan di kantor admin'; if(d.phase==='out'||d.phase==='toLounge') return d.admDone===false?'menuju kantor admin':'menuju Pos Sopir'; if(d.phase==='lounge') return ({sit:'istirahat',sitchat:'ngobrol',chat:'ngobrol dengan sopir lain',phone:'menelepon',drink:'ngopi'}[d.pose]||'istirahat')+' di Pos Sopir'; return 'kembali ke truk'; }
   if(d.task==='wait') return d.phase==='waiting'?'menunggu di samping truk':d.phase==='back'||d.phase==='in'?'kembali ke kabin':'turun dari kabin';
   return 'di luar kabin'; }
-const truckEta=t=>t.state==='factory'?Math.max(2,Math.ceil((Math.max(0,t.wait)/60+340/(9*WX.speed)/60)*4)+1):t.state==='away'?Math.max(2,Math.ceil(t.wait/20/WX.arrive)+2):['inbound','toll_in','approach','transfer'].includes(t.state)&&t.path?Math.max(1,Math.ceil((t.path.len-t.s)/(9*WX.speed)/60*4)):0;
+const truckEta=t=>t.state==='factory'?Math.max(2,Math.ceil((Math.max(0,(t.total-(t.facN||0)))*14/60+0.3+340/(9*WX.speed)/60)*4)+1):t.state==='away'?Math.max(2,Math.ceil(t.wait/20/WX.arrive)+2):['inbound','toll_in','approach','transfer'].includes(t.state)&&t.path?Math.max(1,Math.ceil((t.path.len-t.s)/(9*WX.speed)/60*4)):0;
 const tons=t=>(t.total*0.32).toLocaleString('id-ID',{maximumFractionDigits:1});
 /* posisi truk di antrean gerbang/area tunggu (1 = berikutnya mendapat bay) */
 function queuePos(t){ const s=t.site, q=s.trucks.filter(o=>o.queued&&o.state!=='away').sort((a,b)=>(a.gq??1e9)-(b.gq??1e9)||(b.s||0)-(a.s||0)); return q.indexOf(t)+1; }
@@ -8022,17 +8157,28 @@ function renderDetail(){
       </div>
       <dl class="kv"><dt>Dock</dt><dd>${link(d.id,d.label)}</dd><dt>Truk</dt><dd>${t?link(t.id,t.id+' · '+t.carrier.name):'—'}</dd><dt>Pemasok</dt><dd>${esc(t?t.site.name:'Gudang Lumbung')}</dd><dt>Forklift</dt><dd>${link(e.forks[0].id,e.forks[0].short)} · ${esc(e.forks[0].task)}</dd></dl>`;
   } else if(e.kind==='factory'){
-    const here=e.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(Boolean), out=e.leaving&&Store.get('trucks',e.leaving);
+    const here=e.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(Boolean), out=e.leaving&&Store.get('trucks',e.leaving), R=factorySummary(e)||{}, C=e.cfg||FACTORY_CONFIG;
     const cls=Object.entries(e.byClass).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(TRUCK_CLASS[k].short)} ${n}`).join(' · ');
+    const LST={run:['Produksi berjalan','ok'],shift:['Serah terima shift','warn'],stop:['Lini berhenti','bad'],full:['Gudang barang jadi penuh','info']}[R.status]||['Produksi berjalan','ok'];
+    const fgP=Math.round(100*(R.finishedGoods||0)/(R.finishedCap||1));
+    const step=t=>!t?['Siaga','ok']:t.state!=='factory'?['Keluar kawasan','mut']:t.fp==='arrive'?['Merapat','info']:t.fp==='seal'?['Segel & surat jalan','info']:t.fp==='ready'?['Antre keluar','mut']:t.facHold?['Menunggu produksi','warn']:[`Dimuat ${t.facN||0}/${t.total}`,'info'];
+    const fkTxt=f=>({in:'Di gudang barang jadi',fetch:'Mengambil palet barang jadi',out:'Membawa palet ke truk',drop:'Menaruh palet di bak truk',back:'Kembali ke gudang',home:'Kembali ke gudang'})[f.ph]||'Siaga';
     h=header(img3(ICON3D.depot(),'hd3'),'',`${e.type} · ${e.id}`,e.name,e.address)+dataBlock(e)+
-      `<div class="chips">${chip(here.length?['Memuat','info']:['Siaga','mut'])}<span>${here.length?`${here.length}/${e.docks.length} dock terisi`:'Menunggu truk berikutnya'}${out?` · ${esc(out.id)} keluar kawasan`:''}</span></div>
+      `<div class="chips">${chip(LST)}<span>${R.reason?esc(R.reason):`${esc(C.line)} · ${R.ratePerHour} palet/jam`}</span></div>
       <div class="grid2">
+        <div class="stat"><small>Produksi hari ini</small><b>${R.producedToday||0} <span>palet</span></b></div>
+        <div class="stat"><small>Gudang barang jadi</small><b>${R.finishedGoods||0} <span>/ ${R.finishedCap} palet</span></b></div>
         <div class="stat"><small>Truk berangkat hari ini</small><b>${e.shipped} <span>truk</span></b></div>
-        <div class="stat"><small>Palet dikirim</small><b>${e.pallets} <span>palet</span></b></div>
+        <div class="stat"><small>Rata-rata waktu muat</small><b>${R.avgLoadMin!=null?String(R.avgLoadMin).replace('.',','):'—'} <span>menit</span></b></div>
       </div>
-      <div class="sec"><h3>Dock muat</h3><small>${e.docks.length} pintu</small></div>
-      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(t?(t.state==='factory'?[t.wait>0?'Sedang dimuat':'Tutup pintu','info']:['Keluar kawasan','mut']):['Siaga','ok'])}</div>`; }).join('')}
-      <dl class="kv"><dt>Produk</dt><dd>${e.cfg&&e.cfg.items?e.cfg.items.map(esc).join(', '):'Barang umum gudang'}</dd><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Kawasan</dt><dd>${esc(KAWASAN.name)}</dd><dt>Keluar ke</dt><dd>Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
+      <div class="bar"><i style="width:${Math.min(100,fgP)}%"></i></div>
+      <div class="sec"><h3>Alur proses</h3><small>simulasi</small></div>
+      <ol class="fsteps">${['Lini produksi menghasilkan palet barang jadi','Palet masuk gudang barang jadi','Truk merapat di dock muat','Forklift memuat palet satu per satu','Checker menghitung, menyegel, dan menyerahkan surat jalan','Truk ditimbang di Pos Timbang, lalu keluar kawasan'].map(x=>`<li>${x}</li>`).join('')}</ol>
+      <div class="sec"><h3>Dock muat</h3><small>${here.length}/${e.docks.length} terisi</small></div>
+      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(step(t))}</div>`; }).join('')}
+      <div class="sec"><h3>Forklift muat</h3><small>${(e.pr?e.pr.forks.length:0)} unit</small></div>
+      ${(e.pr?e.pr.forks:[]).map(f=>`<div class="flrow"><b>${esc(f.id.slice(-4))}</b><span>${fkTxt(f)}${f.tid?` · ${esc(f.tid)}`:''}</span>${chip([`${f.moves} palet`,'mut'])}</div>`).join('')}
+      <dl class="kv"><dt>Lini</dt><dd>${esc(C.line)}</dd><dt>Kapasitas lini</dt><dd>${C.rate} palet/jam</dd><dt>Jadwal henti</dt><dd>${(C.stop||[]).map(([a,b,w])=>`<div><span data-noi18n>${hhmm(a).replace(':','.')}–${hhmm(b).replace(':','.')}</span> <span>${esc(w)}</span></div>`).join('')}<div><span data-noi18n>06.00 · 14.00 · 22.00</span> <span>Serah terima shift</span></div></dd><dt>Produk</dt><dd>${C.items?C.items.map(esc).join(', '):'Barang umum gudang'}</dd><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Kawasan</dt><dd>${esc(KAWASAN.name)}</dd><dt>Keluar ke</dt><dd>Pos Timbang, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
   } else if(e.kind==='truck'){
     const st=truckStatus(e), bay=e.bay||e.lastBay, atStore=e.bay&&Store.get('stores',e.bay.siteId), dst=e.dest&&Store.get('stores',e.dest);
     const where=atStore?`${atStore.name} · ${e.done}/${e.total} palet`:e.state==='to_store'&&dst?`Menuju ${dst.name}`:e.state==='transfer'&&e.xfer?`Menuju ${Store.get('sites',e.xfer).name}`:e.bay?`${s.id} · ${e.bay.label} · ${e.done}/${e.total} palet`:e.state==='parked'?`Area parkir · ${s.id}`:e.state==='gate'||e.state==='yard_wait'?`${s.id} · ${qText(e)}`:e.state==='factory'?`Dimuat di ${FACTORY_CONFIG.name} · ${e.total} palet`:`Tiba ±${truckEta(e)} mnt`;
@@ -8622,6 +8768,9 @@ function cineCandidates(){
     if(out&&out.fromFac&&out.state==='approach'&&out.s<90) c.push({key:'pabrik-out'+key,score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
     else if(here.length) c.push({key:'pabrik'+key,score:4,rec:F,zoom:1.25,phi:0.6,title:`Truk dimuat di ${F.name}`,sub:`${here.length} dari ${F.docks.length} dock terisi · tujuan ${[...new Set(here.map(t=>t.site.name))].join(', ')}`}); }
   /* v68: asap corong pabrik semen */
+  /* v69: forklift pabrik memuat truk & truk di jembatan timbang */
+  for(const F of Store.all('factories')){ const f=F.pr&&F.pr.forks.find(o=>o.ph==='out'||o.ph==='drop'); if(f) c.push({key:'muat'+F.id,score:5,rec:{kind:'wpos',get pos(){ return {x:f.x,z:f.z+2}; }},zoom:2.4,phi:0.5,title:`Forklift memuat truk di ${F.name}`,sub:`${f.tid||''} · palet ke-${(Store.get('trucks',f.tid)||{}).facN+1||1}`}); }
+  { const t=Store.all('trucks').find(o=>o.fromFac&&o.state==='approach'&&!o.wbDone&&o.wbS!=null&&o.wbS-o.s<20); if(t) c.push({key:'timbang',score:5,rec:{kind:'wpos',pos:{x:WB.x,z:WB.z+3}},zoom:2.0,phi:0.52,title:`${t.id} ditimbang keluar`,sub:`Pos Timbang ${KAWASAN.name}`}); }
   { const F=Store.get('factories','PBK-02'); if(F) c.push({key:'asap',score:1.2,rec:F,zoom:0.95,phi:0.5,title:`Corong asap ${F.name}`,sub:`${KAWASAN.name} · ${F.type}`}); }
   /* v36: KRL di Stasiun Cibinong (shot tetap di peron, kereta yang bergerak) */
   for(const tr of RAIL.trains||[]){ const st=tr.st; if(!st||!['melambat','berhenti','berangkat'].includes(st.ph)) continue;

@@ -72,7 +72,7 @@ function truckStatus(t){
   if(t.state==='docked'&&t.coldCheck>0) return ['Cek suhu','info'];
   switch(t.state){
     case 'away': return ['Dijadwalkan','mut'];
-    case 'factory': return ['Dimuat di pabrik','info'];
+    case 'factory': return t.fp==='arrive'?['Merapat di dock pabrik','info']:t.fp==='seal'?['Segel & surat jalan','info']:t.fp==='ready'?['Antre keluar kawasan','mut']:t.facHold?['Menunggu produksi','warn']:[`Dimuat di pabrik ${t.facN||0}/${t.total}`,'info'];
     case 'inbound': return ['Di jalan tol','info'];
     case 'to_store': return ['Menuju toko','info'];
     case 'transfer': return ['Antar-gudang','info'];
@@ -82,7 +82,7 @@ function truckStatus(t){
     case 'leave': return ['Berangkat','mut'];
     case 'toll_in': case 'toll_out': return ['Gerbang tol','warn'];
     case 'highway': return ['Di jalan tol','mut'];
-    case 'approach': return [t.fromFac&&t.s<40?'Keluar pabrik':t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
+    case 'approach': return [t.fromFac&&!t.wbDone&&t.wbS!=null&&t.wbS-t.s<14?'Timbang keluar':t.fromFac&&t.s<40?'Keluar pabrik':t.bay&&t.pos.x>t.bay.x-14?'Docking':'Menuju','info'];
     case 'gate': return ['Check-in gerbang','warn'];
     case 'yard_wait': return ['Area tunggu','warn'];
     case 'prep': case 'reverse': return ['Docking','info'];
@@ -111,7 +111,7 @@ function crewLabel(t){ const d=t.crew; if(t.state==='away') return '—'; if(!d|
   if(d.task==='rest'){ if(d.phase==='admin') return 'menyerahkan surat jalan di kantor admin'; if(d.phase==='out'||d.phase==='toLounge') return d.admDone===false?'menuju kantor admin':'menuju Pos Sopir'; if(d.phase==='lounge') return ({sit:'istirahat',sitchat:'ngobrol',chat:'ngobrol dengan sopir lain',phone:'menelepon',drink:'ngopi'}[d.pose]||'istirahat')+' di Pos Sopir'; return 'kembali ke truk'; }
   if(d.task==='wait') return d.phase==='waiting'?'menunggu di samping truk':d.phase==='back'||d.phase==='in'?'kembali ke kabin':'turun dari kabin';
   return 'di luar kabin'; }
-const truckEta=t=>t.state==='factory'?Math.max(2,Math.ceil((Math.max(0,t.wait)/60+340/(9*WX.speed)/60)*4)+1):t.state==='away'?Math.max(2,Math.ceil(t.wait/20/WX.arrive)+2):['inbound','toll_in','approach','transfer'].includes(t.state)&&t.path?Math.max(1,Math.ceil((t.path.len-t.s)/(9*WX.speed)/60*4)):0;
+const truckEta=t=>t.state==='factory'?Math.max(2,Math.ceil((Math.max(0,(t.total-(t.facN||0)))*14/60+0.3+340/(9*WX.speed)/60)*4)+1):t.state==='away'?Math.max(2,Math.ceil(t.wait/20/WX.arrive)+2):['inbound','toll_in','approach','transfer'].includes(t.state)&&t.path?Math.max(1,Math.ceil((t.path.len-t.s)/(9*WX.speed)/60*4)):0;
 const tons=t=>(t.total*0.32).toLocaleString('id-ID',{maximumFractionDigits:1});
 /* posisi truk di antrean gerbang/area tunggu (1 = berikutnya mendapat bay) */
 function queuePos(t){ const s=t.site, q=s.trucks.filter(o=>o.queued&&o.state!=='away').sort((a,b)=>(a.gq??1e9)-(b.gq??1e9)||(b.s||0)-(a.s||0)); return q.indexOf(t)+1; }
@@ -166,17 +166,28 @@ function renderDetail(){
       </div>
       <dl class="kv"><dt>Dock</dt><dd>${link(d.id,d.label)}</dd><dt>Truk</dt><dd>${t?link(t.id,t.id+' · '+t.carrier.name):'—'}</dd><dt>Pemasok</dt><dd>${esc(t?t.site.name:'Gudang Lumbung')}</dd><dt>Forklift</dt><dd>${link(e.forks[0].id,e.forks[0].short)} · ${esc(e.forks[0].task)}</dd></dl>`;
   } else if(e.kind==='factory'){
-    const here=e.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(Boolean), out=e.leaving&&Store.get('trucks',e.leaving);
+    const here=e.docks.map(d=>d.truckId&&Store.get('trucks',d.truckId)).filter(Boolean), out=e.leaving&&Store.get('trucks',e.leaving), R=factorySummary(e)||{}, C=e.cfg||FACTORY_CONFIG;
     const cls=Object.entries(e.byClass).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(TRUCK_CLASS[k].short)} ${n}`).join(' · ');
+    const LST={run:['Produksi berjalan','ok'],shift:['Serah terima shift','warn'],stop:['Lini berhenti','bad'],full:['Gudang barang jadi penuh','info']}[R.status]||['Produksi berjalan','ok'];
+    const fgP=Math.round(100*(R.finishedGoods||0)/(R.finishedCap||1));
+    const step=t=>!t?['Siaga','ok']:t.state!=='factory'?['Keluar kawasan','mut']:t.fp==='arrive'?['Merapat','info']:t.fp==='seal'?['Segel & surat jalan','info']:t.fp==='ready'?['Antre keluar','mut']:t.facHold?['Menunggu produksi','warn']:[`Dimuat ${t.facN||0}/${t.total}`,'info'];
+    const fkTxt=f=>({in:'Di gudang barang jadi',fetch:'Mengambil palet barang jadi',out:'Membawa palet ke truk',drop:'Menaruh palet di bak truk',back:'Kembali ke gudang',home:'Kembali ke gudang'})[f.ph]||'Siaga';
     h=header(img3(ICON3D.depot(),'hd3'),'',`${e.type} · ${e.id}`,e.name,e.address)+dataBlock(e)+
-      `<div class="chips">${chip(here.length?['Memuat','info']:['Siaga','mut'])}<span>${here.length?`${here.length}/${e.docks.length} dock terisi`:'Menunggu truk berikutnya'}${out?` · ${esc(out.id)} keluar kawasan`:''}</span></div>
+      `<div class="chips">${chip(LST)}<span>${R.reason?esc(R.reason):`${esc(C.line)} · ${R.ratePerHour} palet/jam`}</span></div>
       <div class="grid2">
+        <div class="stat"><small>Produksi hari ini</small><b>${R.producedToday||0} <span>palet</span></b></div>
+        <div class="stat"><small>Gudang barang jadi</small><b>${R.finishedGoods||0} <span>/ ${R.finishedCap} palet</span></b></div>
         <div class="stat"><small>Truk berangkat hari ini</small><b>${e.shipped} <span>truk</span></b></div>
-        <div class="stat"><small>Palet dikirim</small><b>${e.pallets} <span>palet</span></b></div>
+        <div class="stat"><small>Rata-rata waktu muat</small><b>${R.avgLoadMin!=null?String(R.avgLoadMin).replace('.',','):'—'} <span>menit</span></b></div>
       </div>
-      <div class="sec"><h3>Dock muat</h3><small>${e.docks.length} pintu</small></div>
-      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(t?(t.state==='factory'?[t.wait>0?'Sedang dimuat':'Tutup pintu','info']:['Keluar kawasan','mut']):['Siaga','ok'])}</div>`; }).join('')}
-      <dl class="kv"><dt>Produk</dt><dd>${e.cfg&&e.cfg.items?e.cfg.items.map(esc).join(', '):'Barang umum gudang'}</dd><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Kawasan</dt><dd>${esc(KAWASAN.name)}</dd><dt>Keluar ke</dt><dd>Jl. Kawasan Industri, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
+      <div class="bar"><i style="width:${Math.min(100,fgP)}%"></i></div>
+      <div class="sec"><h3>Alur proses</h3><small>simulasi</small></div>
+      <ol class="fsteps">${['Lini produksi menghasilkan palet barang jadi','Palet masuk gudang barang jadi','Truk merapat di dock muat','Forklift memuat palet satu per satu','Checker menghitung, menyegel, dan menyerahkan surat jalan','Truk ditimbang di Pos Timbang, lalu keluar kawasan'].map(x=>`<li>${x}</li>`).join('')}</ol>
+      <div class="sec"><h3>Dock muat</h3><small>${here.length}/${e.docks.length} terisi</small></div>
+      ${e.docks.map(d=>{ const t=d.truckId&&Store.get('trucks',d.truckId); return `<div class="flrow"><b>${esc(d.code)}</b><span>${t?`${link(t.id,t.id)} · ${esc(tClass(t).short)} · ke ${esc(t.site.name)}`:'Kosong'}</span>${chip(step(t))}</div>`; }).join('')}
+      <div class="sec"><h3>Forklift muat</h3><small>${(e.pr?e.pr.forks.length:0)} unit</small></div>
+      ${(e.pr?e.pr.forks:[]).map(f=>`<div class="flrow"><b>${esc(f.id.slice(-4))}</b><span>${fkTxt(f)}${f.tid?` · ${esc(f.tid)}`:''}</span>${chip([`${f.moves} palet`,'mut'])}</div>`).join('')}
+      <dl class="kv"><dt>Lini</dt><dd>${esc(C.line)}</dd><dt>Kapasitas lini</dt><dd>${C.rate} palet/jam</dd><dt>Jadwal henti</dt><dd>${(C.stop||[]).map(([a,b,w])=>`<div><span data-noi18n>${hhmm(a).replace(':','.')}–${hhmm(b).replace(':','.')}</span> <span>${esc(w)}</span></div>`).join('')}<div><span data-noi18n>06.00 · 14.00 · 22.00</span> <span>Serah terima shift</span></div></dd><dt>Produk</dt><dd>${C.items?C.items.map(esc).join(', '):'Barang umum gudang'}</dd><dt>Armada</dt><dd>${cls||'—'}</dd><dt>Kawasan</dt><dd>${esc(KAWASAN.name)}</dd><dt>Keluar ke</dt><dd>Pos Timbang, Jl. Penghubung Pabrik, lalu Jl. Lingkar Utara (bukan tol)</dd><dt>Catatan</dt><dd>Data simulasi · demo</dd></dl>`;
   } else if(e.kind==='truck'){
     const st=truckStatus(e), bay=e.bay||e.lastBay, atStore=e.bay&&Store.get('stores',e.bay.siteId), dst=e.dest&&Store.get('stores',e.dest);
     const where=atStore?`${atStore.name} · ${e.done}/${e.total} palet`:e.state==='to_store'&&dst?`Menuju ${dst.name}`:e.state==='transfer'&&e.xfer?`Menuju ${Store.get('sites',e.xfer).name}`:e.bay?`${s.id} · ${e.bay.label} · ${e.done}/${e.total} palet`:e.state==='parked'?`Area parkir · ${s.id}`:e.state==='gate'||e.state==='yard_wait'?`${s.id} · ${qText(e)}`:e.state==='factory'?`Dimuat di ${FACTORY_CONFIG.name} · ${e.total} palet`:`Tiba ±${truckEta(e)} mnt`;
@@ -766,6 +777,9 @@ function cineCandidates(){
     if(out&&out.fromFac&&out.state==='approach'&&out.s<90) c.push({key:'pabrik-out'+key,score:6,rec:out,zoom:1.6,phi:0.55,title:`${out.id} keluar dari ${F.name}`,sub:`${tClass(out).label} · ${out.total} palet ke ${out.site.name}`});
     else if(here.length) c.push({key:'pabrik'+key,score:4,rec:F,zoom:1.25,phi:0.6,title:`Truk dimuat di ${F.name}`,sub:`${here.length} dari ${F.docks.length} dock terisi · tujuan ${[...new Set(here.map(t=>t.site.name))].join(', ')}`}); }
   /* v68: asap corong pabrik semen */
+  /* v69: forklift pabrik memuat truk & truk di jembatan timbang */
+  for(const F of Store.all('factories')){ const f=F.pr&&F.pr.forks.find(o=>o.ph==='out'||o.ph==='drop'); if(f) c.push({key:'muat'+F.id,score:5,rec:{kind:'wpos',get pos(){ return {x:f.x,z:f.z+2}; }},zoom:2.4,phi:0.5,title:`Forklift memuat truk di ${F.name}`,sub:`${f.tid||''} · palet ke-${(Store.get('trucks',f.tid)||{}).facN+1||1}`}); }
+  { const t=Store.all('trucks').find(o=>o.fromFac&&o.state==='approach'&&!o.wbDone&&o.wbS!=null&&o.wbS-o.s<20); if(t) c.push({key:'timbang',score:5,rec:{kind:'wpos',pos:{x:WB.x,z:WB.z+3}},zoom:2.0,phi:0.52,title:`${t.id} ditimbang keluar`,sub:`Pos Timbang ${KAWASAN.name}`}); }
   { const F=Store.get('factories','PBK-02'); if(F) c.push({key:'asap',score:1.2,rec:F,zoom:0.95,phi:0.5,title:`Corong asap ${F.name}`,sub:`${KAWASAN.name} · ${F.type}`}); }
   /* v36: KRL di Stasiun Cibinong (shot tetap di peron, kereta yang bergerak) */
   for(const tr of RAIL.trains||[]){ const st=tr.st; if(!st||!['melambat','berhenti','berangkat'].includes(st.ph)) continue;
