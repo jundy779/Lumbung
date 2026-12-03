@@ -825,7 +825,7 @@ function buildCityView(){
     /* v55: Jl. Lingkar Utara = jalan kota (arteri), bukan tol: trotoar berkerb + lampu jalan di kedua sisi, dulu pagar besi seperti jalan bebas hambatan.
        Trotoar terputus di mulut persimpangan (selatan: semua jalan grid, utara: hanya x ±250) dan di mulut jalan penghubung pabrik. */
     { const XW=(GRID.x0-0.5)*PX-RW/2-38, JX=[]; for(let k=GRID.x0;k<=GRID.x1+1;k++) JX.push((k-0.5)*PX);
-      const cuts=s=>JX.filter(x=>s>0||CAR_V.includes(x)).map(x=>[x-RW/2-0.4,x+RW/2+0.4]).concat(s>0?[[LINK.x-4.2,LINK.x+4.2]]:[]).sort((a,b)=>a[0]-b[0]);
+      const cuts=s=>JX.filter(x=>s>0||CAR_V.includes(x)).map(x=>[x-RW/2-0.4,x+RW/2+0.4]).concat(s>0?[[LINK.x-5.8,LINK.x+5.8]]:[]).sort((a,b)=>a[0]-b[0]);
       const SW0=RW/2, SWW=2.6, WALK=LK(0xDDE2EB,0xB7B2A6), CURB=LK(0xEEF1F6,0xD6D3CC);
       for(const s of [-1,1]){ let x=XW; for(const [a,b] of cuts(s).concat([[XA-1,XA-1]])){ if(a>x+0.5){ const w=a-x, cx=(x+a)/2; SH.box(w,0.12,SWW,0.02,WALK,cx,0.06,ZHW+s*(SW0+SWW/2)); SH.box(w,0.16,0.18,0.03,CURB,cx,0.08,ZHW+s*(SW0+0.09)); } x=Math.max(x,b); } }
       const nearCut=(x,s)=>cuts(s).some(([a,b])=>x>a-3&&x<b+3);
@@ -900,6 +900,7 @@ function buildCityView(){
     /* v55: jalan penghubung pabrik pemasok (non-tol): dari halaman pabrik ke barat, lalu simpang tiga di Jl. Lingkar Utara. Tidak menyentuh badan tol. */
     { const LW=3.2, xe=KAWASAN.x1, zl=LINK.z, zn=ZHW+RW/2;   /* v68: diteruskan sebagai Jl. Kawasan Industri sampai ujung timur kawasan */
       strip(LINK.x-LW,xe,zl-LW,zl+LW); strip(LINK.x-LW,LINK.x+LW,zn,zl+LW);
+      for(const k of [-1,1]) strip(LINK.x+k*LW,LINK.x+k*(LW+2.4),zn,zn+2.4);   /* v70: pelebaran sudut mulut simpang untuk truk belok kiri masuk & keluar */
       for(let x=LINK.x+LW+3;x<xe-2;x+=6) L.box(2.4,0.01,0.12,0,W,x+1.2,0.045,zl);
       for(let z=zl-LW-3;z>zn+3;z-=6) L.box(0.12,0.01,2.4,0,W,LINK.x,0.045,z-1.2);
       for(const s of [-1,1]){ L.box(xe-(LINK.x+LW),0.01,0.12,0,W,(xe+LINK.x+LW)/2,0.045,zl+s*(LW-0.25)); L.box(0.12,0.01,zl-LW-zn,0,W,LINK.x+s*(LW-0.25),0.045,(zl-LW+zn)/2); }

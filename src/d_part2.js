@@ -525,7 +525,7 @@ function syncView(dt,now){
     if(!v){ const mesh=makePallet(p.packing,rng(strHash(p.id)),p.layers,false,p.col); T.parent.add(mesh); mesh.position.set(T.x,T.y,T.z); mesh.scale.setScalar(T.s);
       v={mesh,key:T.key,shape:shp}; View.pallets.set(p.id,v); updatePallet(mesh,true); }
     else if(v.key!==T.key){ T.parent.attach(v.mesh); v.mesh.position.set(T.x,T.y,T.z); v.mesh.scale.setScalar(T.s); v.key=T.key; v.mesh.userData.pallet.dirty=true; }
-    let vis=!RP.hide.has(p.id); if(vis&&p.location.type==='truck'){ const t=Store.get('trucks',p.location.id); vis=!!t&&(t.state==='parked'||t.presence>0.98)&&!(t.state==='factory'&&p.location.index>=(t.facN||0)); }   /* v69: palet muncul di bak satu per satu saat dimuat forklift pabrik */
+    let vis=!RP.hide.has(p.id); if(vis&&p.location.type==='truck'){ const t=Store.get('trucks',p.location.id); vis=!!t&&(t.state==='parked'||t.presence>0.98)&&!facHidden(t,p.location.index); }   /* v69: palet muncul di bak satu per satu saat dimuat forklift pabrik; v70: truk datang ke pabrik kosong */
     if(vis!==v.mesh.visible){ v.mesh.visible=vis; v.mesh.userData.pallet.dirty=true; }
     if(p.location.type==='fork'||p.location.type==='truck') v.mesh.userData.pallet.dirty=true;
     { const a=palletSpin(p); if(a!==(v.spin||0)){ v.spin=a; v.mesh.rotation.y=a; v.mesh.userData.pallet.dirty=true; } }
@@ -1700,17 +1700,21 @@ function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene
   const fence=(ax,az,bx,bz)=>{ const L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/3); for(let i=0;i<=n;i++){ const u=i/n; FN.add(gCyl(0.05,1.8,6),0x8A93A8,ax+(bx-ax)*u,0.9,az+(bz-az)*u); }
     FN.box(Math.abs(bx-ax)+0.1,1.5,Math.abs(bz-az)+0.1,0,0xB9C1D2,(ax+bx)/2,0.85,(az+bz)/2); };
   const lamp=(x,z)=>{ B.add(gCyl(0.07,6,6),0x9AA3BA,x,3,z); B.box(0.5,0.12,0.25,0.03,0x5A6178,x,6,z); View.lampPts.push([x,5.8,z]); };
+  /* v70: panah lajur di lantai; ry 0 = menunjuk −z (utara), π = +z (selatan) */
+  const arrow=(x,z,ry)=>{ const k=ry?1:-1, tz=z+k*1.35; LN.box(0.26,0.01,2.2,0,0xFFFFFF,x,0.056,z-k*0.2);
+    for(const s of [-1,1]){ const bx=x+s*0.62, bz=z+k*0.6, vx=x-bx, vz=tz-bz; LN.box(0.24,0.01,Math.hypot(vx,vz)+0.12,0,0xFFFFFF,(x+bx)/2,0.056,(tz+bz)/2,Math.atan2(vx,vz)); } };
   const doorMatF=new THREE.MeshStandardMaterial({color:C(0xDDE2EC),roughness:.55,metalness:.15});
   /* pagar pemisah kawasan dengan tol (utara Jl. Kawasan Industri) + garis henti di gerbang barat */
-  fence(KAWASAN.x0,zl-3.9,KAWASAN.x1,zl-3.9); LN.box(0.4,0.01,5.8,0,0xFFFFFF,KAWASAN.x0+0.4,0.056,zl);
+  fence(KAWASAN.x0,zl-3.9,KAWASAN.x1,zl-3.9); LN.box(0.4,0.01,3.0,0,0xFFFFFF,KAWASAN.x0+0.4,0.056,KAW_IN);   /* v70: garis henti pos jaga di lajur masuk */
   { const px=FACTORY_CONFIG.exitX-8.6, pz=zl+5.6; B.box(2.2,2.6,2.2,0.15,0xF4F6FB,px,1.3,pz); B.box(2.5,0.2,2.5,0.06,0x0E7C4A,px,2.7,pz); B.box(2.24,1.0,1.2,0.05,0x9DB4EE,px,1.75,pz-0.5); }   /* pos jaga kawasan */
   for(const F of Store.all('factories')){ const Cf=F.cfg||FACTORY_CONFIG, look=Cf.look||'umum', ACC=hexN(Cf.acc||'#0E7C4A');
     const V={F,docks:[]}; View.factories.push(V);
-    const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, PX0=dx+3.2, AZ1=z1+7, AX1=x1+(look==='umum'?7:9);
-    /* halaman beton di selatan Jl. Kawasan Industri; lajur keluar di x = exitX, satu arah ke utara */
+    const {x0,x1,z0,z1,H}=F, cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0, ex=F.exitX, dx=F.docks[0].x, PX0=dx+3.2, AZ1=z1+8, AX1=x1+(look==='umum'?7:9);
+    /* halaman beton di selatan Jl. Kawasan Industri; v70: dua lajur dipisah garis kuning di x = exitX (timur = masuk ke selatan, barat = keluar ke utara) */
     B.box(AX1-(ex-6),0.05,AZ1-zr,0,0xCBD1DC,(AX1+ex-6)/2,0.025,(AZ1+zr)/2);
     for(let z=zr+3;z<AZ1-2;z+=4) LN.box(0.12,0.01,2.0,0,0xF0B43C,ex,0.056,z);
-    LN.box(4.6,0.01,0.4,0,0xFFFFFF,ex,0.056,zr+1.0);   /* garis henti sebelum masuk jalan kawasan */
+    LN.box(3.0,0.01,0.4,0,0xFFFFFF,ex-KAW_LN,0.056,zr+1.0);   /* garis henti lajur keluar sebelum masuk jalan kawasan */
+    for(const [ax,az,ry] of [[ex+KAW_LN,zr+5,Math.PI],[ex-KAW_LN,zr+9,0]]) arrow(ax,az,ry);   /* panah arah lajur */
     for(const d of F.docks){ for(const k of [-1,1]) LN.box(7.4,0.01,0.12,0,0xF0B43C,PX0-3.7,0.056,d.z+k*1.85); LN.box(0.12,0.01,3.7,0,0xF0B43C,PX0-7.4,0.056,d.z); }
     /* gedung */
     const wall=look==='semen'?0xC9CBC9:look==='pangan'?0xF3F4F6:0xE7EBF2;
@@ -1785,12 +1789,12 @@ function buildFactoryView(){ View.factories=[]; const g=new THREE.Group(); scene
   { const wx=WB.x, wz=WB.z, Q=new Parts(); Q.box(15,0.05,3.4,0.02,0x5B6170,wx,0.045,wz); for(const k of [-1,1]) Q.box(15,0.06,0.18,0,0xF0B43C,wx,0.05,wz+k*1.75);
     for(let i=0;i<8;i++) Q.box(0.16,0.061,3.3,0,0x2B2F3A,wx-7+i*2,0.05,wz);
     const bx=wx, bz=wz+5.4; Q.box(2.6,2.6,2.4,0.12,0xF4F6FB,bx,1.3,bz); Q.box(2.9,0.22,2.7,0.06,0x0E7C4A,bx,2.72,bz); Q.box(2.2,1.0,0.06,0.04,0x9DB4EE,bx,1.7,bz-1.22);
-    Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+8.6,1.6,wz-3.9); Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+10.2,1.6,wz-3.9);
+    Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+8.6,1.6,wz+2.7); Q.add(gCyl(0.08,3.2,8),0x8A93A8,wx+10.2,1.6,wz+2.7);   /* v70: layar di sisi selatan (lajur utara dipakai truk masuk) */
     Q.box(0.5,1.1,0.5,0.05,0xE5E7EB,wx-8.4,0.55,wz+2.6); g.add(Q.build(.7));
     const draw=(x,w,h)=>{ x.fillStyle='#0B1220'; x.fillRect(0,0,w,h); x.fillStyle='#22C55E'; let fs=88; x.font=`800 ${fs}px ui-monospace, monospace`; const tx=T(WBV.txt); while(x.measureText(tx).width>w-30&&fs>40){ fs-=6; x.font=`800 ${fs}px ui-monospace, monospace`; } x.textAlign='center'; x.textBaseline='middle'; x.fillText(tx,w/2,h/2+4); };
-    const scr=canvasTex(512,160,draw); WBV.tex=scr; WBV.redraw=()=>{ const x=scr.image.getContext('2d'); x.clearRect(0,0,512,160); draw(x,512,160); scr.needsUpdate=true; }; const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.75),new THREE.MeshBasicMaterial({map:scr})); sm.position.set(wx+9.4,3.0,wz-3.84); g.add(sm); kBack(sm,2.4,0.75);
+    const scr=canvasTex(512,160,draw); WBV.tex=scr; WBV.redraw=()=>{ const x=scr.image.getContext('2d'); x.clearRect(0,0,512,160); draw(x,512,160); scr.needsUpdate=true; }; const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.75),new THREE.MeshBasicMaterial({map:scr})); sm.position.set(wx+9.4,3.0,wz+2.76); g.add(sm); kBack(sm,2.4,0.75);
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.6),new THREE.MeshBasicMaterial({map:factorySign('Pos Timbang','Jembatan timbang kawasan','#0E7C4A')})); sg.position.set(bx,3.1,bz-1.36); g.add(sg);
-    const arm=new THREE.Group(); arm.position.set(wx-8.4,1.0,wz+2.6); const AP=new Parts(); for(let i=0;i<6;i++) AP.box(0.08,0.1,0.85,0.02,i%2?0xE5484D:0xF4F6FB,0,0,-0.45-i*0.85); arm.add(AP.build(.6)); g.add(arm); WBV.arm=arm; WBV.a=0;
+    const arm=new THREE.Group(); arm.position.set(wx-8.4,1.0,wz+2.6); const AP=new Parts(); for(let i=0;i<5;i++) AP.box(0.08,0.1,0.85,0.02,i%2?0xE5484D:0xF4F6FB,0,0,-0.45-i*0.85);   /* v70: palang hanya menutup lajur keluar */ arm.add(AP.build(.6)); g.add(arm); WBV.arm=arm; WBV.a=0;
     lamp(wx+3,wz+4.2); lamp(wx-9,wz+4.2); }
   smokeInit(); }
 /* v69: tampilan proses pabrik (forklift muat, checker dock, pos timbang); semua dibaca dari F.pr & truk */
@@ -1803,7 +1807,7 @@ function initFactoryCrew(){ if(!View.factories) return; for(const V of View.fact
   const look={vest:0x0E7C4A,hat:0x1F2A44,clip:true,civ:false,skin:0xD9A57B,pants:0x2E3550,seed:3.1}, rig=makePerson(look); scene.add(rig.g);
   WBV.op={rig,look,phase:3.1,ww:0,poseT:0,lx:WB.x,lz:WB.z+4.6,lh:0}; }
 function syncFactory(dt){ if(!View.factories) return;
-  for(const V of View.factories) for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&t.presence>0.6?1:0;
+  for(const V of View.factories) for(const v of V.docks){ const t=v.d.truckId&&Store.get('trucks',v.d.truckId), want=t&&t.state==='factory'&&(t.fp==='arrive'||t.fp==='load')?1:0;   /* v70: pintu dock dibuka setelah truk merapat, ditutup saat segel */
     v.open=clamp(v.open+(want?1:-1)*dt*0.7,0,1); const s=1-v.open*0.86; v.door.scale.y=s; v.door.position.y=PH+v.DH*(1-s/2);
     const busy=!!t; if(v.busy!==busy){ v.busy=busy; v.lamp.material=LAMP[busy?1:0]; } }
   for(const V of View.factories){ const F=V.F, P=F.pr; if(!P) continue;

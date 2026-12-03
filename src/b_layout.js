@@ -307,10 +307,10 @@ const FACTORIES=[
     line:'Lini pengisian & pengemasan pangan',rate:32,fgCap:28,forks:1,stop:[[3,3.67,'Sanitasi lini (CIP)']]}];
 const FACTORY_CONFIG=FACTORIES[0];
 const KAWASAN={name:'Kawasan Industri Citeureup',x0:FACTORIES[0].exitX-6,x1:FACTORIES[FACTORIES.length-1].x1+14};   /* ujung timur Jl. Kawasan Industri */
-/* dock di sisi barat gedung (menghadap kamera bawaan); truk mundur ke dock menghadap barat, keluar maju ke barat lalu ke utara */
+/* dock di sisi barat gedung (menghadap kamera bawaan); truk datang lewat lajur timur halaman lalu mundur ke dock menghadap barat (v70), keluar maju ke barat lalu ke utara */
 function createFactory(){ for(const C of FACTORIES){
   const F={kind:'factory',id:C.id,name:C.name,type:C.type,address:C.address,x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,H:C.H,exitX:C.exitX,
-    docks:C.dz.map((z,i)=>({code:'P'+(i+1),x:C.dockX,z,truckId:null,fid:C.id})),leaving:null,shipped:0,pallets:0,byClass:{}};
+    docks:C.dz.map((z,i)=>({code:'P'+(i+1),x:C.dockX,z,truckId:null,fid:C.id})),leaving:null,arriving:null,shipped:0,pallets:0,byClass:{}};
   hidden(F,'cfg',C); Store.add('factories',F); } }
 /* ---------- toko / mal tujuan pengiriman (data) ---------- */
 const STORE_CONFIG=[

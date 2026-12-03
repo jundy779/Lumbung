@@ -1,5 +1,19 @@
 # Changelog
 
+## v70 · 3 Des 2026
+Truk tidak lagi muncul begitu saja di dock pabrik. Sekarang truk kosong datang dari tol, diperiksa di pos jaga kawasan, lalu mundur ke dock. Putar ulang juga merekam proses pabrik. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
+
+- **Rute masuk ke pabrik.** Truk yang dijadwalkan mengambil muatan pabrik keluar dari gardu tol Gol II–V seperti truk lain, masuk Jl. Lingkar Utara, belok kiri ke Jl. Penghubung Pabrik, lalu belok kiri lagi ke Jl. Kawasan Industri. Baknya masih kosong sepanjang jalan.
+- **Jalan kawasan jadi dua lajur.** Jl. Kawasan Industri dan Jl. Penghubung Pabrik kini dua arah dengan lajur kiri: truk masuk di lajur utara dan lajur timur, truk keluar di lajur selatan dan lajur barat. Tikungan di ujung jalan penghubung dibuat sepusat, jadi truk masuk dan keluar tidak berpotongan. Mulut simpang di Jl. Lingkar Utara dilebarkan supaya truk yang belok kiri tidak memotong trotoar.
+- **Pos jaga kawasan.** Truk berhenti di garis henti gerbang barat untuk diperiksa ±3,5 detik. Setelah itu truk baru masuk bila tidak ada truk lain yang sedang bermanuver di kawasan. Giliran ini dipakai bersama dengan truk yang keluar, jadi di dalam kawasan hanya ada satu truk yang bergerak pada satu waktu. Paling banyak dua truk menuju pabrik sekaligus, supaya antrean di gerbang kawasan tidak sampai ke Jl. Lingkar Utara.
+- **Mundur ke dock.** Di halaman pabrik truk lewat lajur timur sampai melewati dock tujuan, membuka pintu belakang, lalu mundur melengkung masuk dock. Pintu gulung dock baru terbuka setelah truk merapat dan menutup lagi saat segel. Halaman diberi garis lajur dan panah arah.
+- Jembatan timbang pindah ke lajur keluar. Layar berat dan palang dipindah ke sisi selatan supaya tidak menghalangi truk yang masuk.
+- **Putar ulang** kini merekam forklift pabrik (posisi, tinggi garpu, palet yang dibawa, tugas), stok barang jadi, status lini, dan proses tiap truk pabrik (jumlah palet di bak, tahap muat, timbang, pemeriksaan di pos jaga). Saat diputar ulang, palet di bak dan pintu dock mengikuti rekaman.
+- Status truk lebih rinci: menuju pabrik, pemeriksaan pos jaga kawasan, menunggu giliran masuk, menuju dock, mundur ke dock. Rute truk yang dipilih menampilkan jalan sampai dock pabrik. Sinematik punya shot truk mundur ke dock pabrik dan truk diperiksa di pos jaga.
+- Pemeriksa `pabrik` diperluas: truk tidak boleh masuk kawasan tanpa giliran, hanya satu giliran aktif, dan truk tidak boleh menunggu di gerbang kawasan lebih dari 4 menit. Truk yang menuju dock pabrik ikut dihitung pemeriksa `stuck`.
+- Perbaikan yang terungkap urutan acak baru: mobil di Jl. Lingkar Utara tidak lagi ikut antre di persimpangan selama ada truk di depannya sebelum persimpangan. Dulu mobil yang antre lebih dulu tetapi berada di belakang truk membuat antrean persimpangan x 250 saling tunggu saat lampu kuning berkedip, sehingga 17 truk tertahan (seed `30 12 malam`).
+- Truk yang keluar dari dock Segar Mart kini memberi jalan pada mobil yang sedang melaju di lajur keluar SPBU. Dulu truk bisa memotong tepat di depan mobil yang tinggal 4 m (seed `20 13 pagi`).
+
 ## v69 · 3 Des 2026
 Pabrik sekarang benar-benar bekerja: ada produksi, gudang barang jadi, forklift muat, checker, segel, dan jembatan timbang. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
 

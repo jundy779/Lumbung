@@ -370,6 +370,14 @@ Object.assign(I18N_EN,{
   'lalu lintas umum':'general traffic','Jalan akses tol':'Toll access road','menuju Jl. Lingkar Utara':'towards Jl. Lingkar Utara','jalan akses kawasan gudang':'warehouse district access road',
   /* v55: jalan penghubung pabrik, mobil di arteri & tol */
   'lajur dalam Gol I untuk mobil':'inner lanes Class I for cars','tanpa persimpangan sebidang':'no at-grade crossings','lampu merah & trotoar':'traffic lights & pavements',
+  /* v70: truk kosong datang ke pabrik, pos jaga kawasan, mundur ke dock */
+  'Pemeriksaan pos jaga kawasan':'Estate gatehouse check','Menunggu giliran masuk kawasan':'Waiting for a turn to enter the estate','Menuju dock pabrik':'Heading to plant dock',
+  'Bersiap mundur ke dock':'Getting ready to reverse to the dock','Mundur ke dock pabrik':'Reversing to plant dock','Menuju pabrik':'Heading to plant','Pos jaga kawasan':'Estate gatehouse',
+  'Mundur ke dock':'Reversing to dock','dock {0}':'dock {0}','{0} · dock {1} · {2}/{3} palet':'{0} · dock {1} · {2}/{3} pallets','ambil {0} palet di dock {1}':'pick up {0} pallets at dock {1}','lalu ke {0}':'then to {0}',
+  'ambil {0} palet di dock {1} · lalu ke {2}':'pick up {0} pallets at dock {1} · then to {2}','{0} mundur ke dock {1}':'{0} reversing to the {1} dock','kosong':'empty','ambil {0} palet':'pick up {0} pallets',
+  '{0} diperiksa di pos jaga kawasan':'{0} being checked at the estate gatehouse','{0} masuk {1}':'{0} enters {1}','menuju {0} dock {1}':'heading to {0} dock {1}',
+  '{0} masuk {1} · menuju {2} dock {3}':'{0} enters {1} · heading to {2} dock {3}','{0} merapat di {1} dock {2}':'{0} docked at {1} dock {2}','siap dimuat':'ready to load',
+  '{0} merapat di {1} dock {2} · siap dimuat':'{0} docked at {1} dock {2} · ready to load','dua arah':'two-way','pos jaga di gerbang barat':'gatehouse at the west gate','{0} dimuat di {1}':'{0} loading at {1}','dua arah, pos jaga di gerbang barat':'two-way, gatehouse at the west gate',
   /* v69: proses pabrik */
   'Merapat di dock pabrik':'Docking at plant','Segel & surat jalan':'Seal & delivery note','Antre keluar kawasan':'Queuing to leave estate','Menunggu produksi':'Waiting for production',
   'Dimuat di pabrik {0}/{1}':'Loading at plant {0}/{1}','Timbang keluar':'Exit weighing','Produksi berjalan':'Production running','Serah terima shift':'Shift handover','Lini berhenti':'Line stopped',

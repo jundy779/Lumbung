@@ -120,7 +120,7 @@ Kartu KPI dengan grafik tren mini, grafik **Kinerja khas** per jenis gudang (suh
 | **BGR-03** Gudang Dingin Cileungsi | Rantai dingin | Panel putih, kipas kondensor berputar, uap dingin, truk berpendingin | **Cek suhu muatan** sebelum bongkar; forklift lebih hati-hati |
 | **DPK-01** Hub Robotik Depok | Otomatisasi | Panel surya, kaca gelap, charger truk listrik, grid rak robot | **AGV tanpa sopir** di dock; robot pengangkat rak ke stasiun petik |
 
-Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**, dan tiga asal barang di **Kawasan Industri Citeureup** di selatan tol: **PBK-01 Pabrik Pemasok Jagorawi** (barang umum), **PBK-02 Pabrik Semen Bukit Kapur** (semen & helm proyek), dan **PBK-03 Pabrik Pangan Sawah Segar** (air minum, beras, sayur beku). Corong asap pabrik mengeluarkan asap yang naik dan hanyut terbawa angin. Di dalam pabrik ada lini produksi dengan jadwal shift dan perawatan, forklift yang memuat truk palet demi palet, checker yang menyegel muatan, dan jembatan timbang di pintu keluar kawasan.
+Ditambah dua tujuan pengiriman: **TK-01 Segar Mart** dan **TK-02 Nusantara Plaza**, dan tiga asal barang di **Kawasan Industri Citeureup** di selatan tol: **PBK-01 Pabrik Pemasok Jagorawi** (barang umum), **PBK-02 Pabrik Semen Bukit Kapur** (semen & helm proyek), dan **PBK-03 Pabrik Pangan Sawah Segar** (air minum, beras, sayur beku). Corong asap pabrik mengeluarkan asap yang naik dan hanyut terbawa angin. Di dalam pabrik ada lini produksi dengan jadwal shift dan perawatan, forklift yang memuat truk palet demi palet, checker yang menyegel muatan, dan jembatan timbang di pintu keluar kawasan. Truk datang ke pabrik dalam keadaan kosong: keluar gardu tol, lewat Jl. Penghubung Pabrik, diperiksa di pos jaga gerbang kawasan, lalu mundur ke dock.
 
 Armadanya juga beragam: tronton wingbox (6 palet), CDD box (4 palet), CDE box (2 palet), serta tronton dan CDD reefer untuk rantai dingin. Truk besar membawa barang dari pabrik ke gudang, truk kecil mengantar ke toko.
 
@@ -130,7 +130,8 @@ Armadanya juga beragam: tronton wingbox (6 palet), CDD box (4 palet), CDE box (2
 
 ```mermaid
 flowchart LR
-  P[Dimuat di pabrik pemasok] --> A
+  T0[Tol masuk, bak kosong] --> PJ[Pos jaga kawasan] --> PD[Mundur ke dock pabrik] --> P
+  P[Dimuat di pabrik pemasok] --> PT[Pos timbang] --> B
   A[Tol masuk] --> B[Jalan kota]
   B --> C0[Check-in gerbang]
   C0 --> W{Bay kosong?}
@@ -392,6 +393,7 @@ Sejak v45:
 - [x] Pendar lampu malam (bloom), otomatis mati di HP · v67
 - [x] Kawasan Industri Citeureup: pabrik semen & pabrik pangan ikut jadi asal truk, corong asap berasap · v68
 - [x] Proses pabrik: lini produksi, gudang barang jadi, forklift muat, checker & segel, jembatan timbang · v69
+- [x] Truk kosong datang ke pabrik lewat pos jaga kawasan, lalu mundur ke dock; putar ulang merekam proses pabrik · v70
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 
