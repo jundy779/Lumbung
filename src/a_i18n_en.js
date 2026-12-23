@@ -36,7 +36,7 @@ Object.assign(I18N_EN,{
   'Site berikutnya':'Next site','Waktu & cuaca':'Time & weather','Waktu dan cuaca':'Time and weather','Ganti tampilan: {0}D atau tabel data':'Switch view: {0}D or data table','Tabel':'Table',
   'Notifikasi':'Notifications','Manajer Operasional':'Operations Manager','Ringkasan':'Overview','Stok tersedia':'Stock on hand','Truk di lokasi':'Trucks on site',
   'Pengiriman tepat waktu':'On-time shipments','Tepat waktu':'On time','Perkiraan dari cuaca dan kepadatan lalu lintas saat ini, belum dihitung dari riwayat pengiriman':'Estimated from current weather and traffic, not yet computed from shipment history',
-  'perkiraan · demo':'estimate · demo','Kontrol peta':'Map controls','Perbesar':'Zoom in','Perkecil':'Zoom out','Putar ke kiri':'Rotate left','Putar ke kanan':'Rotate right',
+  'perkiraan · demo':'estimate · demo','Kontrol peta':'Map controls','Kontrol lainnya':'More controls','Perbesar':'Zoom in','Perkecil':'Zoom out','Putar ke kiri':'Rotate left','Putar ke kanan':'Rotate right',
   'Tampilan bersih: sembunyikan lalu lintas & rambu kota':'Clean view: hide city traffic & signs','Tampilan bersih':'Clean view','Suara suasana (M)':'Ambient sound (M)','Suara suasana':'Ambient sound',
   'Tema gelap / terang':'Dark / light theme','Tema gelap':'Dark theme','Tema terang aktif · klik untuk gelap':'Light theme on · click for dark','Tema gelap aktif · klik untuk terang':'Dark theme on · click for light',
   'Putar ulang beberapa menit terakhir':'Replay the last few minutes','Putar ulang':'Replay','Tampilan awal':'Home view','Kembali ke tampilan awal':'Back to home view',

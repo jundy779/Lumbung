@@ -2,9 +2,14 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 70.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 71.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v71 (22 Des 2026), perapian tampilan (hanya View/UI, sidik jari sama dengan v70)**:
+- d_part2: `groundDecals` hanya jejak pendek & noda kecil di kotak bay. `GFX_COLOR` menambah `slab` (sambungan pelat 5 m + rona per pelat, hanya untuk warna netral terang di y<0,9 m, jadi aspal & rumput tidak kena). `GFX_U.uEnvK` mengalikan `envMapIntensity` lewat `#define` di `cloudShader` (1 siang → 0,3 malam, gaya realistis). `DAYKEYS_R` dikalibrasi ulang.
+- `View.lampPts` elemen ke-4 = 1 untuk lampu milik gudang; `initWeatherFX` mengurutkannya di depan (`View.nSiteLamp`) dan Tampilan Bersih hanya menggambar bagian itu. **Lampu baru yang tiangnya tetap terlihat di Tampilan Bersih harus diberi penanda 1.**
+- e_ui: `tempNow(w,h)` (suhu teks menurut jam), `activityRows(s,n)` (`.actv`), `readUiBox`/`underUi` (label peta disembunyikan di balik kartu). `#moreBtn` membuka tombol `[data-x]` di `.mapctl` pada ≤820 px; tombol baru yang jarang dipakai cukup diberi `data-x`.
 
 **Perubahan v70 (3 Des 2026), truk kosong datang ke pabrik + putar ulang pabrik (simulasi berubah, `tests/sidik-jari.json` dicatat ulang)**:
 - c_sim blok "v70" (setelah `factoryStart`): `KAW_LN=1,6` (setengah jarak lajur), `KAW_IN=LINK.z−1,6` (lajur timur/masuk Jl. Kawasan Industri), `KAW_OUT=LINK.z+1,6` (lajur barat/keluar), `LINK_IN=LINK.x+1,6` (Jl. Penghubung lajur selatan), `LINK_OUT=LINK.x−1,6`, `KAW_HOLD` (pusat truk di garis henti pos jaga gerbang barat, x0+0,4), `KW_CHECK=3,5` dtk, `FAC_R=7,8` (jari-jari mundur), `FAC_IN_MAX=2`, `FAC_GO=['go','drive','prep','rev']`, `facIncoming()`, `facHidden(t,idx)` (palet bak disembunyikan selama truk pabrik `inbound/toll_in/factory` dan `idx ≥ facN`; dipakai d_part2), `facInPath(site,F,d)` (`gateHead` → Jl. Lingkar Utara → belok kiri ke `LINK_IN` → `KAW_IN` → lajur halaman `exitX+1,6` sampai `d.z+FAC_R`), `facRevPath(site,d)` (seperempat lingkaran pusat `(d.x−1,2, d.z+FAC_R)` + lurus 1,2 m, dipakai dengan `rev=true`).

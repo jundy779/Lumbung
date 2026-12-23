@@ -12,15 +12,14 @@ const LOTS=new Map();
 function staffLot(s){ let L=LOTS.get(s.id); if(L) return L; const X=s.W/2, fz=s.fz, zi0=s.bounds.zi0, CZ=-fz-9.5, GX=X+17.8, rows=[CZ-4.8,CZ-7.0], slots=[];
   for(const rz of rows) for(let i=0;i<4;i++) slots.push({x:X+12.2+i*1.2,z:rz,h:-Math.PI/2});
   L={X,fz,CZ,GX,zg:zi0+0.3,rows,slots,out:{x:GX,z:zi0-2.6},door:{x:X-2.0,z:-fz-0.35},walkX:X+9.6,walkZ:-fz-1.4,ojol:{x:X+20.6,z:CZ+0.4},lk:s.lk?s.lk.door:null};   /* v61: pengendara masuk ruang loker */ LOTS.set(s.id,L); return L; }
-/* v44: bekas ban & noda oli di halaman gudang (gaya realistis). Jejak mundur di depan tiap bay, jejak lalu-lalang di lajur halaman,
-   noda oli tempat truk biasa berhenti. Satu mesh per jenis per gudang, tekstur gelap transparan di atas apron (polygonOffset, tanpa z-fight) */
-const TIRE_TEX=(()=>{ const t=canvasTex(32,256,(x,w,h)=>{ x.clearRect(0,0,w,h); const r=rng(77); for(let i=0;i<900;i++){ const px=4+r()*24, py=r()*h, a=0.03+r()*0.08; x.fillStyle=`rgba(20,18,16,${a})`; x.fillRect(px,py,1+r()*2,2+r()*7); } }); t.wrapT=THREE.RepeatWrapping; return t; })();
-const OIL_TEX=canvasTex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h); const r=rng(31); for(let i=0;i<7;i++){ const cx=40+r()*48, cy=40+r()*48, rad=14+r()*26, g=x.createRadialGradient(cx,cy,0,cx,cy,rad); g.addColorStop(0,'rgba(24,20,16,.1)'); g.addColorStop(0.7,'rgba(24,20,16,.04)'); g.addColorStop(1,'rgba(18,16,14,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); } });
+/* v44: bekas ban & noda oli di halaman gudang (gaya realistis). v71: hanya di dalam kotak bay dan jauh lebih tipis. Jejak panjang di lajur
+   halaman + noda besar dulu terbaca sebagai bayangan tiang yang tidak ada bendanya. Satu mesh per jenis per gudang, tekstur gelap transparan di atas apron (polygonOffset, tanpa z-fight) */
+const TIRE_TEX=(()=>{ const t=canvasTex(32,256,(x,w,h)=>{ x.clearRect(0,0,w,h); const r=rng(77); for(let i=0;i<900;i++){ const px=4+r()*24, py=r()*h, a=0.015+r()*0.04; x.fillStyle=`rgba(20,18,16,${a})`; x.fillRect(px,py,1+r()*2,2+r()*7); } }); t.wrapT=THREE.RepeatWrapping; return t; })();
+const OIL_TEX=canvasTex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h); const r=rng(31); for(let i=0;i<7;i++){ const cx=40+r()*48, cy=40+r()*48, rad=14+r()*26, g=x.createRadialGradient(cx,cy,0,cx,cy,rad); g.addColorStop(0,'rgba(24,20,16,.045)'); g.addColorStop(0.7,'rgba(24,20,16,.018)'); g.addColorStop(1,'rgba(18,16,14,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); } });
 function groundDecals(g,s){ const tire=[], oil=[], y=0.099;
   const strip=(x0,z0,x1,z1,w)=>{ const dx=x1-x0, dz=z1-z0, L=Math.hypot(dx,dz), nx=-dz/L*w/2, nz=dx/L*w/2; tire.push([x0+nx,z0+nz,x1+nx,z1+nz,x1-nx,z1-nz,x0-nx,z0-nz,L/6]); };
-  const yard=s.zDock+6.4, xs=s.bays.map(b=>b.x), xa=xs[0]-28, xb=xs[xs.length-1]+14;
-  for(const b of s.bays){ for(const k of [-0.86,0.86]) strip(b.x+k,s.zDock-2.4,b.x+k*1.05,yard+1.5,0.36); oil.push([b.x+(hsh(b.x,s.idx)-0.5)*0.6,s.zDock+0.6,1.7]); oil.push([b.x,yard,1.2]); }
-  for(const k of [-0.86,0.86]) strip(xa,yard+k,xb,yard+k,0.4);
+  const yard=s.zDock+6.4, xs=s.bays.map(b=>b.x);
+  for(const b of s.bays){ for(const k of [-0.86,0.86]) strip(b.x+k,s.zDock-2.4,b.x+k*1.03,s.zDock+3.6,0.26); oil.push([b.x+(hsh(b.x,s.idx)-0.5)*0.6,s.zDock+0.6,0.8]); }
   const mk=(quads,tex)=>{ const pos=[],uv=[],ind=[]; quads.forEach((q,i)=>{ for(let j=0;j<4;j++) pos.push(q[j*2],y,q[j*2+1]); const v=q[8]||1; uv.push(0,0,1,0,1,v,0,v); const o=i*4; ind.push(o,o+2,o+1,o,o+3,o+2); });
     const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.setIndex(ind); ge.computeBoundingSphere();
     const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,side:THREE.DoubleSide})); m.renderOrder=1; g.add(m); };
@@ -234,7 +233,7 @@ function buildSiteView(s){
     TP.box(0.7,0.85,0.42,0.04,0xE9EDF8,x0+1.4,0.43,z0+0.4); TP.box(0.5,0.05,0.3,0.02,0x9DB4EE,x0+1.4,0.87,z0+0.4);
     TP.add(gCyl(0.2,0.55,10),0x178A55,x1-0.45,0.28,z1-0.5); TP.add(gCyl(0.24,0.12,12),MT,x0+0.4,0.06,z1-0.45); TP.add(gSph(0.42,10),0x5FB880,x0+0.4,0.55,z1-0.45);
     BB.add(x1-x0+0.6,z1-z0+0.6,(x0+x1)/2,(z0+z1)/2,0.07,true);
-    View.lampPts.push([CX-0.6+s.ox,2.6,CZ+s.oz]);
+    View.lampPts.push([CX-0.6+s.ox,2.6,CZ+s.oz,1]);
     /* jalur pejalan kaki dari area kerja ke kantin */
     const lx=C.lane, za=C.entry.z+0.9, zb=fz-7.6; for(let z=za;z<zb;z+=1.4){ LN.box(0.1,0.01,0.8,0,0xFFFFFF,lx-0.7,0.1,z+0.4); LN.box(0.1,0.01,0.8,0,0xFFFFFF,lx+0.7,0.1,z+0.4); } }
   /* v41: pintu belakang staf, parkir motor beratap, dan pintu staf di dinding belakang gedung (tata letak dari staffLot) */
@@ -285,7 +284,7 @@ function buildSiteView(s){
   /* properti halaman (desain Lumbung): lampu halaman, kontainer bertumpuk, hand pallet di dekat rak */
   { const pole=(x,z,ry)=>{ TP.add(gCyl(0.09,6.4,8),0x9AA3BA,x,3.2,z); TP.box(0.12,0.12,1.3,0.03,0x9AA3BA,x+Math.sin(ry)*0.6,6.35,z+Math.cos(ry)*0.6,ry);
       TP.box(0.5,0.16,0.7,0.05,0xEEF1F8,x+Math.sin(ry)*1.2,6.25,z+Math.cos(ry)*1.2,ry); BB.add(0.7,0.7,x,z,0.1);
-      View.lampPts.push([x+Math.sin(ry)*1.2+s.ox,6.1,z+Math.cos(ry)*1.2+s.oz]); };
+      View.lampPts.push([x+Math.sin(ry)*1.2+s.ox,6.1,z+Math.cos(ry)*1.2+s.oz,1]); };
     for(let x=xi0+9;x<xi1-6;x+=19) pole(x,zi0+0.9,0);
     for(let z=zi0+14;z<-fz-2;z+=16) pole(xi1-0.9,z,-Math.PI/2);
     wall(gR(2.5,2.6,6.2,0.08),0xE0702B,-W/2-24,1.36+2.62,fz-8,0,16);
@@ -634,6 +633,8 @@ function initWeatherFX(){
     const m=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffffff}),n);
     m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); m.frustumCulled=false; m.visible=false; m.renderOrder=2; scene.add(m);
     RIPPLE={m,n,p:Array.from({length:n},()=>({x:0,z:0,t:Math.random(),life:0.5+Math.random()*0.35}))}; }
+  /* v71: lampu milik gudang (elemen ke-4 = 1) ditaruh di depan, supaya di Tampilan Bersih cukup menggambar NLAMP pertama */
+  View.lampPts.sort((a,b)=>(b[3]||0)-(a[3]||0)); View.nSiteLamp=View.lampPts.filter(p=>p[3]).length;
   LAMPG=makeGlowPoints(View.lampPts,2.4,0xFFD08A);
   const dockPts=[]; for(const s of [...Store.all('sites'),...Store.all('stores')]) for(const b of s.bays) dockPts.push([b.x+s.ox,PH+3.2,s.fz+0.4+s.oz]);
   View.dockGlow=makeGlowPoints(dockPts,3.2,0xFFE2B0);
@@ -652,9 +653,9 @@ const DAYKEYS=[[0,'#0C1226',0x8FA8FF,0.11,0x3A4782,0x141A33,0.17,1],[5.2,'#0F153
   [18,'#E6C1B6',0xFF9050,0.38,0xFFC2A2,0x949AC6,0.62,0.3],[19.2,'#323A68',0x6F7FD0,0.14,0x5763A6,0x252A4C,0.26,0.9],[24,'#0C1226',0x8FA8FF,0.11,0x3A4782,0x141A33,0.17,1]];
 /* v44: palet waktu gaya realistis. Matahari lebih kuat dan cahaya langit lebih lemah (bayangan lebih dalam), cahaya pantul tanah
    kecokelatan, langit/kabut biru keabuan, dan senja jingga yang lebih panjang. Format sama dengan DAYKEYS */
-const DAYKEYS_R=[[0,'#080C1C',0x8FA4F0,0.1,0x1F2A55,0x0E1018,0.15,1],[5.2,'#0A1024',0x8FA4F0,0.1,0x1F2A55,0x0E1018,0.15,1],[6.1,'#E6C3A6',0xFFA35E,0.6,0xFFCDA6,0x6E6252,0.46,0.3],
-  [7.5,'#D2DCE8',0xFFE2B8,1.12,0xD4DCEC,0x7A7262,0.48,0],[12,'#C9D7E9',0xFFF5E6,1.32,0xD0DBEC,0x7E7766,0.5,0],[16,'#D2D9E5',0xFFE2BC,1.2,0xD6DDEE,0x7E7462,0.48,0],
-  [17.6,'#E3BC9C',0xFFA055,0.95,0xE8C8AE,0x6A5846,0.42,0.12],[18.4,'#A97C86',0xF0745C,0.36,0x8E7BA8,0x3A3245,0.36,0.55],[19.3,'#20264A',0x7A88D6,0.14,0x313C74,0x15171F,0.2,0.9],[24,'#080C1C',0x8FA4F0,0.1,0x1F2A55,0x0E1018,0.15,1]];
+const DAYKEYS_R=[[0,'#0B1126',0xA9BCFF,0.22,0x34437A,0x1A1D2B,0.23,1],[5.2,'#0C132A',0xA9BCFF,0.22,0x34437A,0x1A1D2B,0.23,1],[6.1,'#E6C3A6',0xFFA35E,0.6,0xFFCDA6,0x6E6252,0.46,0.3],
+  [7.5,'#D2DCE8',0xFFDDAE,1.3,0xC6D5F0,0x7A6E58,0.42,0],[12,'#C6D8EE',0xFFF1DC,1.55,0xC2D4F2,0x80745C,0.42,0],[16,'#D2D9E5',0xFFDCB0,1.4,0xC8D5F0,0x7E705A,0.41,0],
+  [17.6,'#E3BC9C',0xFFA055,0.95,0xE8C8AE,0x6A5846,0.42,0.12],[18.4,'#A97C86',0xF0745C,0.36,0x8E7BA8,0x3A3245,0.36,0.55],[19.3,'#20264A',0x9AA8EE,0.22,0x3E4984,0x1D1F2B,0.25,0.9],[24,'#0B1126',0xA9BCFF,0.22,0x34437A,0x1A1D2B,0.23,1]];
 const WXLOOK={clear:{tint:null,amt:0,sun:1,hemi:1,near:230,far:560,dark:0},cloudy:{tint:'#C3C9D6',amt:0.45,sun:0.5,hemi:0.97,near:200,far:480,dark:0.1},
   rain:{tint:'#9DA6B8',amt:0.62,sun:0.3,hemi:0.85,near:80,far:290,dark:0.5},storm:{tint:'#6E778E',amt:0.78,sun:0.18,hemi:0.72,near:55,far:210,dark:0.8},
   fog:{tint:'#DADEE6',amt:0.85,sun:0.42,hemi:1,near:12,far:100,dark:0.5},sandstorm:{tint:'#D7A266',amt:0.86,sun:0.36,hemi:1.05,near:16,far:105,dark:0.4,sky:0xFFD19A,ground:0xC98E55,sunC:0xFFAE63}};
@@ -682,9 +683,10 @@ function updateWeather(dt,now){
   hemi.color.copy(E.hs); hemi.groundColor.copy(E.hg); hemi.intensity=E.hi+fl*1.2; sun.color.copy(E.sun); sun.intensity=E.si; fill.intensity=E.fi;
   const so=sunOffset(Store.clock.hour); for(let i=0;i<3;i++) SUN_OFF[i]+=(so[i]-SUN_OFF[i])*k;
   const L=E.lights;
+  GFX_U.uEnvK.value=LOOK.real?lerp(1,0.3,E.n):1;   /* v71: badan truk & forklift tidak lagi memantulkan langit siang saat malam */
   for(const nm of View.nightMats) nm.m.emissiveIntensity=nm.max*E.n;
-  const lon=L>0.05; LAMPG.m.visible=POOLS_L.visible=lon&&!CLEAN; View.dockGlow.m.visible=lon; LAMPG.m.material.opacity=0.9*L; POOLS_L.material.opacity=0.34*L; View.dockGlow.m.material.opacity=0.75*L;
-  if(lon){ LAMPG.update(LAMPG.n); View.dockGlow.update(View.dockGlow.n); }
+  const lon=L>0.05; LAMPG.m.visible=POOLS_L.visible=lon; const nl=CLEAN?View.nSiteLamp:View.lampPts.length; POOLS_L.count=nl; View.dockGlow.m.visible=lon; LAMPG.m.material.opacity=0.9*L; POOLS_L.material.opacity=0.55*L; View.dockGlow.m.material.opacity=0.75*L;
+  if(lon){ LAMPG.update(nl); View.dockGlow.update(View.dockGlow.n); }
   updateSignalLamps(dt,now); updateVehicleLights(L); updateClouds(dt,E);
   { const U=THEME_U.uDark; if(Math.abs(U.value-THEME_U.want)>0.001) U.value+=(THEME_U.want-U.value)*Math.min(1,dt*(reduceMotion?60:3.2)); else U.value=THEME_U.want; }
   /* v44: tanah basah naik ±15 dtk setelah hujan mulai, kering ±2 menit setelah reda; warna langit untuk pantulan genangan */
@@ -1670,13 +1672,13 @@ const THEME_U={uDark:{value:0},want:0};
    butiran halus + bercak sedang + noda besar dari derau posisi dunia (tanpa UV, jadi jalan, apron, trotoar, dan sawah ikut),
    memudar saat kamera jauh supaya tidak berkedip. uWet (hujan): permukaan menggelap & mengilap, genangan dari derau besar
    memantulkan warna langit. Bukan pantulan sungguhan, tapi murah untuk ponsel */
-const GFX_U={uReal:{value:LOOK.real?1:0},uWet:{value:0},uSky:{value:new THREE.Color(0x9fb4d8)}};
+const GFX_U={uReal:{value:LOOK.real?1:0},uWet:{value:0},uSky:{value:new THREE.Color(0x9fb4d8)},uEnvK:{value:1}};
 const GFX_NOISE='float gHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat gNoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(gHash(i),gHash(i+vec2(1.0,0.0)),f.x),mix(gHash(i+vec2(0.0,1.0)),gHash(i+vec2(1.0,1.0)),f.x),f.y); }\nfloat gFbm(vec2 p){ return gNoise(p)*0.5+gNoise(p*2.03+17.1)*0.3+gNoise(p*4.11+3.7)*0.2; }\n';
-const GFX_COLOR='\nfloat gUp=0.0, gPud=0.0;\nif(uReal>0.5){ gUp=smoothstep(0.82,0.96,vNW.y)*(1.0-smoothstep(0.35,0.9,vCloudW.y));\n if(gUp>0.001){ vec2 q=vCloudW.xz; float dist=length(vViewPosition), near=1.0-smoothstep(70.0,190.0,dist);\n  float fine=gNoise(q*3.1)*0.6+gNoise(q*9.7)*0.4, mid=gFbm(q*0.35), big=gFbm(q*0.045+5.3);\n  diffuseColor.rgb*=1.0+gUp*((fine-0.5)*0.11*near+(mid-0.5)*0.15+(big-0.5)*0.12);\n  if(uWet>0.001){ gPud=smoothstep(0.54,0.6,gFbm(q*0.09+11.0))*uWet*gUp; diffuseColor.rgb*=mix(1.0,0.64,uWet*gUp)*mix(1.0,0.72,gPud); } } }\n';
-function cloudShader(sh){ sh.uniforms.cloudMap=CLOUD_U.cloudMap; sh.uniforms.cloudOff=CLOUD_U.cloudOff; sh.uniforms.cloudAmt=CLOUD_U.cloudAmt; sh.uniforms.uReal=GFX_U.uReal; sh.uniforms.uWet=GFX_U.uWet; sh.uniforms.uSky=GFX_U.uSky;
+const GFX_COLOR='\nfloat gUp=0.0, gPud=0.0;\nif(uReal>0.5){ gUp=smoothstep(0.82,0.96,vNW.y)*(1.0-smoothstep(0.35,0.9,vCloudW.y));\n if(gUp>0.001){ vec2 q=vCloudW.xz; float dist=length(vViewPosition), near=1.0-smoothstep(70.0,190.0,dist);\n  float fine=gNoise(q*3.1)*0.6+gNoise(q*9.7)*0.4, mid=gFbm(q*0.35), big=gFbm(q*0.045+5.3);\n  vec3 gc=diffuseColor.rgb; float gmx=max(gc.r,max(gc.g,gc.b)), gmn=min(gc.r,min(gc.g,gc.b)), slab=smoothstep(0.40,0.54,dot(gc,vec3(0.2126,0.7152,0.0722)))*(1.0-smoothstep(0.14,0.28,(gmx-gmn)/max(gmx,1e-3)))*gUp;\n  diffuseColor.rgb*=1.0+gUp*((fine-0.5)*0.11*near+(mid-0.5)*0.15+(big-0.5)*0.12);\n  if(slab*near>0.001){ vec2 sp=q/5.0, sf=abs(fract(sp)-0.5), fw=fwidth(sp); vec2 jl=smoothstep(vec2(0.5)-0.007-fw,vec2(0.5)-0.007+fw*0.4,sf); float jk=max(jl.x,jl.y)*(1.0-smoothstep(0.05,0.3,max(fw.x,fw.y))); diffuseColor.rgb*=1.0+slab*near*((gHash(floor(sp))-0.5)*0.10-jk*0.20); }\n  if(uWet>0.001){ gPud=smoothstep(0.54,0.6,gFbm(q*0.09+11.0))*uWet*gUp; diffuseColor.rgb*=mix(1.0,0.64,uWet*gUp)*mix(1.0,0.72,gPud); } } }\n';
+function cloudShader(sh){ sh.uniforms.cloudMap=CLOUD_U.cloudMap; sh.uniforms.cloudOff=CLOUD_U.cloudOff; sh.uniforms.cloudAmt=CLOUD_U.cloudAmt; sh.uniforms.uReal=GFX_U.uReal; sh.uniforms.uWet=GFX_U.uWet; sh.uniforms.uSky=GFX_U.uSky; sh.uniforms.uEnvK=GFX_U.uEnvK;
     sh.uniforms.uDark=THEME_U.uDark; sh.uniforms.uThemeK={value:this&&this.userData&&this.userData.noTheme?0:1};
     sh.vertexShader='varying vec3 vCloudW;\nvarying vec3 vNW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 cwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\ncwp=instanceMatrix*cwp;\n#endif\nvCloudW=(modelMatrix*cwp).xyz;\nvNW=normalize((vec4(transformedNormal,0.0)*viewMatrix).xyz);');
-    sh.fragmentShader='varying vec3 vCloudW;\nvarying vec3 vNW;\nuniform sampler2D cloudMap;\nuniform vec2 cloudOff;\nuniform float cloudAmt;\nuniform float uDark;\nuniform float uThemeK;\nuniform float uReal;\nuniform float uWet;\nuniform vec3 uSky;\n'+GFX_NOISE+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.22,uWet*gUp); roughnessFactor=mix(roughnessFactor,0.05,gPud);').replace('#include <color_fragment>','#include <color_fragment>'+GFX_COLOR+'\nif(uDark*uThemeK>0.001){ vec3 c0=diffuseColor.rgb; float mx=max(c0.r,max(c0.g,c0.b)), mn=min(c0.r,min(c0.g,c0.b)), lu=dot(c0,vec3(0.2126,0.7152,0.0722)), sa=(mx-mn)/max(mx,1e-3); float w=smoothstep(0.30,0.62,lu)*(1.0-smoothstep(0.12,0.30,sa)); vec3 dk=mix(vec3(0.010,0.015,0.058),vec3(0.046,0.062,0.185),smoothstep(0.62,1.0,lu)); diffuseColor.rgb=mix(c0,dk,w*uDark*uThemeK); }').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(gUp*uWet>0.001){ float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0); reflectedLight.indirectSpecular+=uSky*(0.08*uWet*gUp+0.6*gPud)*(0.35+fr); }\nif(cloudAmt>0.001){ float cl=texture2D(cloudMap,vCloudW.xz/520.0+cloudOff).a; float ck=1.0-cloudAmt*cl; reflectedLight.directDiffuse*=ck; reflectedLight.directSpecular*=ck; reflectedLight.indirectDiffuse*=1.0-cloudAmt*cl*0.35; }'); }
+    sh.fragmentShader='varying vec3 vCloudW;\nvarying vec3 vNW;\nuniform sampler2D cloudMap;\nuniform vec2 cloudOff;\nuniform float cloudAmt;\nuniform float uDark;\nuniform float uThemeK;\nuniform float uReal;\nuniform float uWet;\nuniform vec3 uSky;\nuniform float uEnvK;\n'+GFX_NOISE+sh.fragmentShader.replace('#include <envmap_common_pars_fragment>','#include <envmap_common_pars_fragment>\n#ifdef USE_ENVMAP\n#define envMapIntensity (envMapIntensity*uEnvK)\n#endif').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.22,uWet*gUp); roughnessFactor=mix(roughnessFactor,0.05,gPud);').replace('#include <color_fragment>','#include <color_fragment>'+GFX_COLOR+'\nif(uDark*uThemeK>0.001){ vec3 c0=diffuseColor.rgb; float mx=max(c0.r,max(c0.g,c0.b)), mn=min(c0.r,min(c0.g,c0.b)), lu=dot(c0,vec3(0.2126,0.7152,0.0722)), sa=(mx-mn)/max(mx,1e-3); float w=smoothstep(0.30,0.62,lu)*(1.0-smoothstep(0.12,0.30,sa)); vec3 dk=mix(vec3(0.010,0.015,0.058),vec3(0.046,0.062,0.185),smoothstep(0.62,1.0,lu)); diffuseColor.rgb=mix(c0,dk,w*uDark*uThemeK); }').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(gUp*uWet>0.001){ float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0); reflectedLight.indirectSpecular+=uSky*(0.08*uWet*gUp+0.6*gPud)*(0.35+fr); }\nif(cloudAmt>0.001){ float cl=texture2D(cloudMap,vCloudW.xz/520.0+cloudOff).a; float ck=1.0-cloudAmt*cl; reflectedLight.directDiffuse*=ck; reflectedLight.directSpecular*=ck; reflectedLight.indirectDiffuse*=1.0-cloudAmt*cl*0.35; }'); }
 /* dipasang di prototipe: semua MeshStandardMaterial (tanah, gedung, truk, kereta) ikut teduh tanpa menyentuh tiap pembuat material */
 THREE.MeshStandardMaterial.prototype.onBeforeCompile=cloudShader;
 let CLOUDS=null;
@@ -1879,7 +1881,7 @@ function siteSafety(s,g,shell){ const P=new Parts(), SP=new Parts(), G=siteGate(
   { const bx=G.armX+3.2; for(let k=0;k<6;k++) P.add(gR(0.42,0.08,0.58,0.03),k%2?0x1B1E27:0xF0B43C,bx,0.13,yZ-1.45+k*0.58);
     for(const dz of [-2.0,2.1]){ P.add(gCone(0.17,0.55,10),0xF26B1D,bx,0.38,yZ+dz); P.add(gCyl(0.12,0.06,10),0xF4F6FB,bx,0.42,yZ+dz); P.add(gR(0.38,0.04,0.38,0.02),0xF26B1D,bx,0.12,yZ+dz); } }
   /* cermin cembung di ujung area tunggu */
-  { const mx=s.bays[0].x-4.6, mz=yZ+2.5; P.add(gCyl(0.05,2.6,6),0xF26B1D,mx,1.3,mz); P.add(gCyl(0.34,0.06,14),0xF26B1D,mx,2.65,mz-0.04,0,1,1,1,Math.PI/2,0); P.add(gCyl(0.29,0.03,14),0xCFE0FF,mx,2.65,mz-0.08,0,1,1,1,Math.PI/2,0); }
+  { const mx=s.bays[0].x-4.6, mz=yZ+2.5; P.add(gCyl(0.05,2.6,6),0xF26B1D,mx,1.3,mz); P.add(gCyl(0.34,0.06,14),0xF26B1D,mx,2.65,mz-0.04,0,1,1,1,Math.PI/2,0); P.add(gCyl(0.29,0.03,14),0xCFE0FF,mx,2.65,mz-0.08,0,1,1,1,Math.PI/2,0); P.add(gCyl(0.29,0.03,14),0x8E97AC,mx,2.65,mz,0,1,1,1,Math.PI/2,0); }
   /* P3K & titik kumpul di Pos Sopir */
   if(s.lounge){ const L=s.lounge; P.add(gR(0.5,0.5,0.18,0.04),0xF4F6FB,L.x+3.1,1.45,L.z-1.78); plate('p3k',0.34,0.34,L.x+3.1,1.45,L.z-1.68,0);
     const tx=L.x-1.2, tz=L.z+4.0; P.add(gCyl(0.05,2.4,6),0x9AA3BA,tx,1.2,tz); plate('kumpul',0.8,0.8,tx,2.1,tz+0.06,0); }

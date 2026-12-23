@@ -357,6 +357,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v71):** perapian tampilan (hanya lapis View/UI, sidik jari sama dengan v70). Rincian di CHANGELOG dan CLAUDE.md.
+
 **Selesai (v70):** truk kosong datang ke pabrik lewat gardu tol, Jl. Penghubung Pabrik, dan pos jaga gerbang kawasan, lalu mundur ke dock (`facInPath`, `facRevPath`, `t.fp` drive/prep/rev, giliran `F.arriving`); jalan kawasan dua lajur; putar ulang merekam forklift pabrik & proses truk pabrik.
 
 **Selesai (v69):** proses pabrik: lini produksi dengan jadwal henti, gudang barang jadi, forklift muat palet demi palet, checker segel & surat jalan, jembatan timbang (`F.pr`, `factoryTick`, `wbBlock`, pemeriksa `pabrik`).

@@ -394,6 +394,7 @@ Sejak v45:
 - [x] Kawasan Industri Citeureup: pabrik semen & pabrik pangan ikut jadi asal truk, corong asap berasap · v68
 - [x] Proses pabrik: lini produksi, gudang barang jadi, forklift muat, checker & segel, jembatan timbang · v69
 - [x] Truk kosong datang ke pabrik lewat pos jaga kawasan, lalu mundur ke dock; putar ulang merekam proses pabrik · v70
+- [x] Perapian tampilan: lantai beton, cahaya siang & malam, panel gudang, bilah kontrol HP · v71
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript + Three.js terbaru
 

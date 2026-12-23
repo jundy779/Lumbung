@@ -139,14 +139,13 @@ function renderDetail(){
   const s=(e&&e.siteId&&Store.get('stores',e.siteId))||S_();
   if(!e){
     const n=siteNumbers(s);
-    const shNow=s.shiftNow||'pagi'; h=header(img3(ICON3D.depot(),'hd3'),'',`${s.type} · ${s.id}`,s.name,s.address)+dataBlock(s)+`<div class="shiftbar ${shNow}"><i></i><b>${SHIFTS[shNow].label}</b><span>${SHIFTS[shNow].hours} · ${s.people.length+s.forks.length} petugas bertugas</span></div>`+(()=>{ const li=lunchInfo(s); return li?`<div class="chips lunch">${chip(['Jam makan','ok'])}<span>${esc(li.text)}</span></div>`:''; })()+(()=>{ const ki=kuliInfo(s); return ki?`<div class="chips">${chip(['Kuli angkut',ki.busy?'ok':'mut'])}<span>${esc(ki.text)}</span></div>`:''; })()+(()=>{ const lk=lockerInfo(s); return lk?`<div class="chips">${chip(['Ruang loker','info'])}<span>${esc(lk.text)}</span></div>`:''; })()+(()=>{ const mi=staffMotoInfo(s); if(!mi||!mi.moving) return ''; const a=mi.S.bikes.filter(b=>b.st==='arrive').length, l=mi.S.bikes.filter(b=>b.st==='leave').length; return `<div class="chips">${chip(['Ganti shift','info'])}<span>${a?`${a} motor staf datang`:''}${a&&l?' · ':''}${l?`${l} motor staf pulang`:''} lewat pintu belakang</span></div>`; })()+profileLine(s)+
-      `<div class="chips">${chip(['Beroperasi','ok'])}<span>${n.docked} di dock · ${n.arriving} tiba${n.waiting?` · ${n.waiting} di gerbang/area tunggu`:''} · ${n.staged} palet disiapkan</span></div>
-      <div class="grid2">
+    const shNow=s.shiftNow||'pagi'; h=header(img3(ICON3D.depot(),'hd3'),'',`${s.type} · ${s.id}`,s.name,s.address)+dataBlock(s)+`<div class="shiftbar ${shNow}"><i></i><b>${SHIFTS[shNow].label}</b><span>${SHIFTS[shNow].hours} · ${s.people.length+s.forks.length} petugas bertugas</span></div>`+profileLine(s)+
+      `<div class="grid2">
         <div class="stat"><small>Stok tersedia</small><b>${fmt(n.stock)} <span>/ ${fmt(s.capacity)}</span></b>${bar(n.stock/s.capacity*100)}</div>
         <div class="stat"><small>Bay truk</small><b>${n.busy} <span>/ ${s.bays.length} sibuk</span></b>${bar(n.busy/s.bays.length*100,'g')}</div>
         <div class="stat"><small>Keluar hari ini</small><b>${s.outToday} <span>truk</span></b></div>
         <div class="stat"><small>Put-away hari ini</small><b>${s.putToday} <span>palet</span></b></div>
-      </div>
+      </div>`+activityRows(s,n)+`
       ${lpBlock(s)}
       ${kpiBlock(s)}
       ${rackBlock(s)}
@@ -324,7 +323,7 @@ function renderKPIs(){
   $('#clock').textContent=RP.on?hms(Store.clock.hour):hhmm(Store.clock.hour);
   { const na=openAlerts().length, d=$('#bellDot'); d.textContent=na?String(na):''; d.classList.toggle('cnt',na>0); d.style.display=(na||Store.unread)?'':'none'; }
   if(!$('#notif').hidden) renderNotif();
-  const w=Store.weather, bad=['rain','storm','fog','sandstorm'].includes(w.condition); $('#wxIcon').textContent=w.icon; $('#wxText').textContent=`${w.label} · ${w.tempC}°C`;
+  const w=Store.weather, bad=['rain','storm','fog','sandstorm'].includes(w.condition); $('#wxIcon').textContent=w.condition==='clear'&&(Store.clock.hour<5.6||Store.clock.hour>=18.2)?'🌙':w.icon; $('#wxText').textContent=`${w.label} · ${tempNow(w,Store.clock.hour)}°C`;
   $('#wxBtn').classList.toggle('storm',bad); $('#stormBtn').setAttribute('aria-pressed',bad);
   const live=Store.clock.mode==='live'&&!RP.on; $('#liveLbl').textContent=RP.on?'Putar ulang':live?'Live':TIME_MODES[Store.clock.mode].label; $('#livePill').classList.toggle('sim',!live); $('#livePill').classList.toggle('rp',RP.on);
   if(!$('#envMenu').hidden) renderEnvMenu();
@@ -336,13 +335,22 @@ function destBlock(t){ const o=destOptions(t); if(!o) return '';
   const toll=o.toll?`<button class="dopt${!t.dest&&!t.xfer?' on':''}" data-dest="toll"><b>Luar kota</b><small>${!t.dest&&!t.xfer?'Tujuan saat ini':'via Tol Jagorawi'}</small></button>`:'';
   const sub=o.enroute?'Ubah rute saat di perjalanan':o.incoming?'Truk masih di jalan tol, bisa dialihkan':o.before?'Pilih tujuan sebelum berangkat':'Pindah bay sebelum truk mendekat';
   return `<div class="dest"><div class="dh"><b>Arahkan pengiriman</b><span>${sub}</span></div>${sec('Toko',o.list,toll)}${sec(o.incoming?'Alihkan ke gudang lain':'Antar ke gudang lain',o.sites)}${sec('Pindah bay',o.bays)}</div>`; }
+/* v71: suhu tampilan mengikuti jam (terhangat ±14.00, terdingin ±02.00). Hanya teks, simulasi tetap memakai cuaca yang sama */
+const tempNow=(w,h)=>Math.round(w.tempC-(w.condition==='clear'?3.6:w.condition==='sandstorm'?3:1.6)*(1-Math.cos((h-14)/12*Math.PI)));
+/* v71: kegiatan gudang jadi satu daftar rapi (titik status, nama, keterangan) di bawah angka utama, menggantikan tumpukan chip */
+function activityRows(s,n){ const R=[['Beroperasi','ok',`${n.docked} di dock · ${n.arriving} tiba${n.waiting?` · ${n.waiting} di gerbang/area tunggu`:''} · ${n.staged} palet disiapkan`]];
+  const li=lunchInfo(s); if(li) R.push(['Jam makan','ok',esc(li.text)]);
+  const ki=kuliInfo(s); if(ki) R.push(['Kuli angkut',ki.busy?'ok':'mut',esc(ki.text)]);
+  const lk=lockerInfo(s); if(lk) R.push(['Ruang loker','info',esc(lk.text)]);
+  const mi=staffMotoInfo(s); if(mi&&mi.moving){ const a=mi.S.bikes.filter(b=>b.st==='arrive').length, l=mi.S.bikes.filter(b=>b.st==='leave').length; R.push(['Ganti shift','info',`${a?`${a} motor staf datang`:''}${a&&l?' · ':''}${l?`${l} motor staf pulang`:''} lewat pintu belakang`]); }
+  return `<ul class="actv">${R.map(r=>`<li class="${r[1]}"><b>${r[0]}</b><span>${r[2]}</span></li>`).join('')}</ul>`; }
 function profileLine(s){ const p=s.profile||'general', nb=s.bays.length, busy=s.bays.filter(b=>b.truck&&b.truck.state==='docked').length, k=kpiSummary(s)||{};
-  let ic='🏬', t=`Gudang umum · ${k.avgDockDwellMin!=null?`rata-rata ${n1(k.avgDockDwellMin)} mnt per truk di dock`:'penyimpanan rak'}`;
-  if(p==='cold'){ ic='❄️'; t=`Suhu ruang ${n1(k.roomTempC)}°C · ${k.doorsOpen}/${nb} pintu terbuka`; }
-  else if(p==='crossdock'){ const h=Math.ceil(nb/2), ib=s.bays.filter(b=>b.i<h&&b.truck&&b.truck.state==='docked').length, ob=busy-ib; ic='🔀'; t=`${k.medianTransitMin!=null?`Transit median ${n1(k.medianTransitMin)} mnt`:'Transit: menunggu palet pertama'} · Inbound ${ib}/${h} · Outbound ${ob}/${nb-h}`; }
-  else if(p==='dc'){ ic='📦'; t=`${fmt(k.packagesPerHour||0)} paket/jam · ${k.windowMin||0} menit terakhir`; }
-  else if(p==='robotic'){ const AG=s.forks.filter(f=>!f.role), w=AG.filter(f=>forkWorking(f)).length; ic='🤖'; t=`Utilisasi AGV ${k.agvUtilPct??Math.round(w/Math.max(1,AG.length)*100)}% · ${w}/${AG.length} AGV bekerja`; }
-  return `<div class="profline"><span>${ic}</span>${t}</div>`; }
+  let t=`Gudang umum · ${k.avgDockDwellMin!=null?`rata-rata ${n1(k.avgDockDwellMin)} mnt per truk di dock`:'penyimpanan rak'}`;
+  if(p==='cold'){ t=`Suhu ruang ${n1(k.roomTempC)}°C · ${k.doorsOpen}/${nb} pintu terbuka`; }
+  else if(p==='crossdock'){ const h=Math.ceil(nb/2), ib=s.bays.filter(b=>b.i<h&&b.truck&&b.truck.state==='docked').length, ob=busy-ib; t=`${k.medianTransitMin!=null?`Transit median ${n1(k.medianTransitMin)} mnt`:'Transit: menunggu palet pertama'} · Inbound ${ib}/${h} · Outbound ${ob}/${nb-h}`; }
+  else if(p==='dc'){ t=`${fmt(k.packagesPerHour||0)} paket/jam · ${k.windowMin||0} menit terakhir`; }
+  else if(p==='robotic'){ const AG=s.forks.filter(f=>!f.role), w=AG.filter(f=>forkWorking(f)).length; t=`Utilisasi AGV ${k.agvUtilPct??Math.round(w/Math.max(1,AG.length)*100)}% · ${w}/${AG.length} AGV bekerja`; }
+  return `<div class="profline">${t}</div>`; }
 
 /* ---------- Kinerja khas per gudang (v31): grafik SVG dari site.metrics ----------
    Satu seri per grafik, warna merek biru; riwayat perkiraan (sebelum aplikasi dibuka) memakai biru muda.
@@ -568,6 +576,7 @@ function setClean(on,init){
 }
 $('#cleanBtn').onclick=e=>{ e.stopPropagation(); setClean(!CLEAN); };
 function toggleEnv(e){ e&&e.stopPropagation(); const m=$('#envMenu'); m.hidden=!m.hidden; $('#wxBtn').setAttribute('aria-expanded',!m.hidden); if(!m.hidden) renderEnvMenu(); }
+$('#moreBtn').onclick=e=>{ e.stopPropagation(); const o=$('.mapctl').classList.toggle('open'); $('#moreBtn').setAttribute('aria-expanded',o); uiBoxT=0; };
 $('#wxBtn').onclick=toggleEnv; $('#stormBtn').onclick=toggleEnv;
 $('#envMenu').addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.clean){ setClean(!CLEAN); renderEnvMenu(); return; }
@@ -1019,8 +1028,13 @@ const tmp=new THREE.Vector3();
 const tagSet=(el,cls,html)=>{ if(el._c!==cls){ el._c=cls; el.className=cls; } if(el._h!==html){ el._h=html; el.innerHTML=html; } };
 const tagShow=(el,on)=>{ if(el._d!==on){ el._d=on; el.style.display=on?'':'none'; } };
 function place(el,wx,wy,wz){ tmp.set(wx,wy,wz).project(camera); if(tmp.z>1||tmp.x<-1.1||tmp.x>1.1||tmp.y<-1.1||tmp.y>1.1){ tagShow(el,false); return; } tagShow(el,true);
-  const x=Math.round((tmp.x+1)/2*innerWidth*2)/2, y=Math.round((1-tmp.y)/2*innerHeight*2)/2; if(el._x!==x){ el._x=x; el.style.left=x+'px'; } if(el._y!==y){ el._y=y; el.style.top=y+'px'; } }
-function drawLabels(){
+  const x=Math.round((tmp.x+1)/2*innerWidth*2)/2, y=Math.round((1-tmp.y)/2*innerHeight*2)/2; if(underUi(x,y)){ tagShow(el,false); return; } if(el._x!==x){ el._x=x; el.style.left=x+'px'; } if(el._y!==y){ el._y=y; el.style.top=y+'px'; } }
+/* v71: label peta tidak digambar di balik kartu UI (dulu terpotong di bawah bilah kontrol). Kotak kartu dibaca ulang tiap 0,4 dtk */
+let uiBox=[], uiBoxT=0;
+function readUiBox(){ const t=performance.now(); if(t-uiBoxT<400) return; uiBoxT=t; uiBox=[];
+  for(const el of document.querySelectorAll('.top,.kpis .kpi,.mapctl,#detail,#track,#ops,#opsToggle')){ const r=el.getBoundingClientRect(); if(r.width&&r.height) uiBox.push(r); } }
+const underUi=(x,y)=>uiBox.some(r=>x>r.left-34&&x<r.right+34&&y>r.top&&y<r.bottom+22);
+function drawLabels(){ readUiBox();
   let n=0; const s=S_();
   if(!tableOpen&&!cine.on){
     for(const t of s.trucks){ if(t.state==='away'||(t.state!=='parked'&&t.presence<0.5)) continue; const el=tag(n++);

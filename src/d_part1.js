@@ -5,7 +5,7 @@
 /* v40: material yang warnanya dari token CSS (tanah, jalan) diperbarui saat tema berganti; noTheme = tidak ikut digelapkan shader tema (marka jalan) */
 const THEMED=[];
 /* v44: di gaya realistis, warna tanah & jalan tidak ikut token tema UI: aspal, rumput, dan beton tetap sama di tema terang maupun gelap */
-const REAL_TOK={'--ground':'#7E9A57','--road':'#7C8089','--road-art':'#5A5E66','--road-toll':'#A9ACAE','--apron':'#CFCBC2'};   /* v54: tol = beton terang, arteri = aspal gelap */
+const REAL_TOK={'--ground':'#7E9A57','--road':'#7C8089','--road-art':'#5A5E66','--road-toll':'#A9ACAE','--apron':'#C9C3B6'};   /* v54: tol = beton terang, arteri = aspal gelap */
 const tokColor=v=>LOOK.real&&REAL_TOK[v]?REAL_TOK[v]:cssVar(v);
 function themedMat(v,o={}){ const m=new THREE.MeshStandardMaterial({color:C(tokColor(v)),...o}); m.userData.noTheme=true; THEMED.push({m,v}); return m; }
 const noTheme=mesh=>{ mesh.material.userData.noTheme=true; return mesh; };
@@ -690,7 +690,7 @@ function makeBracket(w,h,l){
   const m=new THREE.Mesh(bracketCache[k],new THREE.MeshBasicMaterial({color:0x2E5BFF,vertexColors:false}));
   const gl=new THREE.Mesh(planeG,new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false}));
   gl.scale.set(w*1.9,1,l*1.5); gl.position.y=0.05; gl.renderOrder=2;
-  const bx=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshBasicMaterial({color:0x2E5BFF,transparent:true,opacity:0.12,depthWrite:false})); bx.position.y=h/2; bx.renderOrder=4;
+  const bx=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshBasicMaterial({color:0x2E5BFF,transparent:true,opacity:0.035,depthWrite:false})); bx.position.y=h/2; bx.renderOrder=4;
   const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,l)),new THREE.LineBasicMaterial({color:0x4D7BFF,transparent:true,opacity:0.7})); ed.position.y=h/2; ed.renderOrder=5;
   const g=new THREE.Group(); g.add(m); g.add(gl); g.add(bx); g.add(ed); return g;
 }

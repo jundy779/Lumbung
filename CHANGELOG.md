@@ -1,5 +1,18 @@
 # Changelog
 
+## v71 · 22 Des 2026
+Perapian tampilan. Simulasi tidak berubah (sidik jari sama dengan v70).
+
+- **"Bayangan hantu" di halaman hilang.** Garis tebal bersilang dan gumpalan gelap di depan dock sebenarnya jejak ban dan noda oli dari v44 yang terlalu tebal. Sekarang tipis dan hanya di dalam kotak bay.
+- **Lantai halaman jadi pelat beton** dengan sambungan tiap 5 m dan rona yang sedikit berbeda per pelat, jadi tidak lagi abu-abu polos. Pudar sendiri saat kamera jauh.
+- **Cahaya siang lebih kontras dan hangat, malam lebih terbaca.** Badan truk tidak lagi memantulkan langit siang saat malam. Lampu halaman gudang tetap menyala di Tampilan Bersih.
+- **Ikon lonceng** tidak lagi tertutup lencana jumlah peringatan.
+- **Cuaca di bilah atas mengikuti jam:** bulan saat malam cerah, suhu turun sampai pagi (dulu tetap matahari 31°C pukul 22.00).
+- **Panel gudang:** angka utama naik ke atas, kegiatan (jam makan, kuli angkut, ruang loker, ganti shift) jadi satu daftar, emoji dibuang.
+- **Bilah kontrol dikelompokkan** menjadi kamera, mode, dan suasana. Di HP hanya kontrol utama yang tampil, sisanya lewat tombol titik tiga.
+- Di HP, tombol Operasi tidak lagi menimpa panel gudang.
+- Label peta tidak lagi terpotong di balik kartu dan bilah kontrol. Truk yang dipilih tidak lagi tertutup kotak biru pucat. Cermin cembung di area tunggu punya sisi belakang abu-abu.
+
 ## v70 · 3 Des 2026
 Truk tidak lagi muncul begitu saja di dock pabrik. Sekarang truk kosong datang dari tol, diperiksa di pos jaga kawasan, lalu mundur ke dock. Putar ulang juga merekam proses pabrik. Simulasi berubah (`tests/sidik-jari.json` dicatat ulang).
 
