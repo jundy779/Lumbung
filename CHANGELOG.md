@@ -1,5 +1,16 @@
 # Changelog
 
+## v72 · 28 Des 2026
+Model kendaraan & orang lebih realistis, plus beban gambar lebih ringan. Simulasi tidak berubah (sidik jari sama dengan v71).
+
+- **Truk:** kabin dengan kaca depan miring, lengkung roda, pelindung matahari, wiper, spion bertangkai, deflektor angin di atap, bemper berlapis, tangki dan pelindung samping, stiker pantul merah putih, pelat nomor.
+- **Mobil:** sedan, MPV, angkot, dan pikap punya bentuk badan sungguhan: kap mesin, kaca miring, pilar, spion, garis dan gagang pintu, velg, pelat nomor. Mobil di parkiran gudang ikut baru.
+- **Motor** punya bodi, setang, knalpot, dan pengendara yang memegang setang.
+- **Orang** tidak lagi tersusun dari kapsul: bahu, pinggang, betis, kepala, dan sepatu punya bentuk. Rompi punya garis pantul vertikal, helm punya pinggiran dan rusuk.
+- **Lampu kendaraan** pas di posisinya untuk tiap jenis. Motor kini satu lampu, dulu dua cahaya melayang seperti mobil.
+- **Desa dan pohon di luar layar tidak digambar lagi.** Jumlah segitiga per frame di layar awal ukuran HP turun 34% (3,68 juta → 2,42 juta) saat Tampilan Bersih mati, dan 8% saat menyala.
+- **Panel tidak digambar ulang** bila isinya sama, dan ditahan selama digulir.
+
 ## v71 · 22 Des 2026
 Perapian tampilan. Simulasi tidak berubah (sidik jari sama dengan v70).
 

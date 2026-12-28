@@ -713,6 +713,8 @@ function updateWeather(dt,now){
   animDust(dt,now,ENV.mix);
 }
 const _vm=new THREE.Matrix4(), _vv=new THREE.Vector3(), _vq=new THREE.Quaternion(), _vs=new THREE.Vector3(1,1,1), _ve=new THREE.Euler();
+/* v72: letak cahaya lampu per jenis [y depan, z depan, x depan, y belakang, z belakang, x belakang]; motor satu titik di tengah */
+const VL_POS={sedan:[0.66,1.98,0.6,0.72,-1.98,0.63],mpv:[0.72,2.15,0.6,0.8,-2.15,0.63],angkot:[0.74,1.98,0.54,0.8,-1.97,0.66],pickup:[0.76,2.6,0.6,0.86,-2.28,0.76],motor:[0.92,0.64,0.03,0.74,-0.86,0.03]};
 function updateVehicleLights(L){
   const on=L>0.05; VLIGHT.m.visible=BEAMS.visible=on; if(!on) return;
   let n=0, b=0;
@@ -726,7 +728,7 @@ function updateVehicleLights(L){
     if(ls.blinkOn){ for(const sd of [1,-1]) if(ls.turn===sd||ls.hazard){ at(sd*0.92,fz+0.05,1.0,1,0.62,0.08); at(sd*0.965,-3.28,0.82,1,0.62,0.08); } }
     if(ls.rev){ at(0.6,-3.3,0.82,0.95,0.97,1); at(-0.6,-3.3,0.82,0.95,0.97,1); } };
   for(const t of Store.tables.trucks.values()){ if(t.state==='away'||t.presence<0.5) continue; const s=t.site; veh(t.pos.x+s.ox,t.pos.z+s.oz,t.heading,1.0,3.4+truckDz(t),0.68,0.82,-3.26,0.82,(t.state!=='docked'&&t.state!=='store_docked'&&t.state!=='parked')?1:0,LAMP_ST.get(t)); }
-  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; veh(c.x,c.z,c.heading,0.7,1.97,0.55,0.72,-1.97,0.6,0.72,LAMP_ST.get(c),c.y||0); }
+  if(!CLEAN) for(const c of Store.tables.cars.values()){ if(!c.active||c.presence<0.3) continue; const q=VL_POS[View.motos.has(c.id)?'motor':(View.cveh.get(c.id)||{}).ty]||VL_POS.sedan; veh(c.x,c.z,c.heading,q[0],q[1],q[2],q[3],q[4],q[5],0.72,LAMP_ST.get(c),c.y||0); }
   for(const f of Store.tables.forklifts.values()){ const s=Store.get('sites',f.siteId)||Store.get('stores',f.siteId); if(!s) continue; const x=f.pos.x+s.ox, z=f.pos.z+s.oz, h=f.heading, sn=Math.sin(h), cs=Math.cos(h);
     put(x+0.3*cs+0.6*sn,0.75,z-0.3*sn+0.6*cs,1,0.95,0.8); put(x-0.3*cs+0.6*sn,0.75,z+0.3*sn+0.6*cs,1,0.95,0.8); }
   VLIGHT.update(n); VLIGHT.m.material.opacity=Math.min(1,0.45+L);
@@ -947,7 +949,8 @@ const TRUCK_LAMPS=[[0.8,0.83,-3.27,0.3,0.2,0.04,'brake'],[-0.8,0.83,-3.27,0.3,0.
   [1.02,1.25,2.2,0.04,0.12,0.3,'turnL'],[-1.02,1.25,2.2,0.04,0.12,0.3,'turnR']];
 /* v51: lensa depan (z > 1) ikut bergeser bersama kabin truk pendek */
 const TL_DZ={}, truckLamps=dz=>TL_DZ[dz]||(TL_DZ[dz]=TRUCK_LAMPS.map(sp=>sp[2]>1?[sp[0],sp[1],sp[2]+dz,...sp.slice(3)]:sp));
-const CAR_LAMPS=[[0.6,0.72,-1.975,0.34,0.14,0.04,'brake'],[-0.6,0.72,-1.975,0.34,0.14,0.04,'brake']];
+/* v72: posisi lampu rem per jenis kendaraan (dulu satu ukuran, jadi terpendam di badan MPV & pikap) */
+const CLP=(x,y,z,w,h)=>[[x,y,z,w,h,0.04,'brake'],[-x,y,z,w,h,0.04,'brake']], CAR_LAMPS=CLP(0.63,0.72,-1.975,0.3,0.15), CAR_LAMPS_V={mpv:CLP(0.63,0.8,-2.145,0.3,0.15),angkot:CLP(0.66,0.8,-1.965,0.14,0.28),pickup:CLP(0.76,0.86,-2.275,0.12,0.22)};
 let LAMPS=null, HALO=null;
 /* status putar ulang (v35, diisi e_ui.js): saat aktif, arah sein diambil dari rekaman, bukan dari jalur hidup */
 const RP={on:false,turn:new Map(),hide:new Set(),T:0,play:false,speed:1};
@@ -986,7 +989,7 @@ function updateSignalLamps(dt,now){ if(!LAMPS) return; let n=0, nh=0, halo=0; co
   for(const c of Store.tables.cars.values()){
     if(CLEAN||!c.active||c.presence<0.3||View.motos.has(c.id)||(View.cveh.get(c.id)||{}).ty==='motor'){ LAMP_ST.delete(c); continue; }
     const L=lampState(c,c.v,dt,now,c.id); L.brake=L.bT>0||c.v<0.3;
-    halo=0; if(L.brake) for(const sp of CAR_LAMPS) put(c.x,c.z,c.heading,0.04+(c.y||0),sp,LAMP_COL.brake); }
+    halo=0; if(L.brake) for(const sp of CAR_LAMPS_V[(View.cveh.get(c.id)||{}).ty]||CAR_LAMPS) put(c.x,c.z,c.heading,0.04+(c.y||0),sp,LAMP_COL.brake); }
   HALO.update(nh); HALO.m.visible=nh>0; HALO.m.material.opacity=0.5;
   for(let i=n;i<LAMPS.n;i++) LAMPS.set(i,_hide); LAMPS.n=Math.max(LAMPS.n,n); LAMPS.mesh.count=LAMPS.n; LAMPS.flush(); }
 function animDust(dt,now,m){

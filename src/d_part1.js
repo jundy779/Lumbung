@@ -170,6 +170,92 @@ function gTire(R,ri,w,c=0.09){ const n=rseg(R,18), K=LIGHT.on?2:6; return memo('
   const g=new THREE.LatheGeometry(pts,n); g.rotateZ(Math.PI/2); return g;}); }
 const gWheelLo=()=>memo('wlo',()=>{const g=new THREE.CylinderGeometry(0.32,0.32,0.24,rseg(0.32,10)); g.rotateZ(Math.PI/2); return g;});
 const gRim=(r,w)=>memo('rim'+r+'|'+w,()=>{const g=new THREE.CylinderGeometry(r,r,w,rseg(r,16)); g.rotateZ(Math.PI/2); return g;});
+/* v72: badan kendaraan & tubuh dari profil, bukan tumpukan kotak.
+   smoothGeo: segitiga lepas → geometri berindeks dengan normal halus, kecuali di lipatan lebih tajam dari `deg`. */
+function smoothGeo(t,deg=36){ const n=t.length/9, fn=new Float32Array(n*3), at=new Map(), cs=Math.cos(deg*Math.PI/180), K=(x,y,z)=>Math.round(x*5e3)+','+Math.round(y*5e3)+','+Math.round(z*5e3);
+  for(let i=0;i<n;i++){ const o=i*9, ax=t[o+3]-t[o],ay=t[o+4]-t[o+1],az=t[o+5]-t[o+2],bx=t[o+6]-t[o],by=t[o+7]-t[o+1],bz=t[o+8]-t[o+2];
+    fn[i*3]=ay*bz-az*by; fn[i*3+1]=az*bx-ax*bz; fn[i*3+2]=ax*by-ay*bx; for(let k=0;k<3;k++){ const q=K(t[o+k*3],t[o+k*3+1],t[o+k*3+2]); at.has(q)?at.get(q).push(i):at.set(q,[i]); } }
+  const pos=[],nor=[],ind=[],seen=new Map(), L=i=>Math.hypot(fn[i*3],fn[i*3+1],fn[i*3+2]);
+  for(let i=0;i<n;i++){ const li=L(i); if(li<1e-9) continue; for(let k=0;k<3;k++){ const o=i*9+k*3, q=K(t[o],t[o+1],t[o+2]); let x=0,y=0,z=0;
+      for(const f of at.get(q)){ const lf=L(f); if(lf<1e-9) continue; if((fn[f*3]*fn[i*3]+fn[f*3+1]*fn[i*3+1]+fn[f*3+2]*fn[i*3+2])/(lf*li)>=cs){ x+=fn[f*3]; y+=fn[f*3+1]; z+=fn[f*3+2]; } }
+      const l=Math.hypot(x,y,z)||1; x/=l; y/=l; z/=l; const w=q+'|'+K(x/50,y/50,z/50); let id=seen.get(w); if(id==null){ id=pos.length/3; seen.set(w,id); pos.push(t[o],t[o+1],t[o+2]); nor.push(x,y,z); } ind.push(id); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); g.setIndex(ind); return g; }
+/* profil samping [z,y] ditarik sepanjang sumbu x. rows = [{x:y=>x, ins}] urut dari x terkecil; kedua ujung ditutup */
+function loftX(pts,rows){ const N=pts.length; let ar=0; for(let i=0;i<N;i++){ const a=pts[i],b=pts[(i+1)%N]; ar+=a[0]*b[1]-b[0]*a[1]; } if(ar<0) pts=pts.slice().reverse();
+  const nrm=pts.map((p,i)=>{ const a=pts[(i+N-1)%N],b=pts[(i+1)%N]; const e=(u,v)=>{ const l=Math.hypot(v[0]-u[0],v[1]-u[1])||1; return [-(v[1]-u[1])/l,(v[0]-u[0])/l]; }, m=e(a,p),n=e(p,b); let x=m[0]+n[0],y=m[1]+n[1]; const l=Math.hypot(x,y)||1, c=Math.max(0.5,l/2); return [x/l/c,y/l/c]; });
+  const R=rows.map(r=>pts.map((p,i)=>{ const z=p[0]+nrm[i][0]*r.ins, y=p[1]+nrm[i][1]*r.ins; return [r.x(p[1]),y,z]; })), t=[], tri=(a,b,c)=>t.push(...a,...b,...c);
+  for(let k=0;k+1<R.length;k++) for(let i=0;i<N;i++){ const j=(i+1)%N, A=R[k][i],B=R[k][j],Cc=R[k+1][j],D=R[k+1][i]; tri(A,D,Cc); tri(A,Cc,B); }
+  const cap=THREE.ShapeUtils.triangulateShape(pts.map(p=>new THREE.Vector2(p[0],p[1])),[]), a0=R[0], a1=R[R.length-1];
+  for(let [a,b,c] of cap){ const A=pts[a],B=pts[b],Cc=pts[c]; if((B[0]-A[0])*(Cc[1]-A[1])-(B[1]-A[1])*(Cc[0]-A[0])<0) [b,c]=[c,b]; tri(a0[a],a0[b],a0[c]); tri(a1[a],a1[c],a1[b]); }
+  return smoothGeo(t); }
+const HI=!LOWP&&!LIGHT.on;
+/* badan simetris selebar ±hw(y) dengan tepi membulat `bev` */
+const gBody=(key,pts,hw,bev=0.05)=>memo('body'+key,()=>{ const f=typeof hw==='function'?hw:()=>hw, st=HI?[0,Math.PI/4,Math.PI/2]:[0,Math.PI/2], e=st.map(a=>({dx:bev*(1-Math.sin(a)),ins:bev*(1-Math.cos(a))}));
+  return loftX(pts,bev?[...e.slice().reverse().map(q=>({x:y=>-f(y)+q.dx,ins:q.ins})),...e.map(q=>({x:y=>f(y)-q.dx,ins:q.ins}))]:[{x:y=>-f(y),ins:0},{x:y=>f(y),ins:0}]); });
+/* lembar tipis yang menempel di sisi badan (jendela, pilar, garis pintu); s = sisi */
+const gSide=(key,pts,hw,s,t=0.02)=>memo('side'+key+s,()=>{ const f=typeof hw==='function'?hw:()=>hw; return loftX(pts,s>0?[{x:y=>f(y)-t,ins:0},{x:f,ins:0}]:[{x:y=>-f(y),ins:0},{x:y=>t-f(y),ins:0}]); });
+/* tabung lonjong: rings [y,rx,rz,cz] dari bawah ke atas */
+const gRings=(key,rings,n)=>memo('ring'+key+n,()=>{ const t=[], V=(r,k)=>{ const a=k/n*Math.PI*2; return [Math.sin(a)*r[1],r[0],Math.cos(a)*r[2]+(r[3]||0)]; }, tri=(a,b,c)=>t.push(...a,...b,...c);
+  for(let i=0;i+1<rings.length;i++) for(let k=0;k<n;k++){ const a=V(rings[i],k),b=V(rings[i],k+1),c=V(rings[i+1],k+1),d=V(rings[i+1],k); tri(a,b,c); tri(a,c,d); }
+  const lo=rings[0],hi=rings[rings.length-1], L=[0,lo[0],lo[3]||0],H=[0,hi[0],hi[3]||0]; for(let k=0;k<n;k++){ tri(L,V(lo,k+1),V(lo,k)); tri(H,V(hi,k),V(hi,k+1)); }
+  return smoothGeo(t,65); });
+/* garis bawah badan dengan lengkung roda: titik dari z0 ke z1 */
+function archLine(z0,z1,y,ws,R,wy){ const o=[[z0,y]], n=HI?8:5; for(const w of ws){ const a=Math.asin(clamp((y-wy)/R,-1,1)); for(let k=0;k<=n;k++){ const q=Math.PI-a-(Math.PI-2*a)*k/n; o.push([w+Math.cos(q)*R,wy+Math.sin(q)*R]); } } o.push([z1,y]); return o; }
+const lin=(...k)=>y=>{ for(let i=0;i+1<k.length;i++) if(y<=k[i+1][0]) return lerp(k[i][1],k[i+1][1],clamp((y-k[i][0])/(k[i+1][0]-k[i][0]),0,1)); return k[k.length-1][1]; };
+function wheelSet(D,xs,zs,r=0.32,w=0.21){ for(const sx of xs) for(const lz of zs){ D(gRim(r,w),0x1D2028,sx,r,lz); D(gRim(r*0.66,w+0.012),0xB9C1D2,sx,r,lz); D(gRim(r*0.2,w+0.03),0x6B7388,sx,r,lz);
+    if(HI) for(let k=0;k<5;k++){ const a=k/5*Math.PI*2+0.3; D(gR(0.012,r*0.3,r*0.17,0),0x2A2E3A,sx+Math.sign(sx)*(w/2+0.004),r+Math.cos(a)*r*0.42,lz+Math.sin(a)*r*0.42,a); } } }
+/* v72: model kendaraan. B = bagian berwarna badan, D = detail (kaca, lampu, roda). Keduanya (geo,warna,x,y,z,rx) */
+const quad=(z0,z1,z2,z3,y0,y1,n=1)=>{ const o=[]; for(let i=0;i<=n;i++) o.push([lerp(z1,z2,i/n),lerp(y0,y1,i/n)]); for(let i=n;i>=0;i--) o.push([lerp(z0,z3,i/n),lerp(y0,y1,i/n)]); return o; };   /* n = titik tengah supaya lembar ikut cembungnya badan */   /* bawah z0..z1, atas z3..z2 */
+/* kotak kecil & bola model kendaraan: HP memakai sudut lebih sederhana (selisihnya tidak terlihat pada ukuran layar HP) */
+const vR=(w,h,d,r=0)=>HI?gR(w,h,d,r,3):gR(w,h,d,r>=0.14?r:0,3), vS=(r,n)=>HI?gSph(r,n):memo('vs'+r,()=>new THREE.SphereGeometry(r,n,Math.max(4,n-3)));
+function modelCar(ty,B,D){ const GL=0x141B30, TRM=0x23262F, W=0xFFFFFF;
+  const M=ty==='mpv'?{f:2.12,r:-2.12,w:[1.35,-1.3],hw:lin([0.3,0.84],[0.55,0.87],[0.8,0.87],[1.08,0.82]),R:0.34,hood:[[2.1,0.4],[2.12,0.62],[2.09,0.82],[1.96,0.92],[1.55,1.0],[1.18,1.05]],tail:[[-1.95,1.06],[-2.08,0.98],[-2.12,0.78],[-2.12,0.42],[-2.05,0.27]],
+      gl:[[1.24,1.02],[0.5,1.58],[0.32,1.63],[-1.72,1.63],[-1.88,1.56],[-2.06,1.02]],rf:[[0.52,1.6],[0.3,1.69],[-1.72,1.69],[-1.96,1.58],[-1.9,1.55],[-1.7,1.6],[0.34,1.6]],gw:lin([1.02,0.81],[1.63,0.67]),y0:1.02,y1:1.6,pil:[[1.14,1.26,0.5,0.36],[0.14,0.22,0.2,0.12],[-0.84,-0.76,-0.76,-0.84],[-2.08,-1.86,-1.72,-1.9]],dr:[0.86,0.17,-0.8]}
+    :{f:1.95,r:-1.95,w:[1.25,-1.25],hw:lin([0.3,0.82],[0.5,0.86],[0.74,0.86],[1.0,0.8]),R:0.32,hood:[[1.93,0.38],[1.95,0.56],[1.92,0.72],[1.8,0.82],[1.42,0.9],[0.95,0.96]],tail:[[-1.6,1.0],[-1.86,0.95],[-1.95,0.82],[-1.95,0.46],[-1.88,0.27]],
+      gl:[[1.02,0.93],[0.3,1.4],[0.12,1.45],[-1.2,1.45],[-1.4,1.39],[-1.76,0.96]],rf:[[0.32,1.42],[0.1,1.5],[-1.2,1.5],[-1.5,1.41],[-1.44,1.375],[-1.18,1.42],[0.14,1.42]],gw:lin([0.93,0.79],[1.45,0.62]),y0:0.94,y1:1.42,pil:[[0.92,1.04,0.32,0.18],[-0.3,-0.22,-0.24,-0.32],[-1.78,-1.34,-1.2,-1.42]],dr:[0.7,-0.26,-1.0]};
+  const wb=(y)=>M.hw(y);
+  B(gBody(ty+'b',[...archLine(M.r+0.09,M.f-0.09,0.26,M.w.slice().reverse(),M.R+0.055,M.R),...M.hood,...M.tail],M.hw,0.06),W,0,0,0);
+  D(vR(1.36,0.22,(M.f-M.r)-0.3,0),0x14161D,0,0.36,0);
+  D(gBody(ty+'g',M.gl,M.gw,0.05),GL,0,0,0); B(gBody(ty+'r',M.rf,y=>M.gw(y)+0.012,0.03),W,0,0,0);
+  for(const s of [-1,1]){ M.pil.forEach((q,i)=>B(gSide(ty+'p'+i,quad(q[0],q[1],q[2],q[3],M.y0,M.y1),y=>M.gw(y)+0.008,s,0.03),W,0,0,0));
+    if(HI) M.dr.forEach((z,i)=>D(gSide(ty+'d'+i,quad(z-0.008,z+0.008,z+0.008,z-0.008,0.36,M.y0-0.02,4),y=>wb(y)+0.003,s),0x2A2E3A,0,0,0));
+    D(gSide(ty+'s',quad(-(M.w[0]-0.42),M.w[0]-0.42,M.w[0]-0.42,-(M.w[0]-0.42),0.26,0.34),y=>wb(y)+0.012,s,0.05),TRM,0,0,0);
+    if(HI) for(const z of [M.dr[1]+0.12,M.dr[2]+0.1]) D(vR(0.025,0.03,0.14,0),0xC9D0DF,s*(wb(0.8)+0.006),M.y0-0.16,z);
+    B(vR(0.17,0.12,0.09,0.03),W,s*(M.gw(M.y0)+0.12),M.y0+0.08,M.pil[0][0]-0.16);
+    D(vR(0.36,0.13,0.1,0.04),0xF7F9FF,s*0.6,M.y0-0.3,M.f-0.035); D(vR(0.3,0.16,0.08,0.03),0xC9252C,s*0.63,M.y0-0.22,M.r+0.03); }
+  D(vR(0.78,0.13,0.05,0.02),TRM,0,M.y0-0.31,M.f-0.005); D(vR(1.3,0.14,0.05,0.03),TRM,0,0.4,M.f-0.02); D(vR(1.36,0.14,0.05,0.03),TRM,0,0.4,M.r+0.02);
+  D(vR(0.44,0.12,0.03,0),0xF2F4F8,0,0.53,M.f+0.015); D(vR(0.44,0.12,0.03,0),0xF2F4F8,0,0.62,M.r-0.015);
+  wheelSet(D,[-0.75,0.75],M.w,M.R); }
+function modelAngkot(B,D){ const W=0xFFFFFF, hw=lin([0.3,0.79],[0.9,0.81],[1.62,0.74]), sd=y=>hw(y)+0.006, GL=0x141B30;
+  B(gBody('akb',[...archLine(-1.86,1.82,0.28,[-1.2,1.25],0.36,0.3),[1.92,0.42],[1.93,0.92],[1.86,1.06],[1.6,1.62],[1.42,1.72],[-1.78,1.72],[-1.9,1.6],[-1.93,0.5]],hw,0.07),W,0,0,0);
+  D(vR(1.3,0.24,3.4,0),0x14161D,0,0.38,0); D(gBody('akw',[[1.9,1.04],[1.92,1.04],[1.67,1.58],[1.65,1.58]],0.66,0),GL,0,0,0); D(vR(1.24,0.42,0.03,0.05),GL,0,1.32,-1.925);
+  for(const s of [-1,1]){ D(gSide('aks0',quad(1.02,1.66,1.44,1.02,1.08,1.54),sd,s),GL,0,0,0); for(const [a,b,i] of [[-0.62,0.02,1],[-1.32,-0.7,2],[-1.78,-1.4,3]]) D(gSide('aks'+i,quad(a,b,b,a,1.08,1.54),sd,s),GL,0,0,0);
+    if(s<0) D(gSide('aks4',quad(0.1,0.94,0.94,0.1,1.08,1.54),sd,s),GL,0,0,0);
+    D(gSide('akl',quad(-1.86,1.86,1.88,-1.88,0.8,0.92),y=>hw(y)+0.004,s),0xF4F6FB,0,0,0); D(vR(0.14,0.16,0.05,0.02),0x23262F,s*0.9,1.12,1.6);
+    D(vR(0.3,0.17,0.06,0.05),0xF7F9FF,s*0.54,0.74,1.93); D(vR(0.14,0.3,0.05,0.02),0xC9252C,s*0.66,0.8,-1.93); }
+  for(const [a,b] of [[0.42,0.9],[0.9,1.56]]) D(gSide('akd'+a,quad(0.1,0.94,0.94,0.1,a,b),y=>hw(y)+0.014,1),0x0E1220,0,0,0);   /* dua lembar: sisi badan menekuk di y 0,9 */
+  D(vR(0.7,0.12,0.04,0.02),0x23262F,0,0.72,1.94); D(vR(1.5,0.14,0.08,0.04),0x23262F,0,0.44,1.92); D(vR(1.5,0.14,0.08,0.04),0x23262F,0,0.44,-1.92); D(vR(0.42,0.12,0.03,0),0xF2F4F8,0,0.56,1.95);
+  D(vR(1.1,0.26,0.07,0.03),0xF4F6FB,0,1.88,1.3); D(vR(0.9,0.11,0.08,0.02),0x1B2340,0,1.88,1.31);
+  wheelSet(D,[-0.7,0.7],[1.25,-1.2],0.3); }
+function modelPickup(B,D){ const W=0xFFFFFF, hw=lin([0.4,0.83],[0.7,0.85],[1.0,0.82]), gw=lin([1.0,0.79],[1.56,0.64]), GL=0x141B30;
+  B(gBody('pkb',[...archLine(0.32,2.48,0.34,[1.6],0.41,0.34),[2.55,0.5],[2.55,0.78],[2.46,0.92],[2.0,1.0],[1.7,1.04],[0.32,1.04]],hw,0.06),W,0,0,0);
+  D(gBody('pkg',[[1.78,1.0],[1.12,1.52],[0.98,1.56],[0.44,1.56],[0.36,1.5],[0.34,1.0]],gw,0.04),GL,0,0,0); B(gBody('pkr',[[1.16,1.54],[0.98,1.62],[0.42,1.62],[0.3,1.52],[0.34,1.5],[1.02,1.53]],y=>gw(y)+0.012,0.03),W,0,0,0);
+  for(const s of [-1,1]){ B(gSide('pkp0',quad(1.68,1.8,1.12,1.0,1.02,1.54),y=>gw(y)+0.008,s,0.03),W,0,0,0); B(gSide('pkp1',quad(0.33,0.5,0.5,0.37,1.02,1.54),y=>gw(y)+0.008,s,0.03),W,0,0,0);
+    D(gSide('pkd',quad(1.18,1.196,1.196,1.18,0.42,1.0,4),y=>hw(y)+0.003,s),0x2A2E3A,0,0,0); D(vR(0.025,0.03,0.14,0),0xC9D0DF,s*0.86,0.88,0.6); B(vR(0.18,0.14,0.09,0.03),W,s*0.9,1.1,1.5);
+    B(vR(0.06,0.42,2.4,0.02),W,s*0.83,0.92,-1.0); for(const z of [-0.2,-1.0,-1.8]) B(vR(0.03,0.36,0.05,0),W,s*0.87,0.92,z); D(vR(0.36,0.15,0.08,0.03),0xF7F9FF,s*0.6,0.76,2.53); D(vR(0.12,0.24,0.05,0.02),0xC9252C,s*0.76,0.86,-2.24); }
+  B(vR(1.72,0.08,2.45,0.02),W,0,0.7,-1.0); B(vR(1.72,0.42,0.06,0.02),W,0,0.92,-2.2); B(vR(1.72,0.5,0.06,0.02),W,0,0.96,0.2); D(vR(1.2,0.22,4.4,0),0x1B1E27,0,0.45,0.05);
+  D(vR(0.8,0.15,0.05,0.02),0x23262F,0,0.74,2.55); D(vR(1.6,0.16,0.08,0.04),0x23262F,0,0.5,2.54); D(vR(0.44,0.12,0.03,0),0xF2F4F8,0,0.5,2.595); D(vR(1.5,0.1,0.08,0.02),0x23262F,0,0.5,-2.24);
+  for(let i=0;i<4;i++) D(vR(0.62,0.34,0.75,0.16),0xD9C8A0,-0.38+(i%2)*0.76,0.92,-0.45-Math.floor(i/2)*0.85); for(let i=0;i<2;i++) D(vR(0.62,0.3,0.72,0.14),0xCDB98C,0,1.2,-0.5-i*0.82); D(vR(0.5,0.42,0.42,0.02),0x2F8F4E,0.42,1.0,-1.86);
+  wheelSet(D,[-0.74,0.74],[1.6,-1.3],0.34); }
+/* motor bebek/matik + pengendara. J = jaket & helm (berwarna), D = sisanya. col = warna bodi motor */
+function modelMoto(J,D,col,jc=0xFFFFFF,hc=0xFFFFFF){ const n=HI?10:7;
+  D(gBody('mtb',[[0.5,0.95],[0.6,0.62],[0.5,0.4],[0.2,0.3],[-0.12,0.3],[-0.42,0.42],[-0.78,0.7],[-0.8,0.8],[-0.55,0.82],[-0.12,0.76],[0.02,0.42],[0.3,0.4],[0.4,0.62],[0.4,0.95]],0.13,0.045),col,0,0,0);
+  D(vR(0.24,0.09,0.72,0.04),0x1B1E27,0,0.85,-0.36); D(vR(0.06,0.5,0.07,0.02),0x9AA3BA,0,0.55,0.62,-0.3); D(vR(0.56,0.045,0.045,0.02),0x23262F,0,1.04,0.4); D(vR(0.2,0.12,0.1,0.04),0xF7F9FF,0,0.92,0.55); D(vR(0.16,0.08,0.05,0.02),0xC9252C,0,0.74,-0.82); D(vR(0.07,0.1,0.5,0.03),0x9AA3BA,0.17,0.34,-0.5);
+  for(const lz of [0.68,-0.58]){ D(gRim(0.28,0.1),0x1B1E27,0,0.28,lz); D(gRim(0.19,0.108),0xAEB6C8,0,0.28,lz); D(gRim(0.05,0.13),0x6B7388,0,0.28,lz); }
+  J(gRings('mtj',[[0,0.15,0.13],[0.14,0.155,0.13],[0.34,0.19,0.13,0.03],[0.44,0.17,0.11,0.05],[0.5,0.07,0.07,0.06]],n),jc,0,0.88,-0.2,0.12); D(gCyl(0.05,0.1,6),0xC68B5E,0,1.4,-0.06);
+  J(vS(0.145,n+2),hc,0,1.52,-0.03); D(vR(0.2,0.09,0.06,0.03),0x141B30,0,1.53,0.095);
+  for(const s of [-1,1]){ J(gCap(0.05,0.2,HI?4:2,HI?9:6),jc,s*0.215,1.19,0.0,-0.75); J(gCap(0.044,0.2,HI?4:2,HI?9:6),jc,s*0.225,1.07,0.2,-1.35); D(vS(0.045,5),0xC68B5E,s*0.225,1.05,0.36);
+    D(gCap(0.075,0.3,HI?4:2,HI?9:6),0x2B3247,s*0.13,0.87,0.02,1.42); D(gCap(0.06,0.28,HI?4:2,HI?9:6),0x2B3247,s*0.15,0.6,0.2,-0.12); D(vR(0.09,0.07,0.24,0.03),0x1B1E27,s*0.15,0.38,0.24); } }
 
 /* ---------- materials ---------- */
 const matC={};
@@ -310,18 +396,24 @@ function truckBodyGeo(car,cls='tronton'){ return memo('truckbody'+car.name+'|'+c
   const C=TRUCK_CLASS[cls]||TRUCK_CLASS.tronton, dz=C.dz, P=new Parts(), cab=car.cab, dk=0x2A2E3A, gl=0x1B2340, W=WHITE_UV, b=(w,h,d,r,c,x,y,z,ry=0)=>P.boxc(w,h,d,r,c,x,y,z,W,ry);
   const bf=1.7+dz, BL=bf+3.2, bc=(bf-3.2)/2, chL=6.0+dz;
   b(1.22,0.28,chL,0.08,dk,0,0.62,dz/2);
-  /* kabin cab-over kotak: kaca depan besar, gril gelap, bemper tebal */
-  b(2.0,1.72,1.56,0.2,cab,0,1.5,2.62+dz);
-  b(1.9,0.12,1.4,0.06,cab,0,2.4,2.58+dz);
-  b(1.86,0.8,0.06,0.1,gl,0,1.86,3.39+dz);
-  for(const s of [-1,1]){ b(0.06,0.74,1.02,0.08,gl,s*1.0,1.86,2.78+dz); b(0.06,0.06,1.06,0,0xF2F4FA,s*1.01,1.48,2.78+dz);
-    b(0.34,0.2,0.06,0.04,0xF5F7FF,s*0.72,1.0,3.41+dz); b(0.14,0.14,0.05,0.03,0xFFB21A,s*0.92,1.0,3.41+dz);
-    b(0.08,0.4,0.16,0.04,dk,s*1.1,1.9,3.1+dz); b(0.18,0.04,0.04,0,dk,s*1.04,1.76,3.1+dz);
-    b(0.34,0.12,0.9,0.06,dk,s*0.85,0.96,2.72+dz); if(C.rear.length>1) b(0.4,0.1,1.9,0.05,dk,s*0.81,0.9,-1.96);
-    if(bf-0.4>1.35-0.38) b(0.3,0.34,0.76,0.15,0xC3CADC,s*0.78,0.72,Math.min(1.35,bf-0.9)); b(0.22,0.05,0.4,0.03,0x3A3F4E,s*0.99,0.58,2.4+dz); b(0.2,0.12,0.05,0.03,0xE5484D,s*0.82,0.82,-3.24); }
-  b(0.98,0.44,0.06,0.05,0x22262F,0,1.08,3.41+dz); for(const y of [0.94,1.04,1.14,1.24]) b(0.88,0.035,0.03,0,0x5A6178,0,y,3.45+dz);
-  b(0.5,0.08,0.04,0.02,0xF5F7FF,0,1.42,3.42+dz);
-  b(2.08,0.34,0.3,0.12,0xDCE1EE,0,0.68,3.42+dz); b(1.2,0.08,0.04,0,0x9AA3BA,0,0.62,3.58+dz); b(1.96,0.14,0.16,0.05,0x3A3F4E,0,0.7,-3.18); b(1.98,0.18,BL+0.05,0.05,0xCBD2E5,0,0.86,bc);
+  /* v72: kabin cab-over dari profil samping: kaca depan miring, lengkung roda, visor, tangga, spion bertangkai, bemper berlapis */
+  const c=(g,cl,x=0,y=0,z=0,rx=0)=>P.add(g,cl,x,y,z,0,1,1,1,rx,0,1,1,W), Z=dz, TW=C.tire||0.42, hw=lin([0.6,0.98],[1.0,1.0],[1.5,1.0],[2.44,0.93]);
+  c(gBody('tcab'+TW,[...archLine(1.86,3.36,0.62,[2.72],TW+0.1,TW),[3.4,0.8],[3.41,1.4],[3.27,2.2],[3.17,2.38],[3.0,2.45],[1.96,2.45],[1.86,2.36]],hw,0.07),cab,0,0,Z);
+  c(gBody('tws',[[3.4,1.44],[3.425,1.44],[3.29,2.2],[3.265,2.2]],0.87,0),gl,0,0,Z); c(gBody('tvis',[[3.2,2.27],[3.44,2.2],[3.45,2.23],[3.22,2.36]],0.88,0.01),0x2A2E3A,0,0,Z);
+  for(const wx of [-0.42,0.3]) b(0.022,0.022,0.02,0,dk,wx,1.47,3.44+dz), c(gR(0.018,0.44,0.014,0),0x0C0F18,wx+0.12,1.63,3.415+dz,-0.175);
+  for(const s of [-1,1]){ c(gSide('tsw',quad(2.24,3.32,3.21,2.24,1.5,2.18),y=>hw(y)+0.006,s,0.03),gl,0,0,Z); c(gSide('tsl',quad(2.2,2.216,2.216,2.2,0.72,2.3,6),y=>hw(y)+0.006,s,0.03),0x2A2E3A,0,0,Z);
+    b(0.4,0.2,0.07,0.05,0xF5F7FF,s*0.7,1.0,3.41+dz); b(0.14,0.16,0.06,0.03,0xFFB21A,s*0.92,1.0,3.41+dz); b(0.6,0.03,0.05,0,0x2A2E3A,s*0.72,1.13,3.41+dz);
+    b(0.1,0.42,0.17,0.04,dk,s*1.17,1.86,3.2+dz); b(0.1,0.18,0.15,0.04,dk,s*1.17,1.5,3.2+dz); for(const y of [1.42,2.08]) b(0.2,0.03,0.03,0,dk,s*1.06,y,3.2+dz);
+    b(0.24,0.05,0.42,0.02,0x3A3F4E,s*0.95,0.5,2.12+dz); if(C.rear.length>1) b(0.4,0.07,1.95,0.03,dk,s*0.81,0.92,-1.96); else b(0.4,0.06,1.0,0.03,dk,s*0.81,0.9,C.rear[0]);
+    b(0.3,0.34,0.03,0,0x14161D,s*0.81,0.46,-2.98);
+    if(bf-0.4>1.35-0.38) c(gRim(0.19,0.36),0xC3CADC,s*0.78,0.66,Math.min(1.35,bf-0.9)), c(gR(0.36,0.3,0.6,0.1),0xC3CADC,s*0.78,0.66,Math.min(1.35,bf-0.9));
+    const g0=C.rear[0]+TW+0.18, g1=Math.min(1.35,bf-0.9)-0.4; if(g1-g0>0.4) for(const y of [0.5,0.72]) b(0.035,0.07,g1-g0,0.01,0xC3CADC,s*0.96,y,(g0+g1)/2);
+    for(let z=-2.95;z<bf-0.2;z+=0.62) b(0.012,0.05,0.3,0,Math.round((z+3)/0.62)%2?0xF4F6FB:0xD8343B,s*0.995,0.9,z);
+    b(0.2,0.12,0.05,0.03,0xE5484D,s*0.82,0.82,-3.24); }
+  b(1.06,0.46,0.06,0.05,0x1B1E27,0,1.12,3.4+dz); for(const y of [0.96,1.06,1.16,1.26]) b(0.96,0.035,0.03,0,0x6B7388,0,y,3.435+dz); b(0.34,0.08,0.03,0.02,0xF5F7FF,0,1.4,3.425+dz);
+  c(gBody('tbmp',[[3.3,0.4],[3.46,0.42],[3.53,0.52],[3.53,0.78],[3.46,0.86],[3.3,0.86]],1.0,0.05),0xDCE1EE,0,0,Z); b(1.3,0.16,0.03,0.02,0x23262F,0,0.56,3.525+dz); b(0.5,0.13,0.02,0,0xF2F4F8,0,0.74,3.54+dz); for(const s of [-1,1]) b(0.2,0.1,0.03,0.02,0xF5F7FF,s*0.8,0.58,3.525+dz);
+  if(!C.bak&&!C.reefer) c(gBody('tdef',[[1.98,2.42],[3.0,2.42],[2.9,2.56],[2.5,2.94],[2.14,3.16],[1.98,3.18]],lin([2.42,0.86],[3.18,0.78]),0.06),cab,0,0,Z);
+  b(1.96,0.14,0.16,0.05,0x3A3F4E,0,0.7,-3.18); b(0.46,0.13,0.02,0,0xF2F4F8,0,0.62,-3.27); b(1.98,0.18,BL+0.05,0.05,0xCBD2E5,0,0.86,bc);
   if(C.bak){   /* v60: bak kayu terbuka khas truk karung (dinding papan hijau, lis kuning, lantai papan, terpal tergulung di dinding depan) */
     const PT=0x2F7D57, PD=0x23593E, TR=0xF2C230, WD=0x9B6B3D, BH=0.78, yb=0.95;
     b(1.96,0.04,BL,0,WD,0,yb+0.02,bc); for(let x=-0.75;x<0.8;x+=0.5) b(0.02,0.012,BL,0,0x7A5230,x,yb+0.045,bc);
@@ -478,17 +570,18 @@ const PSEG=LIGHT.on?2:LOWP?4:5, PRAD=LIGHT.on?5:LOWP?8:10, PSPH=LIGHT.on?6:LOWP?
 function peoplePools(n){ if(PPL) return PPL; const G=(f)=>{const P=new Parts(); f(P); return P.geometry();};
   const cap=n*2+16; /* anggota tubuh berpasangan (lengan, paha, betis, kaki) butuh 2 slot per orang */
   const mk=(geo,color=true,cast=true)=>new InstPool(geo,color?stdMat(.7):stdMat(.7,true),cap,{color,cast:cast&&!LOWP});
-  PPL={ vest:mk(G(P=>{P.add(pCap(0.17,0.24),0xFFFFFF,0,0.31,0);P.box(0.3,0.1,0.18,0.06,0xFFFFFF,0,0.53,0);})),
-    pelvis:mk(G(P=>P.add(pCap(0.14,0.12),0xFFFFFF,0,0.03,0))), neck:mk(G(P=>P.add(gCyl(0.06,0.09,8),0xFFFFFF,0,0.6,0)),true,false),
-    bands:mk(G(P=>{P.add(gCyl(0.173,0.04,PRAD),0xEEF2FA,0,0.24,0);P.add(gCyl(0.173,0.04,PRAD),0xEEF2FA,0,0.4,0);}),false,false),
-    head:mk(G(P=>{P.add(gSph(0.125,PSPH),0xFFFFFF,0,0.13,0);P.add(gSph(0.028,6),0xFFFFFF,0,0.11,0.122);})),
-    eyes:mk(G(P=>{P.add(gSph(0.017,6),0x1B2340,-0.045,0.14,0.113);P.add(gSph(0.017,6),0x1B2340,0.045,0.14,0.113);}),false,false),
-    hat:mk(G(P=>P.add(gHemi(0.143,PSPH),0xFFFFFF,0,0.16,0))), brim:mk(G(P=>P.add(gCyl(0.18,0.02,PRAD),0xFFFFFF,0,0.165,0.025)),true,false),
-    upper:mk(G(P=>{P.add(pCap(0.058,0.18),0xFFFFFF,0,-0.13,0);P.add(gSph(0.07,8),0xFFFFFF,0,0,0);})),
-    fore:mk(G(P=>{P.add(pCap(0.048,0.17),0xFFFFFF,0,-0.12,0);P.add(gSph(0.055,8),0xFFFFFF,0,-0.26,0.01);})),
+  const rg=(k,r,n=PRAD)=>gRings(k,r,Math.max(5,n));   /* v72: tubuh dari cincin lonjong (bahu lebar, pinggang, betis), bukan kapsul */
+  PPL={ vest:mk(G(P=>P.add(rg('vest',[[0.08,0.14,0.108],[0.2,0.142,0.108],[0.34,0.165,0.12],[0.46,0.188,0.12],[0.535,0.172,0.1],[0.575,0.11,0.078],[0.6,0.06,0.058]]),0xFFFFFF,0,0,0))),
+    pelvis:mk(G(P=>P.add(rg('pelv',[[-0.13,0.09,0.085],[-0.06,0.15,0.115],[0.04,0.155,0.12],[0.12,0.142,0.11]]),0xFFFFFF,0,0,0))), neck:mk(G(P=>P.add(gCyl(0.05,0.1,8),0xFFFFFF,0,0.61,0)),true,false),
+    bands:mk(G(P=>{ const bd=(y,rx,rz)=>P.add(rg('bd'+y,[[-0.022,rx,rz],[0.022,rx,rz]]),0xF4F7D8,0,y,0); bd(0.22,0.152,0.116); bd(0.37,0.176,0.127); for(const s of [-1,1]) for(const f of [-1,1]) P.box(0.036,0.16,0.01,0,0xF4F7D8,s*0.085,0.45,f*0.114); }),false,false),
+    head:mk(G(P=>{ P.add(rg('head',[[0,0.035,0.035,0.035],[0.02,0.062,0.07,0.025],[0.07,0.084,0.1,0.01],[0.13,0.096,0.116],[0.19,0.096,0.114],[0.24,0.074,0.09],[0.262,0.03,0.035]],PSPH),0xFFFFFF,0,0,0); P.add(gR(0.024,0.04,0.03,0),0xFFFFFF,0,0.1,0.118); for(const s of [-1,1]) P.add(gR(0.018,0.05,0.03,0),0xFFFFFF,s*0.099,0.12,-0.005); })),
+    eyes:mk(G(P=>{ for(const s of [-1,1]){ P.add(gSph(0.013,6),0x1B2340,s*0.038,0.135,0.107); P.box(0.034,0.007,0.01,0,0x2A1E18,s*0.038,0.158,0.11); } }),false,false),
+    hat:mk(G(P=>P.add(gHemi(0.136,PSPH),0xFFFFFF,0,0.16,0,0,0.92,1,1.02))), brim:mk(G(P=>{ P.add(gCyl(0.152,0.016,PRAD),0xFFFFFF,0,0.165,0.02,0,0.92,1,1.12); P.box(0.03,0.02,0.12,0,0xFFFFFF,0,0.292,-0.01); }),true,false),
+    upper:mk(G(P=>P.add(rg('uarm',[[-0.3,0.044,0.044],[-0.2,0.05,0.05],[-0.07,0.06,0.062],[0.0,0.064,0.066],[0.045,0.035,0.038]],8),0xFFFFFF,0,0,0))),
+    fore:mk(G(P=>{ P.add(rg('farm',[[-0.235,0.028,0.032],[-0.18,0.033,0.036],[-0.07,0.044,0.045],[0.01,0.042,0.042]],8),0xFFFFFF,0,0,0); P.box(0.042,0.1,0.075,0.018,0xFFFFFF,0,-0.275,0.008); P.box(0.024,0.055,0.024,0,0xFFFFFF,0,-0.252,0.05); })),
     clip:mk(G(P=>{P.box(0.2,0.012,0.27,0,0xF5F7FC,0.02,-0.27,0.1);P.box(0.21,0.008,0.28,0,0x8B5E34,0.02,-0.278,0.1);P.box(0.07,0.02,0.03,0,0x2E5BFF,0.02,-0.262,-0.02);}),false,false),
-    thigh:mk(G(P=>P.add(pCap(0.078,0.3),0xFFFFFF,0,-0.22,0))), shin:mk(G(P=>P.add(pCap(0.066,0.28),0xFFFFFF,0,-0.2,0))),
-    foot:mk(G(P=>P.box(0.12,0.07,0.25,0.035,0xFFFFFF,0,-0.03,0.05))) };
+    thigh:mk(G(P=>P.add(rg('thi',[[-0.47,0.056,0.06],[-0.3,0.068,0.072],[-0.1,0.084,0.09],[0,0.086,0.094],[0.06,0.05,0.06]]),0xFFFFFF,0,0,0))), shin:mk(G(P=>P.add(rg('shn',[[-0.43,0.05,0.056],[-0.3,0.048,0.053],[-0.12,0.058,0.066,-0.008],[0.03,0.056,0.06]]),0xFFFFFF,0,0,0))),
+    foot:mk(G(P=>P.add(gBody('shoe',[[-0.075,-0.068],[0.17,-0.068],[0.185,-0.045],[0.165,-0.015],[0.08,0.012],[0.04,0.045],[-0.07,0.045],[-0.085,-0.02]],0.05,HI?0.015:0),0xFFFFFF,0,0,0))) };
   return PPL; }
 function makePerson(look){
   const P=peoplePools(150), {vest,hat,clip,civ,skin,pants}=look, shoe=0x22252E;
@@ -525,13 +618,7 @@ function updatePerson(rig,visible){
 const pickMatL=new THREE.MeshBasicMaterial({visible:true});
 function makePallet_static(kind,r,L,x,y,z,s,parent){ const a=makePallet(kind,r,L,true); a.position.set(x,y,z); a.scale.setScalar(s); parent.add(a); a.userData.pallet.dirty=true; STATIC_PALLETS.push(a); return a; }
 const STATIC_PALLETS=[];
-function addCar(P,color,x,z,ry){
-  const c=Math.cos(ry), s=Math.sin(ry), at=(lx,lz)=>[x+lx*c+lz*s, z-lx*s+lz*c];
-  const put=(geo,col,lx,y,lz)=>{const [wx,wz]=at(lx,lz); P.add(geo,col,wx,y,wz,ry);};
-  put(gR(1.72,0.56,3.9,0.26,3),color,0,0.6,0); put(gR(1.5,0.5,2.05,0.24,3),0x1B2340,0,1.1,-0.15); put(gR(1.42,0.08,1.8,0),color,0,1.36,-0.2);
-  for(const sx of [-1,1]){ put(gR(0.3,0.12,0.05,0),0xF5F7FF,sx*0.55,0.7,1.95); put(gR(0.3,0.1,0.05,0),0xE5484D,sx*0.6,0.72,-1.95); }
-  for(const sx of [-0.78,0.78]) for(const lz of [1.25,-1.25]){ const [wx,wz]=at(sx,lz); P.add(gWheelLo(),0x23262F,wx,0.32,wz,ry); }
-}
+function addCar(P,color,x,z,ry){ const c=Math.cos(ry), sn=Math.sin(ry), put=(g,cl,lx,y,lz,rx=0)=>P.addR(g,cl,x+lx*c+lz*sn,y,z-lx*sn+lz*c,ry,rx); modelCar(hsh(x,z,72)>0.62?'mpv':'sedan',(g,_,lx,y,lz,rx)=>put(g,color,lx,y,lz,rx),put); }
 function addVan(P,col,stripe,x,z,ry){ const c=Math.cos(ry), s=Math.sin(ry), put=(g,cl,lx,y,lz)=>P.add(g,cl,x+lx*c+lz*s,y,z-lx*s+lz*c,ry);
   put(gR(1.86,1.7,4.6,0.22,3),col,0,1.25,0); put(gR(1.7,0.6,0.08,0.06),0x1B2340,0,1.7,2.28); put(gR(1.88,0.32,3.2,0),stripe,0,0.95,-0.5);
   for(const sx of [-0.8,0.8]) for(const lz of [1.5,-1.5]) put(gWheelLo(),0x23262F,sx,0.34,lz); }
@@ -541,16 +628,11 @@ function addMotor(P,col,x,z,ry){ const c=Math.cos(ry), s=Math.sin(ry), put=(g,cl
 function addCage(P,x,z){ P.box(1.0,1.5,0.8,0.02,0x9AA3BA,x,0.8,z); P.box(0.9,1.2,0.7,0.04,0xDDA96D,x,0.72,z); P.box(0.96,0.04,0.76,0,0x5A6178,x,1.55,z); }
 /* mobil lalu lintas: badan (warna per mobil) + detail = 2 draw call untuk semua mobil */
 let CARS=null, MOTO=null;
-function carPools(n){ if(CARS) return CARS; const B=new Parts(), Dt=new Parts();
-  B.add(gR(1.72,0.56,3.9,0.26,3),0xFFFFFF,0,0.6,0); B.add(gR(1.42,0.08,1.8,0),0xFFFFFF,0,1.36,-0.2);
-  Dt.add(gR(1.5,0.5,2.05,0.24,3),0x1B2340,0,1.1,-0.15);
-  for(const sx of [-1,1]){ Dt.add(gR(0.3,0.12,0.05,0),0xF5F7FF,sx*0.55,0.7,1.95); Dt.add(gR(0.3,0.1,0.05,0),0xE5484D,sx*0.6,0.72,-1.95); }
-  for(const sx of [-0.78,0.78]) for(const lz of [1.25,-1.25]) Dt.add(gWheelLo(),0x23262F,sx,0.32,lz);
-  CARS={body:new InstPool(B.geometry(),gloss(stdMat(.3),0.28,0.85),n,{color:true}),detail:new InstPool(Dt.geometry(),gloss(stdMat(.4,true),0.3,0.7),n)};
-  { const M=new Parts(); M.box(0.34,0.36,1.3,0.12,0x23262F,0,0.62,0); M.box(0.3,0.1,0.55,0.04,0x2E5BFF,0,0.86,0.15);
-    for(const lz of [0.62,-0.6]) M.add(gWheelLo(),0x1B1E27,0,0.3,lz,0,0.45,0.9,0.9);
-    M.add(gCap(0.17,0.32),0x7C3AED,0,1.22,-0.08); M.add(gSph(0.15,10),0xF4F6FB,0,1.62,0.02); M.box(0.08,0.3,0.42,0.03,0x7C3AED,0.17,1.1,0.18); M.box(0.08,0.3,0.42,0.03,0x7C3AED,-0.17,1.1,0.18);
-    M.box(0.62,0.56,0.56,0.08,0x7C3AED,0,1.18,-0.66); M.box(0.64,0.08,0.58,0.02,0xF4F6FB,0,1.3,-0.66);
+const vehParts=f=>{ const B=new Parts(), D=new Parts(), w=P=>(g,cl,x,y,z,rx=0)=>P.addR(g,cl,x,y,z,0,rx); f(w(B),w(D)); return [B,D]; };
+function carPools(n){ if(CARS) return CARS; const [B,Dt]=vehParts((b,d)=>modelCar('sedan',b,d));
+  CARS={body:new InstPool(B.geometry(),gloss(stdMat(.3),0.26,0.85),n,{color:true}),detail:new InstPool(Dt.geometry(),gloss(stdMat(.4,true),0.3,0.7),n)};
+  { const M=new Parts(), w=(g,cl,x,y,z,rx=0)=>M.addR(g,cl,x,y,z,0,rx); modelMoto(w,w,0x2E5BFF,0x7C3AED,0xF4F6FB);
+    M.box(0.56,0.52,0.5,0.06,0x7C3AED,0,1.16,-0.7); M.box(0.58,0.07,0.52,0.02,0xF4F6FB,0,1.28,-0.7);
     MOTO=new InstPool(M.geometry(),gloss(stdMat(.45,true),0.3,0.7),Math.ceil(n/3)+4); }
   return CARS; }
 /* v52: ragam kendaraan kota (hanya tampilan). Tiap mobil di lalu lintas digambar sebagai satu jenis menurut hash ID-nya:
@@ -561,30 +643,8 @@ const ANGKOT_COL=['#4FB3E8','#2FA866','#C0392B','#E9B526','#1F6FD1','#E07B39'];
 const MOTOR_COL=['#1B2340','#C0392B','#2E5BFF','#178A55','#E5E7EB','#6B21A8','#F59E0B','#0F766E'];
 function vehType(id){ const h=strHash(id+'#jenis')%100; return h<16?'motor':h<30?'angkot':h<52?'mpv':h<62?'pickup':'sedan'; }
 function cityVehPools(n){ if(CITYV) return CITYV; const mk=(B,D,cnt)=>({body:new InstPool(B.geometry(),gloss(stdMat(.3),0.28,0.85),cnt,{color:true}),detail:new InstPool(D.geometry(),gloss(stdMat(.45,true),0.3,0.7),cnt)});
-  const wheels=(D,xs,zs,y=0.32)=>{ for(const sx of xs) for(const lz of zs) D.add(gWheelLo(),0x23262F,sx,y,lz); };
-  const lamps=(D,zf,zr,y,w)=>{ for(const sx of [-1,1]){ D.add(gR(0.3,0.12,0.05,0),0xF5F7FF,sx*w,y,zf); D.add(gR(0.28,0.12,0.05,0),0xE5484D,sx*w,y+0.04,zr); } };
-  /* MPV: badan tinggi, kaca panjang */
-  { const B=new Parts(), D=new Parts(); B.add(gR(1.74,0.7,4.25,0.26,3),0xFFFFFF,0,0.66,0); B.add(gR(1.62,0.08,2.95,0.05),0xFFFFFF,0,1.66,-0.28);
-    D.add(gR(1.66,0.62,3.0,0.2,3),0x1B2340,0,1.33,-0.28); D.add(gR(1.5,0.08,0.06,0),0x8A93A8,0,0.5,2.13); lamps(D,2.12,-2.12,0.78,0.6); wheels(D,[-0.8,0.8],[1.35,-1.3],0.34);
-    CITYV={mpv:mk(B,D,n)}; }
-  /* angkot (mikrolet): kotak tinggi, pintu samping terbuka, papan trayek di atap, garis putih */
-  { const B=new Parts(), D=new Parts(); B.add(gR(1.62,1.28,3.85,0.16,3),0xFFFFFF,0,1.02,0); B.add(gR(1.5,0.1,3.4,0.05),0xFFFFFF,0,1.7,-0.15);
-    D.add(gR(1.65,0.46,2.5,0.06),0x1B2340,0,1.38,-0.45); D.add(gR(1.4,0.55,0.06,0.03),0x1B2340,0,1.36,1.93); D.add(gR(1.4,0.46,0.06,0.03),0x1B2340,0,1.38,-1.93);
-    for(const sx of [-1,1]) D.add(gR(0.04,0.14,3.7,0),0xF4F6FB,sx*0.825,0.86,0); D.add(gR(0.04,0.95,0.86,0),0x0E1220,0.83,1.05,0.55);
-    D.add(gR(1.1,0.3,0.08,0.03),0xF4F6FB,0,1.92,1.45); D.add(gR(0.9,0.12,0.09,0.02),0x1B2340,0,1.92,1.46); D.add(gR(1.66,0.12,0.06,0),0x8A93A8,0,0.45,1.94);
-    lamps(D,1.95,-1.95,0.72,0.56); wheels(D,[-0.74,0.74],[1.25,-1.2],0.3); CITYV.angkot=mk(B,D,n); }
-  /* pikap: kabin + bak terbuka dengan karung & krat */
-  { const B=new Parts(), D=new Parts(); B.add(gR(1.7,0.9,1.85,0.2,3),0xFFFFFF,0,1.0,1.25); B.add(gR(1.7,0.45,0.9,0.12),0xFFFFFF,0,0.72,2.1);
-    B.add(gR(1.72,0.12,2.45,0.04),0xFFFFFF,0,0.64,-1.0); for(const sx of [-1,1]) B.add(gR(0.07,0.42,2.45,0.02),0xFFFFFF,sx*0.83,0.9,-1.0); B.add(gR(1.72,0.42,0.07,0.02),0xFFFFFF,0,0.9,-2.2);
-    D.add(gR(1.6,0.5,1.4,0.16),0x1B2340,0,1.3,1.3); D.add(gR(1.6,0.24,4.4,0.04),0x2B2F3A,0,0.42,0);
-    for(let i=0;i<4;i++) D.add(gR(0.62,0.42,0.75,0.2),0xD9C8A0,-0.38+(i%2)*0.76,1.0,-0.55-Math.floor(i/2)*0.85); D.add(gR(0.7,0.5,0.6,0.04),0x2F8F4E,0.3,1.32,-1.0);
-    lamps(D,2.56,-2.24,0.75,0.6); wheels(D,[-0.8,0.8],[1.6,-1.3],0.34); CITYV.pickup=mk(B,D,n); }
-  /* motor warga: motor + pengendara (jaket & helm berwarna per motor) */
-  { const D=new Parts(), B=new Parts(); D.box(0.3,0.34,1.3,0.12,0x23262F,0,0.6,0); D.box(0.28,0.12,0.6,0.04,0x3A3F4F,0,0.84,-0.15);
-    for(const lz of [0.62,-0.6]) D.add(gWheelLo(),0x1B1E27,0,0.3,lz,0,0.45,0.9,0.9); D.box(0.5,0.05,0.05,0.02,0x9AA3BA,0,1.05,0.5);
-    for(const sx of [-1,1]) D.box(0.12,0.42,0.14,0.04,0x2B2F3A,sx*0.14,0.8,0.05); D.add(gSph(0.12,8),0xC68B5E,0,1.56,0.04); D.box(0.12,0.06,0.04,0.02,0xF5F7FF,0,0.86,0.66);
-    B.add(gCap(0.17,0.34),0xFFFFFF,0,1.2,-0.05); B.add(gSph(0.155,10),0xFFFFFF,0,1.63,0.02); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,0.18,1.12,0.18); B.box(0.08,0.3,0.4,0.03,0xFFFFFF,-0.18,1.12,0.18);
-    CITYV.motor=mk(B,D,Math.ceil(n*0.3)+4); }
+  const vp=(f,k)=>{ const [B,D]=vehParts(f); return mk(B,D,k); };
+  CITYV={mpv:vp((b,d)=>modelCar('mpv',b,d),n),angkot:vp(modelAngkot,n),pickup:vp(modelPickup,n),motor:vp((b,d)=>modelMoto(b,d,0x3A4358),Math.ceil(n*0.3)+4)};
   return CITYV; }
 /* v52: blok kampung (2,1): SPBU, masjid, deretan warung, rumah warga. Tanpa R() (lihat buildCityView). */
 function kSign(g,text,sub,x,y,z,ry,w,h,bg,fg='#FFFFFF'){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:canvasTex(512,Math.round(512*h/w),(c,W,H)=>{ c.fillStyle=bg; c.fillRect(0,0,W,H); c.fillStyle=fg; c.textAlign='center'; c.textBaseline='middle';
@@ -1112,6 +1172,19 @@ function outskirtsBlocked(x,z,m=0){
   for(const xr of CAR_V) if(Math.abs(x-xr)<11+m) return true;
   if(Math.abs(z-RAIL.z)<12+m) return true;                                      /* rel KRL layang */
   return false; }
+/* v72: InstancedMesh statis yang hanya mengirim isi petak yang terlihat kamera. Instance diurutkan per petak TILE m; saat daftar petak
+   terlihat berubah, matriks & warna petak itu disalin rapat ke depan buffer lalu `count` disesuaikan. Jumlah draw call tetap. */
+const TILE=60, TILED=[], TILE_BOX=new Map();
+function tiledMesh(geo,mat,items){ /* items: [Matrix4, warna, x, z] */ const m=new THREE.InstancedMesh(geo,mat,items.length), by=new Map();
+  items.forEach(it=>{ const i=Math.floor(it[2]/TILE), j=Math.floor(it[3]/TILE), k=i+','+j; if(!by.has(k)) by.set(k,[]); by.get(k).push(it);
+    if(!TILE_BOX.has(k)) TILE_BOX.set(k,new THREE.Box3(new THREE.Vector3(i*TILE,0,j*TILE),new THREE.Vector3((i+1)*TILE,15,(j+1)*TILE)).expandByScalar(LOWP?7:32)); });   /* pinggiran: tajuk melebar + bayangan yang jatuh ke dalam layar */
+  const M=new Float32Array(items.length*16), Cc=new Float32Array(items.length*3), rg=[]; let n=0;
+  for(const [k,l] of by){ rg.push([k,n,l.length]); for(const it of l){ it[0].toArray(M,n*16); _cA.set(it[1]).convertSRGBToLinear().toArray(Cc,n*3); n++; } }
+  m.instanceMatrix.array.set(M); m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Cc),3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); TILED.push({m,M,C:Cc,rg}); return m; }
+let tileKey=null;
+function tileCull(fr){ let key=''; const vis=new Set(); for(const [k,b] of TILE_BOX) if(fr.intersectsBox(b)){ vis.add(k); key+=k+';'; } if(key===tileKey) return; tileKey=key;
+  for(const T of TILED){ let n=0; const A=T.m.instanceMatrix, B=T.m.instanceColor; for(const [k,o,c] of T.rg) if(vis.has(k)){ if(!(T.full&&n===o)){ A.array.set(T.M.subarray(o*16,(o+c)*16),n*16); B.array.set(T.C.subarray(o*3,(o+c)*3),n*3); } n+=c; }
+    T.m.count=n; T.full=n===T.M.length/16; if(n){ A.updateRange.offset=0; A.updateRange.count=n*16; B.updateRange.offset=0; B.updateRange.count=n*3; A.needsUpdate=true; B.needsUpdate=true; } } }
 function buildOutskirts(){ if(!LOOK.real) return;
   const R=rng(9137), TW=48, TD=40, X0=-708, X1=708, Z0=-540, Z1=560, dens=LIGHT.on?0.2:LOWP?0.45:1;
   const F=new Parts(), W=new Parts(), houses=[], trees=[];
@@ -1153,11 +1226,11 @@ function buildOutskirts(){ if(!LOOK.real) return;
   /* rumah: badan + atap pelana, warna dinding & genteng per instance */
   const WALL=[0xEDE6D8,0xE4D9C2,0xF2EEE6,0xD9D2C4,0xE8D3B9,0xCFE0D6,0xE9D5D0], ROOF=[0xB0532E,0xA4472A,0x9C5A3A,0x8E3F27,0x6F6A66,0xB86A3C];
   const roofGeo=(()=>{ const s=new THREE.Shape(); s.moveTo(-0.5,0); s.lineTo(0.5,0); s.lineTo(0,0.42); s.lineTo(-0.5,0); const ge=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false}); ge.translate(0,0,-0.5); return ge; })();
-  const N=houses.length, body=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshStandardMaterial({roughness:.9,map:HOUSE_TEX,emissive:C(0xFFC872),emissiveMap:HOUSE_GLOW,emissiveIntensity:0}),N);
-  const roof=new THREE.InstancedMesh(roofGeo,new THREE.MeshStandardMaterial({roughness:.8}),N), M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), V=new THREE.Vector3(), S=new THREE.Vector3();
-  houses.forEach(([x,z,w,d,ry,two],i)=>{ const h=two?5.6:2.9; E.set(0,ry,0); Q.setFromEuler(E);
-    body.setMatrixAt(i,M4.compose(V.set(x,0,z),Q,S.set(w,h,d))); body.setColorAt(i,_cA.set(WALL[Math.floor(hsh(x,z,1)*WALL.length)]).convertSRGBToLinear());
-    roof.setMatrixAt(i,M4.compose(V.set(x,h,z),Q,S.set(w+0.9,Math.min(w,d)*0.9+0.6,d+0.9))); roof.setColorAt(i,_cA.set(ROOF[Math.floor(hsh(x,z,2)*ROOF.length)]).convertSRGBToLinear()); });
+  const N=houses.length, Q=new THREE.Quaternion(), E=new THREE.Euler(), V=new THREE.Vector3(), S=new THREE.Vector3(), bI=[], rI=[];
+  houses.forEach(([x,z,w,d,ry,two])=>{ const h=two?5.6:2.9; E.set(0,ry,0); Q.setFromEuler(E);
+    bI.push([new THREE.Matrix4().compose(V.set(x,0,z),Q,S.set(w,h,d)),WALL[Math.floor(hsh(x,z,1)*WALL.length)],x,z]);
+    rI.push([new THREE.Matrix4().compose(V.set(x,h,z),Q,S.set(w+0.9,Math.min(w,d)*0.9+0.6,d+0.9)),ROOF[Math.floor(hsh(x,z,2)*ROOF.length)],x,z]); });
+  const body=tiledMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshStandardMaterial({roughness:.9,map:HOUSE_TEX,emissive:C(0xFFC872),emissiveMap:HOUSE_GLOW,emissiveIntensity:0}),bI), roof=tiledMesh(roofGeo,new THREE.MeshStandardMaterial({roughness:.8}),rI);
   for(const m of [body,roof]){ m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); View.clutter.push(m); }
   View.nightMats.push({m:body.material,max:1.1});
   /* v66: saring kandidat. Prioritas dulu (pekarangan > baris kebun/pematang > acak), lalu tolak yang tajuknya mengenai jalan,
@@ -1172,10 +1245,10 @@ function buildOutskirts(){ if(!LOOK.real) return;
     ok.push(t); const k=key(x,z); if(!TGd.has(k)) TGd.set(k,[]); TGd.get(k).push([x,z,r]); }
   /* satu InstancedMesh per bentuk (batang, tiang bambu, daun pipih, kerucut, gumpal): tiap pohon menyumbang beberapa instance */
   const GRP=new Map(), Q2=new THREE.Quaternion(), E2=new THREE.Euler(0,0,0,'YXZ');
-  const emit=(geo,c,x,y,z,ry,rx,sx,sy,sz)=>{ let G=GRP.get(geo); if(!G) GRP.set(geo,G={m:[],c:[]}); E2.set(rx,ry,0,'YXZ'); Q2.setFromEuler(E2); G.m.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),Q2.clone(),new THREE.Vector3(sx,sy,sz))); G.c.push(c); };
+  const emit=(geo,c,x,y,z,ry,rx,sx,sy,sz)=>{ let G=GRP.get(geo); if(!G) GRP.set(geo,G=[]); E2.set(rx,ry,0,'YXZ'); Q2.setFromEuler(E2); G.push([new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),Q2,new THREE.Vector3(sx,sy,sz)),c,x,z]); };
   for(const [x,z,sc,sp] of ok) treeEmit(emit,x,z,sc,sp,hsh,false);
   const TM=new THREE.MeshStandardMaterial({roughness:.86});
-  for(const [geo,G] of GRP){ const m=new THREE.InstancedMesh(geo,TM,G.m.length); G.m.forEach((M,i)=>{ m.setMatrixAt(i,M); m.setColorAt(i,_cA.set(G.c[i]).convertSRGBToLinear()); });
+  for(const [geo,G] of GRP){ const m=tiledMesh(geo,TM,G);
     m.castShadow=!LOWP; m.receiveShadow=true; g.add(m); View.clutter.push(m); }
   const T=ok.length;
   return {houses:N,trees:T}; }

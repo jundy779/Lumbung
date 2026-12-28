@@ -2,9 +2,17 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 71.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 72.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v72 (28 Des 2026), model kendaraan & orang + pemangkasan petak (hanya View/UI, sidik jari sama dengan v71)**:
+- d_part1 (setelah `gRim`): `smoothGeo(t,deg)` (segitiga lepas → indeks + normal halus), `loftX`, `gBody(key,pts,hw,bev)` (profil samping `[z,y]` ditarik selebar ±`hw(y)`), `gSide(key,pts,hw,s)` (lembar di sisi badan; bila sisi badan menekuk, pecah jadi beberapa lembar di titik tekuknya), `gRings(key,rings,n)` (tabung lonjong `[y,rx,rz,cz]`), `archLine` (lengkung roda), `lin`, `HI` (= bukan LOWP/Mode Ringan). **`key` = kunci cache: geometri dengan ukuran berbeda wajib beda key.** `gR` hanya mendukung `forceS` 3 atau 5.
+- Model: `modelCar('sedan'|'mpv',B,D)`, `modelAngkot`, `modelPickup`, `modelMoto` (B = bagian berwarna, D = detail), dipakai `carPools`, `cityVehPools`, dan `addCar`. `vR`/`vS` = kotak/bola sederhana di HP. Titik pasang truk (pintu kabin, tangga, lampu, pintu belakang z −3,2) dan sendi orang tidak berubah.
+- d_part2: `CAR_LAMPS_V` (lampu rem) dan `VL_POS` (cahaya) per jenis kendaraan; jenis baru wajib diisi di keduanya.
+- `tiledMesh(geo,mat,items)` + `tileCull(frustum)` (dipanggil `renderFrame`): instance statis per petak 60 m, hanya petak yang terlihat disalin ke buffer. Dipakai rumah & pohon desa. Jangan `setMatrixAt` langsung ke mesh ini.
+- e_ui: `setHTML(el,h)` untuk `#detail`, `#track`, `#opsList`; `paused()` menahan 1,2 dtk setelah gulir.
+- Sudah dicoba dan dibuang: `matrixAutoUpdate=false` untuk objek statis (1.226 dari 6.374 objek, waktu matriks tetap ±0,5 ms per lintasan).
 
 **Perubahan v71 (22 Des 2026), perapian tampilan (hanya View/UI, sidik jari sama dengan v70)**:
 - d_part2: `groundDecals` hanya jejak pendek & noda kecil di kotak bay. `GFX_COLOR` menambah `slab` (sambungan pelat 5 m + rona per pelat, hanya untuk warna netral terang di y<0,9 m, jadi aspal & rumput tidak kena). `GFX_U.uEnvK` mengalikan `envMapIntensity` lewat `#define` di `cloudShader` (1 siang → 0,3 malam, gaya realistis). `DAYKEYS_R` dikalibrasi ulang.
