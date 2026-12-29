@@ -35,7 +35,7 @@
 
 | Komponen | Keterangan |
 |---|---|
-| Rendering | Three.js **r128** dari CDN (`cdnjs`) — global `THREE` |
+| Rendering | Three.js **r188** di `assets/three-r188.min.js` (hanya nama yang dipakai, dirakit `alat/rakit-three.mjs`), global `THREE` |
 | Bahasa | JavaScript murni (ES2020), satu `<script>` besar |
 | Font | Plus Jakarta Sans (Google Fonts) |
 | Build | `node build.mjs` — menyambung `src/` menjadi satu file |
@@ -356,6 +356,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 **Selesai (v58):** Mode Ringan (a_core `LIGHT={pref,on}`; d_part1 renderer tanpa MSAA/bayangan, PR 1, `canvasTex` setengah ukuran > 256 px, `rseg`/`gR`/`gTire`/orang lebih ringan, `Parts.build` membuang salinan CPU kecuali `keep`/`userData.cpu`; e_ui tombol `[data-light]`). Hanya tampilan, sidik jari tetap.
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
+
+**Selesai (v73):** Three.js r128 → r188, tanpa CDN (hanya lapis View, sidik jari sama dengan v72). Rincian di CHANGELOG dan CLAUDE.md.
 
 **Selesai (v72):** model kendaraan & orang dari profil, pemangkasan petak desa di luar layar, panel tanpa gambar ulang (hanya lapis View/UI, sidik jari sama dengan v71). Rincian di CHANGELOG dan CLAUDE.md.
 

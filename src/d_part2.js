@@ -640,7 +640,7 @@ function initWeatherFX(){
   View.dockGlow=makeGlowPoints(dockPts,3.2,0xFFE2B0);
   const pg=new THREE.CircleGeometry(4.2,20); pg.rotateX(-Math.PI/2);
   POOLS_L=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:lightTex,color:C(0xFFC46B),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),View.lampPts.length);
-  View.lampPts.forEach((p,i)=>POOLS_L.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p[0],0.07,p[2]))); POOLS_L.frustumCulled=false; POOLS_L.visible=false; POOLS_L.renderOrder=2; scene.add(POOLS_L);
+  View.lampPts.forEach((p,i)=>POOLS_L.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p[0],0.12,p[2]))); POOLS_L.frustumCulled=false; Object.assign(POOLS_L.material,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-16});   /* v73: sedikit di atas trotoar, dulu berebut kedalaman (bergaris/hilang) */ POOLS_L.visible=false; POOLS_L.renderOrder=2; scene.add(POOLS_L);
   VLIGHT=new Sprites(Store.tables.trucks.size*9+(Store.tables.cars.size+Store.tables.forklifts.size)*4,1.0,0xFFFFFF,{colors:true,order:7});
   initSignalLamps();
   const bg=new THREE.PlaneGeometry(BEAM_W,BEAM_L); bg.rotateX(-Math.PI/2); bg.translate(0,0,BEAM_L/2);
@@ -680,7 +680,7 @@ function updateWeather(dt,now){
   ENV.flash=Math.max(0,ENV.flash-dt*5); const fl=ENV.flash*(reduceMotion?0.3:1);
   renderer.setClearColor(_ca.copy(E.bg).lerp(_cb.set(0xEEF2FF),fl*0.6));
   scene.fog.color.copy(E.bg); scene.fog.near=E.near; scene.fog.far=E.far;
-  hemi.color.copy(E.hs); hemi.groundColor.copy(E.hg); hemi.intensity=E.hi+fl*1.2; sun.color.copy(E.sun); sun.intensity=E.si; fill.intensity=E.fi;
+  hemi.color.copy(E.hs); hemi.groundColor.copy(E.hg); hemi.intensity=(E.hi+fl*1.2)*LPI; sun.color.copy(E.sun); sun.intensity=E.si*LPI; fill.intensity=E.fi*LPI;
   const so=sunOffset(Store.clock.hour); for(let i=0;i<3;i++) SUN_OFF[i]+=(so[i]-SUN_OFF[i])*k;
   const L=E.lights;
   GFX_U.uEnvK.value=LOOK.real?lerp(1,0.3,E.n):1;   /* v71: badan truk & forklift tidak lagi memantulkan langit siang saat malam */
@@ -1689,7 +1689,7 @@ function initClouds(){
   const tex=canvasTex(512,512,(x,w,h)=>{ const r=rng(2611); x.clearRect(0,0,w,h);
     for(let i=0;i<22;i++){ const cx=r()*w, cy=r()*h, rad=70+r()*120;
       for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ const gr=x.createRadialGradient(cx+ox,cy+oy,0,cx+ox,cy+oy,rad); gr.addColorStop(0,'rgba(0,0,0,.55)'); gr.addColorStop(0.5,'rgba(0,0,0,.28)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.beginPath(); x.arc(cx+ox,cy+oy,rad,0,7); x.fill(); } } });
-  tex.encoding=THREE.LinearEncoding; tex.wrapS=tex.wrapT=THREE.RepeatWrapping; CLOUD_U.cloudMap.value=tex; CLOUDS={o:0}; }
+  tex.colorSpace=THREE.NoColorSpace; tex.wrapS=tex.wrapT=THREE.RepeatWrapping; CLOUD_U.cloudMap.value=tex; CLOUDS={o:0}; }
 function updateClouds(dt,E){ if(!CLOUDS) return; const c=Store.weather.condition, want=(c==='clear'?0.3:c==='cloudy'?0.45:0)*(1-clamp(E.n*1.6,0,1))*(reduceMotion?0.6:1);
   CLOUDS.o+=(want-CLOUDS.o)*Math.min(1,dt*0.8); CLOUD_U.cloudAmt.value=CLOUDS.o; const wind=(Store.weather.windKmh||8)/8;
   CLOUD_U.cloudOff.value.x+=dt*0.0011*wind; CLOUD_U.cloudOff.value.y+=dt*0.0005*wind; }

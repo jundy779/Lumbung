@@ -1,5 +1,14 @@
 # Changelog
 
+## v73 · 28 Des 2026
+Mesin 3D naik dari Three.js r128 ke r188. Simulasi tidak berubah (sidik jari sama dengan v72).
+
+- **Tepi bayangan di HP halus**, dulu bergerigi.
+- **Genangan cahaya lampu jalan** bulat dan bersih. Dulu bergaris-garis karena berebut tampil dengan trotoar.
+- **Three.js disimpan di repo** (`assets/three-r188.min.js`, hanya bagian yang dipakai), jadi peta tidak lagi bergantung pada CDN luar. Hanya font yang masih dari CDN.
+- Warna, cahaya, cuaca, tema gelap, gaya klasik, dan Mode Ringan dicocokkan dengan v72.
+- Browser tanpa WebGL 2 mendapat pesan yang jelas (Three.js sejak r163 tidak mendukung WebGL 1).
+
 ## v72 · 28 Des 2026
 Model kendaraan & orang lebih realistis, plus beban gambar lebih ringan. Simulasi tidak berubah (sidik jari sama dengan v71).
 

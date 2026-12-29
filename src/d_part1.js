@@ -12,13 +12,17 @@ const noTheme=mesh=>{ mesh.material.userData.noTheme=true; return mesh; };
 const View={spinners:[],vapor:[],clutter:[],lampPts:[],nightMats:[],barriers:[],trucks:new Map(),forks:new Map(),people:new Map(),docks:new Map(),slots:new Map(),pallets:new Map(),cars:new Map(),signals:new Map(),sites:new Map(),pickables:[],holds:[]};
 /* ---------- renderer ---------- */
 await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,1500))]);
-if(!window.THREE){ $('#loading').textContent='Gagal memuat mesin 3D. Muat ulang halaman.'; return; }
+if(!window.THREE){ $('#loading').textContent=T('Gagal memuat mesin 3D. Muat ulang halaman.'); return; }
 const canvas = $('#scene');
 /* v58: Mode Ringan = tanpa MSAA, resolusi 1×, tanpa bayangan (lihat LIGHT di a_core) */
-const renderer = new THREE.WebGLRenderer({canvas, antialias:!LIGHT.on, powerPreference:LIGHT.on?'low-power':'default'});
+/* v73: Three.js r188 (dulu r128). Semua warna di kode ini sudah diubah ke linear secara eksplisit lewat C()/convertSRGBToLinear,
+   jadi konversi otomatis dimatikan. Satuan cahaya baru: intensitas lampu dikali π (LPI) supaya terang adegan sama. */
+THREE.ColorManagement.enabled=false; const LPI=Math.PI;
+let renderer; try{ renderer=new THREE.WebGLRenderer({canvas, antialias:!LIGHT.on, powerPreference:LIGHT.on?'low-power':'default'}); }
+catch(_){ $('#loading').textContent=T('Peta 3D butuh browser dengan WebGL 2. Perbarui browser atau nyalakan akselerasi perangkat keras, lalu muat ulang.'); return; }   /* r163+ tidak lagi mendukung WebGL 1 */
 const LOWP=LIGHT.on||matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=4;
 renderer.setPixelRatio(Math.min(devicePixelRatio,LIGHT.on?1:LOWP?1.5:2));
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 /* v44: tone mapping filmis di gaya realistis: sorotan matahari tidak "terbakar" putih dan bayangan punya kedalaman */
 if(LOOK.real){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.9; }
 renderer.shadowMap.enabled = !LIGHT.on;
@@ -29,13 +33,13 @@ const isMobile = () => innerWidth <= 820;
 function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); canvas.style.width=w+'px'; canvas.style.height=h+'px'; camera.aspect=w/h; camera.updateProjectionMatrix(); }
 resize(); addEventListener('resize',resize);
 const C = h => new THREE.Color(h).convertSRGBToLinear();
-const hemi = new THREE.HemisphereLight(0xffffff,0xffffff,0.56); hemi.groundColor=C(0xBFC8EA); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff,0.86);
+const hemi = new THREE.HemisphereLight(0xffffff,0xffffff,0.56*LPI); hemi.groundColor=C(0xBFC8EA); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff,0.86*LPI);
 sun.castShadow=true; sun.shadow.mapSize.set(LOWP?1024:4096,LOWP?1024:4096); /* desktop: bayangan lebih tajam saat kamera dekat */
 Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:200});
 sun.shadow.bias=-0.0005; sun.shadow.normalBias=0.03; sun.shadow.radius=LOWP?2:3.5;
 scene.add(sun); scene.add(sun.target);
-const fill = new THREE.DirectionalLight(0xffffff,0.2); fill.position.set(30,18,-14); scene.add(fill);
+const fill = new THREE.DirectionalLight(0xffffff,0.2*LPI); fill.position.set(30,18,-14); scene.add(fill);
 
 let SUN_OFF=[-26,50,20];
 const cam = {theta:-Math.PI/4, thetaGoal:-Math.PI/4, phi:0.66, zoom:1, zoomGoal:1, target:new THREE.Vector3(), goal:new THREE.Vector3(), fly:false, flight:null};
@@ -331,7 +335,7 @@ function drawLogo(x,cx,cy,size){ if(logoReady()) x.drawImage(LOGO_IMG,cx-size/2,
 function logoTex(w,h,draw){ const t=canvasTex(w,h,draw); if(!logoReady()) LOGO_IMG.addEventListener('load',()=>{ const c=t.image, x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); draw(x,c.width,c.height); t.needsUpdate=true; },{once:true}); return t; }
 /* v58: Mode Ringan menggambar tekstur besar (> 256 px) di kanvas setengah ukuran; fungsi gambar tetap memakai koordinat penuh lewat scale() */
 function canvasTex(w,h,draw){const cv=document.createElement('canvas'), k=LIGHT.on&&Math.max(w,h)>256?0.5:1; cv.width=Math.round(w*k);cv.height=Math.round(h*k); const cx=cv.getContext('2d'); if(k<1) cx.scale(k,k); draw(cx,w,h);
-  const t=new THREE.CanvasTexture(cv);t.anisotropy=LIGHT.on?2:8;t.encoding=THREE.sRGBEncoding;return t;}
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=LIGHT.on?2:8;t.colorSpace=THREE.SRGBColorSpace;return t;}
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
 const doorMat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF8';x.fillRect(0,0,w,h);x.fillStyle='#CCD4EC';for(let y=6;y<h;y+=11)x.fillRect(0,y,w,2);})});
 const trailerDoorTex=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF7';x.fillRect(0,0,w,h);x.fillStyle='#B9C2DC';x.fillRect(18,6,5,h-12);x.fillRect(42,6,5,h-12);x.fillStyle='#D3DAEC';x.fillRect(0,0,w,4);x.fillRect(0,h-4,w,4);});
@@ -1175,7 +1179,7 @@ function outskirtsBlocked(x,z,m=0){
 /* v72: InstancedMesh statis yang hanya mengirim isi petak yang terlihat kamera. Instance diurutkan per petak TILE m; saat daftar petak
    terlihat berubah, matriks & warna petak itu disalin rapat ke depan buffer lalu `count` disesuaikan. Jumlah draw call tetap. */
 const TILE=60, TILED=[], TILE_BOX=new Map();
-function tiledMesh(geo,mat,items){ /* items: [Matrix4, warna, x, z] */ const m=new THREE.InstancedMesh(geo,mat,items.length), by=new Map();
+function tiledMesh(geo,mat,items){ /* items: [Matrix4, warna, x, z] */ const m=new THREE.InstancedMesh(geo,mat,items.length), by=new Map(); m.frustumCulled=false;
   items.forEach(it=>{ const i=Math.floor(it[2]/TILE), j=Math.floor(it[3]/TILE), k=i+','+j; if(!by.has(k)) by.set(k,[]); by.get(k).push(it);
     if(!TILE_BOX.has(k)) TILE_BOX.set(k,new THREE.Box3(new THREE.Vector3(i*TILE,0,j*TILE),new THREE.Vector3((i+1)*TILE,15,(j+1)*TILE)).expandByScalar(LOWP?7:32)); });   /* pinggiran: tajuk melebar + bayangan yang jatuh ke dalam layar */
   const M=new Float32Array(items.length*16), Cc=new Float32Array(items.length*3), rg=[]; let n=0;
@@ -1184,7 +1188,7 @@ function tiledMesh(geo,mat,items){ /* items: [Matrix4, warna, x, z] */ const m=n
 let tileKey=null;
 function tileCull(fr){ let key=''; const vis=new Set(); for(const [k,b] of TILE_BOX) if(fr.intersectsBox(b)){ vis.add(k); key+=k+';'; } if(key===tileKey) return; tileKey=key;
   for(const T of TILED){ let n=0; const A=T.m.instanceMatrix, B=T.m.instanceColor; for(const [k,o,c] of T.rg) if(vis.has(k)){ if(!(T.full&&n===o)){ A.array.set(T.M.subarray(o*16,(o+c)*16),n*16); B.array.set(T.C.subarray(o*3,(o+c)*3),n*3); } n+=c; }
-    T.m.count=n; T.full=n===T.M.length/16; if(n){ A.updateRange.offset=0; A.updateRange.count=n*16; B.updateRange.offset=0; B.updateRange.count=n*3; A.needsUpdate=true; B.needsUpdate=true; } } }
+    T.m.count=n; T.full=n===T.M.length/16; if(n){ A.clearUpdateRanges(); A.addUpdateRange(0,n*16); B.clearUpdateRanges(); B.addUpdateRange(0,n*3); A.needsUpdate=true; B.needsUpdate=true; } } }
 function buildOutskirts(){ if(!LOOK.real) return;
   const R=rng(9137), TW=48, TD=40, X0=-708, X1=708, Z0=-540, Z1=560, dens=LIGHT.on?0.2:LOWP?0.45:1;
   const F=new Parts(), W=new Parts(), houses=[], trees=[];

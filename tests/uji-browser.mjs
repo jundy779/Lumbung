@@ -11,8 +11,8 @@
 //   npm run build && node tests/uji-browser.mjs
 //   CHROME_PATH=/usr/bin/google-chrome node tests/uji-browser.mjs   (pakai Chrome yang sudah terpasang)
 //   MENIT=2 SEED=7 JAM=siang node tests/uji-browser.mjs
-//   THREE_LOKAL=node_modules/three/build/three.min.js node tests/uji-browser.mjs   (tanpa internet: Three.js r128 dari file lokal)
-// Three.js & font dimuat dari CDN seperti di produksi, jadi butuh internet.
+//   TANPA_INTERNET=1 node tests/uji-browser.mjs   (font diganti font bawaan sistem)
+// Three.js ada di assets/, hanya font yang dimuat dari CDN.
 // Kode keluar 1 bila ada yang gagal.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -24,7 +24,7 @@ import { execFileSync } from 'node:child_process';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch (_) { console.error('Playwright belum terpasang: npm i --no-save playwright && npx playwright install chromium'); process.exit(1); }
-const { MENIT = '2', SEED = '7', JAM = 'siang', CHROME_PATH, THREE_LOKAL } = process.env;
+const { MENIT = '2', SEED = '7', JAM = 'siang', CHROME_PATH, TANPA_INTERNET } = process.env;
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.js': 'text/javascript', '.json': 'application/json' };
 const srv = http.createServer((req, res) => {
@@ -43,8 +43,7 @@ async function uji(nama, url, tunggu, nilai, batas = 900_000) {
   const err = []; page.on('pageerror', e => err.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') err.push(m.text().slice(0, 300)); });
   await page.addInitScript(() => { try { localStorage.setItem('lumbung.tour', '1'); } catch (_) {} });
-  if (THREE_LOKAL) { await page.route(/three(\.min)?\.js/, r => r.fulfill({ body: readFileSync(path.resolve(THREE_LOKAL)), contentType: 'text/javascript' }));
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' })); }
+  if (TANPA_INTERNET) { await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' })); }
   const t0 = Date.now(); let ok = false, info = null;
   try { await page.goto(base + url, { timeout: 120_000 }); await page.waitForFunction(tunggu, null, { timeout: batas, polling: 1000 }); info = await page.evaluate(nilai); ok = !!info.pass && err.length === 0; }
   catch (e) { info = { galat: String(e).slice(0, 300) }; }

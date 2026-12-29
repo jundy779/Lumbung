@@ -12,7 +12,7 @@
 
 Pantau dock, truk, forklift, stok, pekerja, dan pengiriman di lima gudang — dalam satu peta 3D isometrik yang hidup.
 
-[![Three.js](https://img.shields.io/badge/THREE.JS-r128-2E5BFF?style=flat-square)](#teknologi)
+[![Three.js](https://img.shields.io/badge/THREE.JS-r188-2E5BFF?style=flat-square)](#teknologi)
 [![Single File](https://img.shields.io/badge/SATU_FILE-~650_KB-0EA5E9?style=flat-square)](#struktur-proyek)
 [![Gudang](https://img.shields.io/badge/GUDANG-5_KARAKTER-7C3AED?style=flat-square)](#lima-gudang-lima-karakter)
 [![Tabrakan](https://img.shields.io/badge/TABRAKAN-0-22C55E?style=flat-square)](#kualitas--pengujian)
@@ -191,7 +191,7 @@ flowchart TB
 
 | Komponen | Pilihan |
 |---|---|
-| Rendering 3D | Three.js r128 (CDN) |
+| Rendering 3D | Three.js r188 (`assets/`, dirakit `alat/rakit-three.mjs`) |
 | Bahasa | JavaScript murni (tanpa framework, tanpa build saat runtime) |
 | Tipografi | Plus Jakarta Sans |
 | Model 3D | Dibuat dari kode — tidak ada file aset eksternal |
@@ -247,7 +247,7 @@ npm start       # server lokal → http://localhost:3000
 
 Atau cukup buka `index.html` langsung di browser.
 
-> Butuh koneksi internet untuk memuat Three.js dan font dari CDN.
+> Butuh koneksi internet untuk memuat font dari CDN (Three.js sudah ada di `assets/`).
 
 ---
 
@@ -396,8 +396,9 @@ Sejak v45:
 - [x] Truk kosong datang ke pabrik lewat pos jaga kawasan, lalu mundur ke dock; putar ulang merekam proses pabrik · v70
 - [x] Perapian tampilan: lantai beton, cahaya siang & malam, panel gudang, bilah kontrol HP · v71
 - [x] Model truk, mobil, motor & orang lebih realistis, desa di luar layar tidak digambar · v72
+- [x] Three.js terbaru (r188), tanpa CDN · v73
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
-- [ ] Migrasi ke TypeScript + Three.js terbaru
+- [ ] Migrasi ke TypeScript
 
 ---
 

@@ -1363,8 +1363,8 @@ addEventListener('keydown',e=>{ const ae=document.activeElement; if(ae===q||(ae&
   else if(PHOTO.on&&e.key==='Enter'){ e.preventDefault(); takePhoto(); } });
 let last=performance.now(), uiT=0, fno=0, tiltB=-1; const simAcc=new Map();
 /* ---------- v67: bloom lampu malam (hanya tampilan; simulasi & sidik jari tidak berubah) ----------
-   Adegan digambar ke render target (MSAA 4× di WebGL2) dengan encoding sRGB yang sama dengan layar, jadi tanpa bloom
-   hasilnya identik. Lalu: bright pass (bagian yang hampir putih: lampu jalan, dock, lampu kendaraan, jendela malam) ke ½
+   Adegan digambar langsung ke layar seperti biasa, lalu hasilnya disalin ke tekstur (v73, dulu lewat render target), jadi
+   tanpa bloom hasilnya identik. Lalu: bright pass (bagian yang hampir putih: lampu jalan, dock, lampu kendaraan, jendela malam) ke ½
    resolusi, blur gauss terpisah di ½ (pendar dekat) dan ¼ (pendar lebar), lalu digabung dengan campuran "screen".
    Kekuatan ikut faktor malam ENV.cur.n; siang hari jalur ini dilewati sepenuhnya (render langsung, tanpa biaya).
    Pilihan: ?bloom=0|1 > localStorage 'lumbung.bloom' ('1'|'0') > otomatis (mati di ponsel/LOWP/Mode Ringan).
@@ -1373,9 +1373,7 @@ const BLOOM={pref:'auto', perfOff:false, k:0, w:0, h:0, rt:null, A:null, B:null,
 try{ const p=localStorage.getItem('lumbung.bloom'); BLOOM.pref=p==='1'?'on':p==='0'?'off':'auto'; }catch(_){}
 function bloomWant(){ const q=QS.get('bloom'); if(q==='0') return false; if(q==='1') return true;
   return BLOOM.pref==='on'?true:BLOOM.pref==='off'?false:!LOWP&&!BLOOM.perfOff; }
-function bloomInit(){ const opt={format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false};
-  BLOOM.rt=renderer.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(1,1,opt):new THREE.WebGLRenderTarget(1,1,opt);
-  if(BLOOM.rt.isWebGLMultisampleRenderTarget) BLOOM.rt.samples=4; BLOOM.rt.texture.encoding=THREE.sRGBEncoding;
+function bloomInit(){
   const o={format:THREE.RGBAFormat,depthBuffer:false,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
   for(const k of ['A','B','C','D']) BLOOM[k]=new THREE.WebGLRenderTarget(1,1,o);
   const vs='varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
@@ -1390,28 +1388,30 @@ function bloomInit(){ const opt={format:THREE.RGBAFormat,depthBuffer:true,stenci
         c+=(texture2D(t,vUv+d*1.3846154).rgb+texture2D(t,vUv-d*1.3846154).rgb)*0.3162162;
         c+=(texture2D(t,vUv+d*3.2307692).rgb+texture2D(t,vUv-d*3.2307692).rgb)*0.0702703; gl_FragColor=vec4(c,1.0); }`,
       {t:{value:null},d:{value:new THREE.Vector2()}}),
-    mix:mk(`uniform sampler2D tS,tA,tB; uniform float s; varying vec2 vUv;
-      void main(){ vec3 c=texture2D(tS,vUv).rgb; vec3 b=(texture2D(tA,vUv).rgb*0.85+texture2D(tB,vUv).rgb*1.25)*s;
-        gl_FragColor=vec4(1.0-(1.0-c)*(1.0-min(b,vec3(1.0))),1.0); }`,
-      {tS:{value:null},tA:{value:null},tB:{value:null},s:{value:0}})};
+    mix:mk(`uniform sampler2D tA,tB; uniform float s; varying vec2 vUv;
+      void main(){ gl_FragColor=vec4(min((texture2D(tA,vUv).rgb*0.85+texture2D(tB,vUv).rgb*1.25)*s,vec3(1.0)),1.0); }`,
+      {tA:{value:null},tB:{value:null},s:{value:0}})};
+  /* campuran "screen" langsung di atas layar: hasil = bloom·(1−layar) + layar */
+  Object.assign(BLOOM.M.mix,{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
   BLOOM.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),BLOOM.M.mix); BLOOM.q.frustumCulled=false; BLOOM.sc.add(BLOOM.q); }
 function bloomPass(mat,dst){ BLOOM.q.material=mat; renderer.setRenderTarget(dst); renderer.render(BLOOM.sc,BLOOM.cam); }
 /* dipanggil sekali per frame sebelum renderFrame: menaikkan/menurunkan kekuatan dengan halus */
 function bloomTick(dt){ const n=ENV.cur?ENV.cur.n:0, want=bloomWant()&&!SIM_PAUSED;
   const tgt=want?Math.max(0,Math.min(1,(n-0.22)/0.5)):0; BLOOM.k+=(tgt-BLOOM.k)*(1-Math.exp(-dt*3)); if(BLOOM.k<0.004&&tgt===0) BLOOM.k=0; }
 function renderFrame(){ if(TILED.length&&!CLEAN){ camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); tileCull(_frus.setFromProjectionMatrix(_fm4)); }   /* v72: hanya desa & pohon yang terlihat */
-  const s=BLOOM.k; if(s<=0.004){ renderer.setRenderTarget(null); renderer.render(scene,camera); return; }
-  if(!BLOOM.rt) bloomInit(); renderer.getDrawingBufferSize(BLOOM.v); const W=BLOOM.v.x|0, H=BLOOM.v.y|0;
-  if(W!==BLOOM.w||H!==BLOOM.h){ BLOOM.w=W; BLOOM.h=H; BLOOM.rt.setSize(W,H); const w2=Math.max(1,W>>1), h2=Math.max(1,H>>1), w4=Math.max(1,W>>2), h4=Math.max(1,H>>2);
+  const s=BLOOM.k; renderer.setRenderTarget(null); renderer.render(scene,camera); if(s<=0.004) return;
+  if(!BLOOM.q) bloomInit(); renderer.getDrawingBufferSize(BLOOM.v); const W=BLOOM.v.x|0, H=BLOOM.v.y|0;
+  if(W!==BLOOM.w||H!==BLOOM.h){ BLOOM.w=W; BLOOM.h=H; if(BLOOM.rt) BLOOM.rt.dispose(); BLOOM.rt=new THREE.FramebufferTexture(W,H); BLOOM.rt.minFilter=BLOOM.rt.magFilter=THREE.LinearFilter; const w2=Math.max(1,W>>1), h2=Math.max(1,H>>1), w4=Math.max(1,W>>2), h4=Math.max(1,H>>2);
     BLOOM.A.setSize(w2,h2); BLOOM.B.setSize(w2,h2); BLOOM.C.setSize(w4,h4); BLOOM.D.setSize(w4,h4); }
   const M=BLOOM.M, w2=BLOOM.A.width, h2=BLOOM.A.height, w4=BLOOM.C.width, h4=BLOOM.C.height;
-  renderer.setRenderTarget(BLOOM.rt); renderer.render(scene,camera);
-  M.bright.uniforms.t.value=BLOOM.rt.texture; M.bright.uniforms.px.value.set(1/W,1/H); bloomPass(M.bright,BLOOM.A);
+  renderer.copyFramebufferToTexture(BLOOM.rt);
+  M.bright.uniforms.t.value=BLOOM.rt; M.bright.uniforms.px.value.set(1/W,1/H); bloomPass(M.bright,BLOOM.A);
   const bl=M.blur.uniforms; bl.t.value=BLOOM.A.texture; bl.d.value.set(1/w2,0); bloomPass(M.blur,BLOOM.B);
   bl.t.value=BLOOM.B.texture; bl.d.value.set(0,1/h2); bloomPass(M.blur,BLOOM.A);
   bl.t.value=BLOOM.A.texture; bl.d.value.set(1.6/w4,0); bloomPass(M.blur,BLOOM.C);
   bl.t.value=BLOOM.C.texture; bl.d.value.set(0,1.6/h4); bloomPass(M.blur,BLOOM.D);
-  const mu=M.mix.uniforms; mu.tS.value=BLOOM.rt.texture; mu.tA.value=BLOOM.A.texture; mu.tB.value=BLOOM.D.texture; mu.s.value=s*0.9; bloomPass(M.mix,null); }
+  const mu=M.mix.uniforms; mu.tA.value=BLOOM.A.texture; mu.tB.value=BLOOM.D.texture; mu.s.value=s*0.9;
+  renderer.autoClear=false; bloomPass(M.mix,null); renderer.autoClear=true; }
 /* ---------- performa adaptif ----------
    1) Batas 60 fps: layar 90/120 Hz tidak perlu menggambar dua kali lebih sering (hemat baterai & panas di ponsel/laptop).
    2) Resolusi dinamis: bila rata-rata frame > 26 ms (di bawah ±38 fps) selama 2 dtk, resolusi render turun 0,25 langkah

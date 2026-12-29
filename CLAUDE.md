@@ -2,9 +2,19 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 72.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 73.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v73 (28 Des 2026), Three.js r188 (hanya View, sidik jari sama dengan v72)**. Catatan lama yang menyebut r128, `encoding`, `updateRange`, atau `WebGLMultisampleRenderTarget` sudah tidak berlaku:
+- `assets/three-r188.min.js` = IIFE global `THREE` berisi **hanya nama `THREE.*` yang dipakai di src/**. Memakai kelas/konstanta baru → `npm run build` berhenti dengan pesan; jalankan ulang `alat/rakit-three.mjs` (petunjuk di file itu, butuh `three` + `esbuild` sementara). Naik versi = ganti nama file di shell.html juga.
+- `THREE.ColorManagement.enabled=false`: warna tetap wajib diubah sendiri lewat `C()`/`convertSRGBToLinear()`. Tekstur warna: `colorSpace=THREE.SRGBColorSpace`.
+- Intensitas lampu dikali `LPI` (π) saat dipasang; angka di `DAYKEYS*` tetap memakai skala lama.
+- **`InstancedMesh` baru wajib `frustumCulled=false`** (sejak r15x bawaannya true dengan bola batas yang tidak ikut instance bergerak).
+- Bloom: `renderFrame` menggambar ke layar, `copyFramebufferToTexture` → bright/blur → `mix` ditumpuk dengan blending screen (`CustomBlending`). `BLOOM.rt` = `FramebufferTexture`.
+- `renderer.info.render` kini ikut menghitung pass bayangan, jadi angka draw call/segitiga tidak bisa dibandingkan langsung dengan catatan ≤ v72.
+- Lembar cahaya di atas tanah wajib di atas tinggi trotoar + `polygonOffset` (`POOLS_L` y 0,12).
+- Uji browser tanpa internet: `TANPA_INTERNET=1` (pengganti `THREE_LOKAL`).
 
 **Perubahan v72 (28 Des 2026), model kendaraan & orang + pemangkasan petak (hanya View/UI, sidik jari sama dengan v71)**:
 - d_part1 (setelah `gRim`): `smoothGeo(t,deg)` (segitiga lepas → indeks + normal halus), `loftX`, `gBody(key,pts,hw,bev)` (profil samping `[z,y]` ditarik selebar ±`hw(y)`), `gSide(key,pts,hw,s)` (lembar di sisi badan; bila sisi badan menekuk, pecah jadi beberapa lembar di titik tekuknya), `gRings(key,rings,n)` (tabung lonjong `[y,rx,rz,cz]`), `archLine` (lengkung roda), `lin`, `HI` (= bukan LOWP/Mode Ringan). **`key` = kunci cache: geometri dengan ukuran berbeda wajib beda key.** `gR` hanya mendukung `forceS` 3 atau 5.
@@ -745,7 +755,7 @@ Saran desain: buat antarmuka `Source` dengan dua implementasi (`SimSource`, `Liv
 3. **RNG ber-seed + mode `?selftest`** di atas `tests/headless-sim.mjs`. Jadikan uji invarian bagian dari CI (tabrakan 0, macet < 60 dtk, cross-dock arah benar, cek suhu sebelum bongkar).
 4. **Satukan model stok** (palet ↔ unit barang ↔ kapasitas) supaya KPI bermakna.
 5. **Lapisan `Source`** (bagian 12) lalu integrasi data nyata atau "Toko Live" FUSIONIFY BOT seperti di peta jalan README.
-6. **Upgrade Three.js** dari r128. Perubahan yang pasti kena: `renderer.outputEncoding`/`sRGBEncoding` → `outputColorSpace`/`SRGBColorSpace`, `texture.encoding` → `colorSpace`, `convertSRGBToLinear` tetap ada, pemakaian global `THREE` harus jadi import. Uji ulang `InstancedMesh.instanceColor` dan PMREM.
+6. ✅ Selesai v73. **Upgrade Three.js** dari r128. Perubahan yang pasti kena: `renderer.outputEncoding`/`sRGBEncoding` → `outputColorSpace`/`SRGBColorSpace`, `texture.encoding` → `colorSpace`, `convertSRGBToLinear` tetap ada, pemakaian global `THREE` harus jadi import. Uji ulang `InstancedMesh.instanceColor` dan PMREM.
 7. Fitur di peta jalan README: KPI khas per profil, check-in gerbang & area tunggu, pengiriman antar-gudang (butuh router dari site ke site, sekarang hanya site ↔ toko ↔ tol).
 
 ---
@@ -852,4 +862,3 @@ Urutan pengerjaan yang disarankan: **B → A → C → D**. Fondasi uji dulu, su
 ### 16.3 Batasan yang masih ada
 - Data masih simulasi (bagian 12).
 - Pengaman truk di zebra cross sudah ada, tapi belum bisa dibuktikan 100% tanpa seed (B).
-- Three.js masih r128 (bagian 13 poin 6).
