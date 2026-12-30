@@ -791,6 +791,7 @@ function cineCandidates(){
     const sup=s.people.find(p=>p.role==='Pengawas dock'); if(sup&&sup.pose) c.push({key:sup.id,score:3,rec:sup,zoom:3.1,phi:0.42,title:`${sup.name}`,sub:`${sup.doing} · ${s.name}`});
     c.push({key:s.id,score:2,rec:s,zoom:0.95,phi:0.72,title:s.name,sub:`${s.type} · ${siteNumbers(s).docked} truk di dock`});
   }
+  c.push(...lifeShots());   /* v77 */
   /* v52: kampung: SPBU, warung, sholat berjamaah */
   { const K=KAMPUNG, S=sholatNow(), kp=Store.all('people').filter(p=>p.kp);
     if(S&&kp.some(p=>/^Sholat/.test(p.doing))) c.push({key:'masjid',score:6,pos:new THREE.Vector3(K.cx+24,0,K.cz+6),zoom:1.9,phi:0.55,title:`Sholat ${S.n} berjamaah`,sub:'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU'});
@@ -1088,9 +1089,9 @@ Store.unread=2;
 document.body.classList.toggle('lowp',LOWPOWER); document.body.classList.toggle('look-real',LOOK.real); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
 await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'Membangun kota…'); buildOutskirts();
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
-await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX(); tileInit();
+await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); buildParked(); bindEntities(); initWeatherFX(); tileInit();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,LIFE,YARD,lfPath,syncLife,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 /* v74: laptop langsung menampilkan kota; HP & perangkat ringan mulai dari Tampilan Bersih. Kunci lama 'lumbung.clean' terisi '1' otomatis
    sejak kunjungan pertama, jadi hanya nilai '0' (pasti pilihan pengguna) yang masih dihormati. */
@@ -1611,7 +1612,7 @@ async function runLangTest(){
     for(const st of SITES()) await step(tag+' laporan '+st.id,()=>{ lpBuild(st,'pdf'); lpBuild(st,'xlsx'); });
     await step(tag+' pintasan keyboard',()=>openKeys()); await step(tag+' tutup pintasan',()=>closeKeys()); };
   await pass('awal'); await tour();
-  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[760,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
+  await step('foto',()=>{ startPhoto(); stopPhoto(); }); await step('jalan',()=>{ const P=[[0,ZHW],[250,ZHW],[-250,ZHW],[HWY.xToll,ZHW],[HWY.xToll+120,ZHW],[LINK.x,LINK.z],[400,LINK.z],[760,LINK.z],[250,-114],[-250,-38],[150,-114],[50,0],[250,0],[50,ZHW+20],[0,-114],[RAMP.x,RAMP.zB],[RAMP.x-2.2,-300],[480,RAMP.zA],[570,RAMP.zA],[RAMP.x,RAMP.zA-8]]; if(RAMPS.length>3){ P.push([RAMPW.xN2,RAMPW.zB],[RAMPW.xN3,RAMPW.zB],[RAMPW.xN2,-360],[RAMPW.xN3,-360]); for(const k of [2,3]){ const r=RAMPS[k], q=r.P.p[Math.floor(r.P.p.length/2)]; P.push([q.x,q.z]); } } for(const [x,z] of P){ const r=roadInfo(x,z); if(r) for(const t of r) T(t); } }); await step('stasiun',()=>{ for(const t of stationTexts()) T(t); for(const t of lifeTexts()) T(t); for(const c of cineCandidates()){ T(c.title); if(c.sub) T(c.sub); } }); await step('sinematik',()=>{ startCine(); for(let i=0;i<6;i++) stepCine(0.5); stopCine(); });
   for(const w of WX_ORDER) await step('cuaca '+w,()=>{ setWeather(w,true); alertsTick(5); renderKPIs(); renderNotif(); renderEnvMenu(); });
   setWeather('clear',true);
   for(const m of Object.keys(TIME_MODES)) await step('jam '+m,()=>{ setTimeMode(m); renderEnvMenu(); renderKPIs(); });

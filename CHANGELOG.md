@@ -1,5 +1,26 @@
 # Changelog
 
+## v77 · 30 Des 2026
+Taman dan halaman blok kota sekarang ada penghuninya. Simulasi tidak berubah (sidik jari sama dengan v76).
+
+- **Taman bermain:** ayunan dan jungkat-jungkit benar-benar bergerak. Anak-anak antre perosotan (naik tangga, duduk, meluncur, lari memutar), nongkrong di kubah, kejar-kejaran, dan orang tuanya mengawasi dari tepi pasir.
+- **Bangku, gazebo, air mancur, kafe:** warga duduk sendiri sambil main HP, mengobrol berdua, atau makan. Ada juga keluarga yang piknik di atas tikar.
+- **Lapangan:** basket dan futsal tiga lawan tiga: menggiring, mengoper, menembak, berebut bola pantul, bersorak, dan skornya dihitung.
+- **Pejalan kaki & pelari:** datang dan pulang lewat trotoar dan setapak, memutari pohon, kolam, dan pagar. Sebagian berdua atau menggandeng anak.
+- **Ikut jam & cuaca:** ramai pagi dan sore, sepi malam. Begitu hujan semua lari pulang, kecuali yang berteduh di gazebo dan payung kafe.
+- Sinematik dapat adegan taman bermain dan pertandingan. Pagar lapangan kini punya pintu masuk.
+- **Beban dijaga:** figur dipinjam dari jatah tetap (84 di laptop, 26 di HP, 14 di Mode Ringan) untuk warga yang paling dekat dengan pusat layar. Blok di luar layar tidak dihitung.
+
+## v76 · 30 Des 2026
+Halaman kosong di blok kota diisi parkiran, jalan setapak, dan taman. Simulasi tidak berubah (sidik jari sama dengan v75).
+
+- **Parkiran** di depan kantor, apartemen, mal, supermarket, dan depo: aspal bermarka, pulau hijau, mulut jalan ke jalan raya, pos dan palang, ratusan mobil parkir dengan warna yang wajar, parkir motor beratap di apartemen.
+- **Taman kota** dapat air mancur, kolam berbatu, setapak melengkung, taman bermain, gazebo, kios kopi, dan bedeng bunga. Ketiganya dibuat berbeda.
+- **Kantor:** taman belakang, lapangan basket atau futsal, dan alun-alun kafe. **Apartemen:** kolam renang, taman bermain, gazebo. **Depo:** peti kemas, kebun panel surya, pagar.
+- **Toko dan mal:** taman dengan air mancur, meja kafe, gazebo atau taman bermain. Jalur truk tetap bebas.
+- **Gudang:** pelat abu-abu di belakang gedung jadi taman berumput dengan setapak dan bangku. **Kampung:** pekarangan berumput dan gang paving.
+- Semua hanya pajangan: mobil parkir tidak ikut simulasi lalu lintas.
+
 ## v75 · 30 Des 2026
 Forklift, gedung, dan pohon kini sehalus truk dan mobil v72. Simulasi tidak berubah (sidik jari sama dengan v74).
 

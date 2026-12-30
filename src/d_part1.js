@@ -828,6 +828,9 @@ function buildKampung(g,P,TR,BB,lamp){ const K=KAMPUNG, X=x=>K.cx+x, Z=z=>K.cz+z
     if(LOOK.real){ for(const sx of [-2.2,2.2]){ box(1.4,0.09,0.12,0x8A5A3B,x+sx,2.44,z+3.29,0); box(1.4,0.09,0.2,0xE9E4D8,x+sx,1.36,z+3.32,0); box(0.06,1.0,0.09,0x8A5A3B,x+sx,1.9,z+3.29,0); for(const e of [-0.64,0.64]) box(0.09,1.0,0.1,0x8A5A3B,x+sx+e,1.9,z+3.29,0); }
       box(7.5,0.14,7.0,0xE9E4D8,x,3.32,z,0.02); box(4.2,0.16,1.5,0xD9D2C4,x,0.2,z+3.95,0.02); P.add(gR(4.6,0.1,1.8,0.02),0xB5532E,X(x),2.86,Z(z+4.05),0,1,1,1,0.2,0); for(const e of [-1.9,1.9]) box(0.16,2.5,0.16,0xF4F1EA,x+e,1.4,z+4.6,0.03);
       const tk=(x*7|0)%2?0xE07B2C:0x3B7DBE; box(1.1,2.9,1.1,0xCFCAC0,x+2.6,1.5,z-4.0,0.03); P.add(gCyl(0.55,1.1,12),tk,X(x+2.6),3.5,Z(z-4.0)); P.add(gCone(0.55,0.22,12),tk,X(x+2.6),4.16,Z(z-4.0)); box(0.3,0.55,0.8,0xE6E8EA,x-3.66,2.2,z+0.8,0.03); } });
+  if(LOOK.real){ /* v76: rumput pekarangan, taman masjid, gang paving (tipis, karena warga berjalan di atasnya) */ const fl=(x0,z0,x1,z1,c)=>P.box(x1-x0,0.03,z1-z0,0,c,X((x0+x1)/2),0.11,Z((z0+z1)/2)), GR=G_LAWN;
+    fl(5,9,42,18.6,GR); for(const hx of [10,19,28,37]) fl(hx-0.9,18.6,hx+0.9,19.4,G_PATH); fl(-14,8,3.4,18.6,GR); fl(-42,19.2,42,21.3,0xCDBFA6); fl(3.6,4,4.8,19.3,0xCDBFA6); const K=yardKit(P,TR,BB,null);
+    for(const [a,b] of [[12.4,19.4],[28.6,35.6]]) P.box(b-a,0.03,6.6,0,GR,X((a+b)/2),0.145,Z(-25.8)); for(const hx of [14.5,23.5,32.5]) K.hedge(X(hx),Z(10),X(hx),Z(17.6),1.4,0.5); for(const [x,z] of [[-8,12],[-11,16.5],[0.5,10]]) K.tree(X(x),Z(z),0.62,'ps'); }
   /* pangkalan ojek & parkir motor di belakang kios SPBU */
   for(let i=0;i<5;i++) kMotor(P,X(-36+i*1.1),Z(11.5),-Math.PI/2,[0x178A55,0x178A55,0x1B2340,0x178A55,0xC0392B][i]); box(3.2,0.06,2.2,0x9AA3BA,-28,2.4,11.5); for(const sx of [-1,1]) box(0.08,2.3,0.08,0x5A6178,-28+sx*1.4,1.2,11.5);
   kSign(g,'Pangkalan Ojek','',X(-28),2.75,Z(10.35),0,3,0.42,'#178A55');
@@ -917,6 +920,70 @@ const houseBody=()=>{ const g=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0), U
 const houseRoof=()=>{ const t=[], T=(...p)=>t.push(...p), H=0.42, th=0.05, A=[-0.5,0], B=[0.5,0], M=[0,H], uv=[]; const quadZ=(a,b,u)=>{ const p=[[a[0],a[1],0.5],[b[0],b[1],0.5],[b[0],b[1],-0.5],[a[0],a[1],-0.5]]; T(...p[0],...p[2],...p[1],...p[0],...p[3],...p[2]); const q=u?(u===1?[[0,0],[6,3],[0,3],[0,0],[6,0],[6,3]]:[[0,3],[6,0],[0,0],[0,3],[6,3],[6,0]]):[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]; for(const c of q) uv.push(c[0]+0.12,c[1]+0.4); };
   const up=p=>[p[0],p[1]+th]; quadZ(up(B),up(M),1); quadZ(up(M),up(A),2); quadZ(B,up(B),0); quadZ(up(A),A,0); for(const s of [1,-1]){ const z=s*0.5, tri=(a,b,c)=>{ T(...(s>0?[a[0],a[1],z,b[0],b[1],z,c[0],c[1],z]:[a[0],a[1],z,c[0],c[1],z,b[0],b[1],z])); for(let i=0;i<3;i++) uv.push(0.12,0.4); }; tri(A,B,up(B)); tri(A,up(B),up(M)); tri(A,up(M),up(A)); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(t,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); return g; };
+/* ---------- v76: halaman blok kota (gaya realistis) ----------
+   yardKit = alat menata halaman: aspal parkir + marka, jalan setapak, rumput, kolam, bangku, lapangan, taman bermain. Semua koordinat = koordinat
+   Parts yang diberikan; ox/oz = geseran ke koordinat dunia (halaman toko memakai koordinat lokal). Tidak memanggil R(), ragam dari hsh.
+   Mobil & motor parkir dikumpulkan di PARKED, lalu buildParked() menggambarnya lewat InstPool (ikut pemangkasan layar & Tampilan Bersih).
+   Tinggi permukaan: pelat blok 0,08 < aspal 0,125 < marka 0,137 < paving 0,15 < rumput 0,16 < setapak di atas rumput 0,175. */
+const parkMirror=(gx,gz)=>gx===1?[-1,-1]:gz===1?[1,-1]:[1,1];
+const PARKED=[], CAR_PAINT=[0xF4F5F7,0xF4F5F7,0xE3E6EA,0xB9BFC8,0x8D949F,0x4A505B,0x23262D,0x23262D,0xA92B2B,0x274E8C,0x6B4A36,0x2F5D50], G_ASP=0x676A70, G_KERB=0xD0CCC2, G_LAWN=0x86A85C, G_PATH=0xDCCFB6;
+/* v77: catatan halaman untuk warga (d_part2 blok "v77"): obs = penghalang jalan kaki [x,z,setengah lebar,setengah panjang,lonjong?], way = permukaan enak dijalani,
+   seat = tempat duduk/berdiri {x,z,y,h,t,g}, play = taman bermain, court = lapangan, pts = titik di setapak. Semua koordinat dunia. */
+const YARD={obs:[],way:[],seat:[],play:[],court:[],pts:[],ng:0};
+function yardKit(P,T,BB,WT,ox=0,oz=0){ const hs=(x,z,k=0)=>hsh(x+ox,z+oz,k), HQ=HI;
+  const solid=(x,z,hx,hz,e=0)=>YARD.obs.push([x+ox,z+oz,hx,hz,e]), seat=(t,g,x,z,h,y)=>YARD.seat.push({t,g,x:x+ox,z:z+oz,h,y});
+  const rect=(x0,z0,x1,z1,top,c,h=0.05)=>{ if(c===G_PATH||c===0xE2D6C0) YARD.way.push([x0+ox,z0+oz,x1+ox,z1+oz,0]); P.box(x1-x0,h,z1-z0,0,c,(x0+x1)/2,top-h/2,(z0+z1)/2); }, box=(w,h,d,c,x,y,z,r=0,ry=0)=>P.box(w,h,d,r,c,x,y,z,ry);
+  const tree=(x,z,s=0.6,k=0)=>{ solid(x,z,0.4,0.4,1); realTree(T,x,z,s,k,ox,oz); BB.add(s*2.4,s*2.4,x,z,0.17); }, bush=(x,z,s=0.6)=>{ solid(x,z,0.6,0.6,1); treeEmit(leafInto(T),x,z,s,'pd',hs,false); };
+  const hedge=(x0,z0,x1,z1,step=1.3,s=0.55)=>{ const L=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(L/(HQ?step:step*(LIGHT.on?3:1.8)))); for(let i=0;i<=n;i++) bush(lerp(x0,x1,i/n),lerp(z0,z1,i/n),s*(0.9+hs(x0+i,z0,4)*0.25)); };
+  const lawn=(x0,z0,x1,z1)=>{ rect(x0-0.16,z0-0.16,x1+0.16,z1+0.16,0.145,G_KERB,0.07); rect(x0,z0,x1,z1,0.16,G_LAWN,0.06); };
+  const path=(x0,z0,x1,z1,w=1.8,c=G_PATH)=>{ YARD.way.push([x0+ox,z0+oz,x1+ox,z1+oz,w]); YARD.pts.push([x0+ox,z0+oz],[x1+ox,z1+oz]); const L=Math.hypot(x1-x0,z1-z0); P.box(w,0.05,L,0,c,(x0+x1)/2,0.15,(z0+z1)/2,Math.atan2(x1-x0,z1-z0)); };
+  /* setapak melengkung: ruas lurus pendek + lingkaran di sambungannya */
+  const curve=(pts,w=1.7,c=G_PATH)=>{ const n=HQ?7:4, o=[]; for(let i=0;i+1<pts.length;i++){ const a=pts[Math.max(0,i-1)],b=pts[i],d=pts[i+1],e=pts[Math.min(pts.length-1,i+2)]; for(let k=0;k<n;k++){ const t=k/n,q=t*t,r=q*t, f=j=>0.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*q+(3*b[j]-a[j]-3*d[j]+e[j])*r); o.push([f(0),f(1)]); } } o.push(pts[pts.length-1]);
+    for(let i=0;i<o.length;i++){ P.add(gCyl(w/2,0.05,HQ?14:8),c,o[i][0],0.15,o[i][1]); if(i) path(o[i-1][0],o[i-1][1],o[i][0],o[i][1],w,c); } };
+  const bench=(x,z,ry)=>{ const cs=Math.cos(ry), sn=Math.sin(ry), sg=++YARD.ng; solid(x,z,Math.abs(cs)*0.75+Math.abs(sn)*0.25,Math.abs(sn)*0.75+Math.abs(cs)*0.25); for(const k of [-0.38,0.38]) seat('bangku',sg,x+cs*k-sn*0.03,z-sn*k-cs*0.03,ry,0.2); box(1.5,0.07,0.45,0x9A6B42,x,0.56,z,0.02,ry); box(1.5,0.36,0.06,0x9A6B42,x-sn*0.22,0.84,z-cs*0.22,0.02,ry); for(const k of [-0.6,0.6]) box(0.07,0.42,0.42,0x4A505B,x+cs*k,0.34,z-sn*k,0,ry); };
+  const post=(x,z,ry)=>{ solid(x,z,0.12,0.12); P.add(gCyl(0.05,3.2,6),0x4A505B,x,1.7,z); P.add(gCylT(0.12,0.26,0.24,8),0x4A505B,x,3.4,z); P.add(gSph(0.15,8),0xFFF4D6,x,3.22,z); View.lampPts.push([x+ox,3.2,z+oz,0,0.22]); };
+  const bin=(x,z)=>{ solid(x,z,0.25,0.25); P.add(gCyl(0.22,0.75,8),0x2F7D57,x,0.52,z); P.add(gCyl(0.24,0.06,8),0x23262D,x,0.92,z); };
+  const kerb=(x0,z0,x1,z1)=>rect(Math.min(x0,x1)-0.08,Math.min(z0,z1)-0.08,Math.max(x0,x1)+0.08,Math.max(z0,z1)+0.08,0.2,G_KERB,0.14);
+  const park=(ty,x,z,ry,c)=>{ solid(x,z,ty==='motor'?0.4:0.95,ty==='motor'?0.9:2.2); PARKED.push([ty,x+ox,z+oz,ry,c??CAR_PAINT[Math.floor(hs(x,z,31)*CAR_PAINT.length)]]); if(ty!=='motor') BB.add(2.5,5,x,z,0.14); };
+  /* deret petak parkir tegak lurus sumbu x; head = +1 moncong ke +z. skip(x) = petak dikosongkan (mulut jalan); pulau hijau tiap 8 petak */
+  const stalls=(x0,x1,z,head,fill=0.72,skip)=>{ const W=2.6, n=Math.floor((x1-x0)/W), m=x0+((x1-x0)-n*W)/2; let line=-1;
+    for(let i=0;i<n;i++){ const x=m+(i+0.5)*W; if(skip&&skip(x)) { line=-1; continue; }
+      if(i%9===8){ rect(x-0.95,z-2.3,x+0.95,z+2.3,0.2,G_KERB,0.14); rect(x-0.8,z-2.15,x+0.8,z+2.15,0.215,G_LAWN,0.05); tree(x,z,0.5,['mg','kt'][Math.floor(hs(x,z,8)*2)]); line=-1; continue; }
+      if(line!==i) rect(x-W/2-0.05,z-2.5,x-W/2+0.05,z+2.5,0.137,0xFFFFFF,0.012); rect(x+W/2-0.05,z-2.5,x+W/2+0.05,z+2.5,0.137,0xFFFFFF,0.012); line=i+1;
+      if(HQ) box(1.7,0.12,0.16,0xE4C24A,x,0.18,z+head*2.15); const h=hs(x,z,30); if(h<fill){ const q=hs(x,z,33); park(q<0.48?'sedan':q<0.93?'mpv':'pickup',x+(hs(x,z,34)-0.5)*0.24,z-head*0.05+(hs(x,z,35)-0.5)*0.3,(head>0?0:Math.PI)+(hs(x,z,36)-0.5)*0.05+(hs(x,z,37)<0.3?Math.PI:0)); } } };
+  const arrow=(x,z,ry)=>{ box(0.16,0.012,1.5,0xFFFFFF,x,0.132,z,0,ry); const sn=Math.sin(ry), cs=Math.cos(ry); for(const k of [-1,1]) box(0.16,0.012,0.8,0xFFFFFF,x+sn*0.55+cs*k*0.25,0.132,z+cs*0.55-sn*k*0.25,0,ry-k*0.7); };
+  /* mulut jalan ke jalan raya lewat trotoar: aspal, garis henti, pos & palang parkir */
+  const mouth=(x,z0,z1,dir,booth=true)=>{ rect(x-3,Math.min(z0,z1),x+3,Math.max(z0,z1),0.125,G_ASP); const zi=z0+dir*0.4; for(let i=0;i<5;i++) rect(x-2.6+i*1.1,Math.min(zi,zi+dir*1.6),x-2.05+i*1.1,Math.max(zi,zi+dir*1.6),0.137,0xFFFFFF,0.012); arrow(x-1.5,z0-dir*3.2,dir>0?0:Math.PI); arrow(x+1.5,z0-dir*3.2,dir>0?Math.PI:0);
+    if(booth){ const zb=z0-dir*1.2; rect(x-0.45,zb-0.9,x+0.45,zb+0.9,0.24,G_KERB,0.16); box(0.6,1.15,0.5,0xE9EDF4,x,0.8,zb,0.04); box(0.5,0.3,0.04,0x23324A,x,1.05,zb-dir*0.27); for(const k of [-1,1]){ box(0.18,0.95,0.18,0xE0A92E,x+k*0.36,0.7,zb+dir*0.6); for(let i=0;i<4;i++) box(0.56,0.08,0.06,i%2?0xF4F5F7:0xD23B3B,x+k*(0.72+i*0.56),1.1,zb+dir*0.6); } } };
+  const water=(w,d,x,y,z)=>WT.box(w,0.04,d,0,0x4FA9C4,x,y,z);
+  const umbrella=(x,z,c)=>{ P.add(gCyl(0.035,2.3,6),0xD7DCEA,x,1.3,z); P.add(gCone(1.35,0.5,8),c,x,2.5,z); };
+  const cafe=(x,z,c)=>{ const sg=++YARD.ng; solid(x,z,1.15,1.15,1); for(let i=0;i<4;i++){ const a=i*1.571+0.5; seat('kafe',sg,x+Math.sin(a)*0.97,z+Math.cos(a)*0.97,a+Math.PI,0.21); } umbrella(x,z,c); P.add(gCyl(0.5,0.05,12),0xF1EEE6,x,0.86,z); P.add(gCyl(0.05,0.7,6),0x4A505B,x,0.5,z); for(let i=0;i<4;i++){ const a=i*1.571+0.5; box(0.4,0.05,0.4,0xB07B4A,x+Math.sin(a)*0.95,0.58,z+Math.cos(a)*0.95,0.02,a); box(0.4,0.4,0.05,0xB07B4A,x+Math.sin(a)*1.14,0.8,z+Math.cos(a)*1.14,0.02,a); box(0.06,0.42,0.06,0x4A505B,x+Math.sin(a)*0.95,0.36,z+Math.cos(a)*0.95); } };
+  const fountain=(x,z,r=2.6)=>{ solid(x,z,r+0.1,r+0.1,1); for(let i=0;i<3;i++){ const a=0.8+i*2.3+hs(x,z,i)*0.8; seat('berdiri',++YARD.ng,x+Math.sin(a)*(r+0.75),z+Math.cos(a)*(r+0.75),a+Math.PI,0.18); } P.add(gCyl(r+1.9,0.05,24),0xE6DCC8,x,0.155,z); P.add(gCyl(r,0.5,24),0xCFC9BD,x,0.4,z); WT.add(gCyl(r-0.22,0.04,24),0x4FA9C4,x,0.64,z); P.add(gCylT(0.3,0.45,1.0,10),0xCFC9BD,x,1.0,z); P.add(gCylT(1.05,0.35,0.28,14),0xCFC9BD,x,1.55,z); WT.add(gCyl(0.95,0.03,14),0x7CC6DA,x,1.7,z); P.add(gCylT(0.12,0.2,0.6,8),0xCFC9BD,x,1.95,z); WT.add(gCone(0.32,1.1,8),0xD6EEF5,x,2.6,z); };
+  /* lapangan serbaguna 15 × 26 m: garis, ring basket / gawang futsal, pagar jaring */
+  const court=(x,z,futsal)=>{ YARD.court.push({x:x+ox,z:z+oz,futsal:!!futsal}); for(const k of [-1,1]) solid(x+k*9.1,z,0.1,14.6); solid(x,z-14.6,9.1,0.1); solid(x-2.28,z+14.6,6.8,0.1); solid(x+7.85,z+14.6,1.3,0.1); const a=7.5, b=13, L=0xFFFFFF, ln=(x0,z0,x1,z1)=>rect(x+Math.min(x0,x1)-0.05,z+Math.min(z0,z1)-0.05,x+Math.max(x0,x1)+0.05,z+Math.max(z0,z1)+0.05,0.187,L,0.012);
+    rect(x-a-1.6,z-b-1.6,x+a+1.6,z+b+1.6,0.165,futsal?0x4F7F58:0x8F4B3C,0.09); rect(x-a,z-b,x+a,z+b,0.177,futsal?0x3F8F63:0x3C6E8F,0.09);
+    ln(-a,-b,a,-b); ln(-a,b,a,b); ln(-a,-b,-a,b); ln(a,-b,a,b); ln(-a,0,a,0); const ring=(r,cz)=>{ const n=HQ?20:10; for(let i=0;i<n;i++){ const t=(i+0.5)/n*6.283; box(r*6.4/n,0.012,0.1,L,x+Math.sin(t)*r,0.182,z+cz+Math.cos(t)*r,0,t); } }; ring(1.8,0);
+    for(const k of [-1,1]){ if(futsal){ ln(-3,k*b,-3,k*(b-4)); ln(3,k*b,3,k*(b-4)); ln(-3,k*(b-4),3,k*(b-4)); for(const e of [-1.5,1.5]) box(0.09,2.0,0.09,L,x+e,1.15,z+k*b); box(3.09,0.09,0.09,L,x,2.13,z+k*b); for(let i=0;i<=6;i++) P.add(gR(0.025,2.2,0.025,0),0xD5DAE0,x-1.5+i*0.5,1.15,z+k*(b+0.45),0,1,1,1,-k*0.42,0); }
+      else { ln(-2.45,k*b,-2.45,k*(b-5.8)); ln(2.45,k*b,2.45,k*(b-5.8)); ln(-2.45,k*(b-5.8),2.45,k*(b-5.8)); P.add(gCyl(0.09,3.3,8),0x4A505B,x,1.8,z+k*(b+0.7)); box(0.1,0.1,1.2,0x4A505B,x,3.3,z+k*(b+0.2)); box(1.8,1.05,0.05,0xF4F5F7,x,3.5,z+k*(b-0.42)); box(0.6,0.45,0.06,0xD23B3B,x,3.35,z+k*(b-0.42)); box(0.5,0.03,0.5,0xE8762C,x,3.1,z+k*(b-0.72),0.01); } }
+    const fx=a+1.6, fz=b+1.6; for(const k of [-1,1]){ for(let i=0;i<=6;i++) box(0.07,3.0,0.07,0x2F5D50,x+k*fx,1.65,z-fz+i*fz/3); for(let i=0;i<=4;i++) box(0.07,3.0,0.07,0x2F5D50,x-fx+i*fx/2,1.65,z+k*fz); if(k>0) box(0.07,3.0,0.07,0x2F5D50,x+6.55,1.65,z+fz); for(const y of (HQ?[0.7,1.3,1.9,2.5,3.1]:[1.2,3.1])){ box(0.03,0.03,fz*2,0x3F7466,x+k*fx,y,z); if(k<0||y>2.4) box(fx*2,0.03,0.03,0x3F7466,x,y,z+k*fz); else { box(fx+4.55,0.03,0.03,0x3F7466,x+(4.55-fx)/2,y,z+fz); box(fx-6.55,0.03,0.03,0x3F7466,x+(fx+6.55)/2,y,z+fz); } } } };
+  /* taman bermain: pasir, perosotan, ayunan, jungkat-jungkit, panjatan */
+  const playground=(x,z)=>{ YARD.play.push({x:x+ox,z:z+oz,q:hs(x,z,9)}); solid(x-3.4,z-1.6,0.7,0.7); solid(x-3.4,z+0.6,0.35,1.2); solid(x+2.2,z-2.6,2.1,1.2); solid(x+2.4,z+2.4,1.55,0.8); solid(x-1.5,z+3.1,1.1,1.1,1); for(const k of [-1.7,1.5]) seat('orangtua',++YARD.ng,x+k,z-5.75,k*0.12,0.16); rect(x-6,z-5,x+6,z+5,0.18,0xE3C98F,0.09); for(const k of [-1,1]){ box(12.3,0.2,0.18,0xC96A3A,x,0.2,z+k*5.05); box(0.18,0.2,10.2,0xC96A3A,x+k*6.05,0.2,z); }
+    { const sx=x-3.4, sz=z-1.6; for(const a of [-0.6,0.6]) for(const b of [-0.6,0.6]) box(0.12,2.9,0.12,0x2E6FD8,sx+a,1.6,sz+b); box(1.4,0.1,1.4,0xF2B53A,sx,1.65,sz); P.add(new THREE.ConeGeometry(1.25,0.8,4),0xD23B3B,sx,3.4,sz,Math.PI/4); P.add(gR(0.7,0.07,3.1,0),0xE8762C,sx,0.95,sz+2.0,0,1,1,1,0.52,0); for(const a of [-0.36,0.36]) P.add(gR(0.06,0.3,3.1,0),0xF2B53A,sx+a,1.06,sz+2.0,0,1,1,1,0.52,0); for(let i=0;i<5;i++) box(0.7,0.06,0.09,0xF4F5F7,sx,0.35+i*0.3,sz-0.95+i*0.05); }
+    { const sx=x+2.2, sz=z-2.6; for(const a of [-1.9,1.9]) for(const b of [-1,1]) P.add(gCyl(0.06,2.6,6),0x178A55,sx+a,1.4,sz+b*0.45,0,1,1,1,-b*0.34,0); box(3.9,0.1,0.1,0x178A55,sx,2.62,sz); }
+    { const sx=x+2.4, sz=z+2.4; box(0.2,0.5,0.4,0x4A505B,sx,0.42,sz); } P.add(gHemi(1.1,HQ?14:8),0x2E9FD8,x-1.5,0.18,z+3.1); };
+  const gazebo=(x,z)=>{ P.add(gCyl(2.7,0.22,8),0xD8D2C4,x,0.24,z); for(let i=0;i<6;i++){ const a=i*1.0472; P.add(gCyl(0.09,2.6,8),0xF4F1EA,x+Math.sin(a)*2.2,1.6,z+Math.cos(a)*2.2); if(i!==0){ const b=a+0.5236; box(2.0,0.06,0.4,0x9A6B42,x+Math.sin(b)*1.75,0.72,z+Math.cos(b)*1.75,0,b); if(i%2) seat('gazebo',YARD.ng+1,x+Math.sin(b)*1.72,z+Math.cos(b)*1.72,b+Math.PI,0.36); } } YARD.ng++; P.add(new THREE.CylinderGeometry(0.15,3.1,1.3,6),0xA4472A,x,3.5,z); P.add(gSph(0.16,8),0xE0A92E,x,4.25,z); };
+  /* kolam renang apartemen: dek, bak, kursi santai, payung, pagar tanaman */
+  const pool=(x0,z0,x1,z1)=>{ const x=(x0+x1)/2, z=(z0+z1)/2; solid(x,z,(x1-x0)/2,(z1-z0)/2); rect(x0,z0,x1,z1,0.165,0xD9C7AC,0.09); if(HQ) for(let q=x0+0.6;q<x1;q+=0.6) rect(q-0.015,z0,q+0.015,z1,0.169,0xBFA986,0.012); const w=5.4, d=Math.min(16,z1-z0-6); box(w+0.7,0.16,d+0.7,0xF4F1EA,x-0.8,0.18,z,0); water(w,d,x-0.8,0.275,z); for(const k of [-1,0,1]) WT.box(0.14,0.045,d-1.2,0,0x2F7FA0,x-0.8+k*1.7,0.276,z); P.add(gCyl(1.5,0.16,16),0xF4F1EA,x+3.6,0.18,z1-2.4); WT.add(gCyl(1.25,0.04,16),0x7CC6DA,x+3.6,0.275,z1-2.4);
+    for(let i=0;i<5;i++){ const q=z0+2.4+i*(z1-z0-8.5)/4; box(0.62,0.1,1.25,0xF7F5EE,x1-1.5,0.42,q+0.0,0.03,Math.PI/2); P.add(gR(0.62,0.08,0.7,0),0xF7F5EE,x1-0.75,0.62,q,Math.PI/2,1,1,1,-0.75,0); if(i%2===0) umbrella(x1-1.3,q+1.0,[0x2E6FD8,0xE8762C,0x178A55][i/2]); }
+    hedge(x0+0.3,z0+0.3,x1-0.3,z0+0.3); hedge(x0+0.3,z1-0.3,x1-0.3,z1-0.3); };
+  const flowers=(x,z,w,d)=>{ solid(x,z,w/2+0.1,d/2+0.1); rect(x-w/2-0.12,z-d/2-0.12,x+w/2+0.12,z+d/2+0.12,0.26,0xB9A98F,0.16); rect(x-w/2,z-d/2,x+w/2,z+d/2,0.28,0x5B4431,0.06); const nx=Math.max(1,Math.round(w/(HQ?0.42:LIGHT.on?1.3:0.7))), nz=Math.max(1,Math.round(d/(HQ?0.42:LIGHT.on?1.3:0.7))), FL=[0xD9343F,0xF2B53A,0xE86FA6,0xF4F5F7,0x8E5BD0]; const base=Math.floor(hs(x,z,3)*5), fk=HQ?1:LIGHT.on?2.4:1.6; for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const a=x-w/2+(i+0.5)*w/nx+(hs(i+x,j+z,1)-0.5)*0.15, b=z-d/2+(j+0.5)*d/nz+(hs(i+x,j+z,2)-0.5)*0.15; P.add(gIco(0),0x4F7A35,a,0.34,b,i,0.2*fk,0.13*fk,0.2*fk); P.add(gIco(0),FL[(base+(j%2))%5],a,0.47,b,j,0.12*fk,0.09*fk,0.12*fk); } };
+  return {solid,rect,box,tree,bush,hedge,lawn,path,curve,bench,post,bin,kerb,park,stalls,arrow,mouth,water,umbrella,cafe,fountain,court,playground,gazebo,pool,flowers,hs}; }
+/* mobil & motor parkir: satu pasang InstPool per jenis */
+function buildParked(){ if(!PARKED.length) return; const m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), one=new THREE.Vector3(1,1,1), F={sedan:(b,d)=>modelCar('sedan',b,d),mpv:(b,d)=>modelCar('mpv',b,d),pickup:modelPickup,motor:null};
+  for(const ty in F){ const l=PARKED.filter(p=>p[0]===ty); if(!l.length) continue; let B,D; if(F[ty]) [B,D]=vehParts(F[ty]); else { B=new Parts(); D=new Parts(); const M=(P,c)=>{ P.add(gBody('mtb',[[0.5,0.95],[0.6,0.62],[0.5,0.4],[0.2,0.3],[-0.12,0.3],[-0.42,0.42],[-0.78,0.7],[-0.8,0.8],[-0.55,0.82],[-0.12,0.76],[0.02,0.42],[0.3,0.4],[0.4,0.62],[0.4,0.95]],0.13,0.045),c,0,0,0); }; M(B,0xFFFFFF);
+      D.box(0.24,0.09,0.72,0.04,0x1B1E27,0,0.85,-0.36); D.box(0.56,0.045,0.045,0,0x23262F,0,1.04,0.4); D.box(0.2,0.12,0.1,0.04,0xF7F9FF,0,0.92,0.55); for(const lz of [0.68,-0.58]){ D.add(gRim(0.28,0.1),0x1B1E27,0,0.28,lz); D.add(gRim(0.17,0.108),0xAEB6C8,0,0.28,lz); } }
+    const body=new InstPool(B.geometry(),gloss(stdMat(.3),0.28,0.85),l.length,{color:true,cast:!LOWP}), det=new InstPool(D.geometry(),gloss(stdMat(.45,true),0.3,0.7),l.length,{cast:!LOWP});
+    for(const [,x,z,ry,c] of l){ e.set(0,ry,0); m.compose(v.set(x,0.11,z),q.setFromEuler(e),one); const i=body.alloc(), j=det.alloc(); body.set(i,m); det.set(j,m); body.color(i,'#'+c.toString(16).padStart(6,'0')); } View.clutter.push(body.mesh,det.mesh); } }
 function buildCityView(){
   const g=new THREE.Group(); scene.add(g);
   const R=rng(4242);
@@ -941,7 +1008,7 @@ function buildCityView(){
   /* v47: jejak tangga samping Stasiun Cibinong (STATION_STAIRS + ruang bebas) dulu tertembus pohon & tiang lampu trotoar.
      Pohon di sana tidak digambar, tetapi R() tetap dipanggil sama banyak supaya tata letak kota lainnya tidak bergeser */
   const inStation=(x,z)=>(z>-45.9&&z<-42.3&&x>-84.8&&x<-57.2)||(z>-33.7&&z<-30.1&&x>57.2&&x<84.8);
-  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)){ if(kind===0) R(); return; } if(!MUTE) CITY_TREES.push([x,z,s]);
+  const tree=(x,z,s,kind)=>{ kind=kind??(R()<0.7?0:1); if(inStation(x,z)||(KEEP&&KEEP(x,z))){ if(kind===0) R(); return; } if(!MUTE) CITY_TREES.push([x,z,s]);
     if(LOOK.real){ if(kind===0) R(); realTree(trees,x,z,s,kind); BB.add(s*2.4,s*2.4,x,z,0.1); return; }
     if(kind===0){ trees.add(gCyl(0.11,1.0,6),0xB58B63,x,0.58,z); trees.add(gSph(1,10),R()<.5?0x6BC48C:0x5AB47C,x,1.03+s*1.05,z,0,s,s*1.25,s); }
     else { trees.add(gCyl(0.1,0.8,6),0xA97E58,x,0.5,z); for(let k=0;k<3;k++) trees.add(gCone(s*(1.0-k*0.24),s*1.1,9),k%2?0x4FA872:0x5DB57E,x,0.9+s*(0.5+k*0.62),z); }
@@ -953,19 +1020,62 @@ function buildCityView(){
     for(let i=0;i<2+Math.floor(R()*3);i++) city.add(gR(1.0,0.6,0.8,0.1),0xE9EDF6,x+w*0.1+i*1.3-1,top+0.35,z+d*0.2);
     if(R()<0.5) city.add(gCyl(0.05,3,6),0x9AA3BA,x+w*0.3,top+1.5,z-d*0.3); };
   const sites=new Map(); SITE_CONFIG.forEach((S,i)=>sites.set(S.gx+','+S.gz,S)); STORE_CONFIG.forEach(S=>sites.set(S.gx+','+S.gz,S));
+  /* v76: isi halaman blok kota menurut jenisnya (u,v = koordinat relatif pusat blok). Jalur warga di trotoar (3 m tepi blok) dan plaza stasiun tidak disentuh */
+  const WT=new Parts(), blockYard=(gx,gz,cx,cz,kind,bl)=>{ const K=yardKit(city,trees,BB,WT,0,0), X=u=>cx+u, Z=v=>cz+v, ix=(PX-ROAD)/2-SW, iz=(PZ-ROAD)/2-SW, U=ix-1, V=iz-0.6, edge=(PZ-ROAD)/2+0.1, sv=(gx+gz*3+20)%3;
+    if(kind===0){ const rt=Math.max(...bl.map(b=>b[0]+b[2]/2))-cx+2.7, top=Math.min(...bl.map(b=>b[1]-b[3]/2))-cz-3.2, uds=[0,33];
+      /* parkir dua deret di selatan gedung */
+      K.rect(X(-U),Z(14.6),X(U),Z(V),0.125,0x676A70); K.kerb(X(-U),Z(14.5),X(U),Z(14.5)); K.kerb(X(-U),Z(14.5),X(-U),Z(V)); K.kerb(X(U),Z(14.5),X(U),Z(V)); K.kerb(X(-U),Z(V),X(uds[0]-3.1),Z(V)); K.kerb(X(uds[0]+3.1),Z(V),X(uds[1]-3.1),Z(V)); K.kerb(X(uds[1]+3.1),Z(V),X(U),Z(V));
+      const sk=x=>uds.some(u=>Math.abs(x-X(u))<4.4); K.stalls(X(-U+0.4),X(U-0.4),Z(V-2.7),1,0.7,sk); K.stalls(X(-U+0.4),X(U-0.4),Z(17.2),-1,0.78); for(const [i,u] of uds.entries()) K.mouth(X(u),Z(V),Z(edge),1,i===0);
+      for(const u of [-30,-14,18]) K.arrow(X(u),Z(21.0),Math.PI/2); for(const u of [-24,10,26]) K.arrow(X(u),Z(24.0),-Math.PI/2);
+      K.rect(X(-U),Z(12.5),X(U),Z(14.4),0.15,0xDCCFB6); for(const b of bl) K.rect(b[0]-1.8,b[1]+b[3]/2+2.4,b[0]+1.8,Z(12.6),0.15,0xDCCFB6);
+      for(let u=-34;u<=36;u+=14) K.post(X(u),Z(12.2));
+      /* taman belakang gedung */
+      if(top>-24){ K.lawn(X(-U),Z(-V),X(rt-0.6),Z(top)); const vm=(top-V)/2; K.curve([[X(-U+1),Z(vm+1.6)],[X(-U+12),Z(vm-1.2)],[X(-12),Z(vm+1.4)],[X(rt-4),Z(vm-0.6)]]); for(let u=-U+5,i=0;u<rt-3;u+=8.5,i++){ K.tree(X(u),Z(i%2?-V+2.6:top-2.2),0.72,['mg','kt','fb','tb'][(i+sv)%4]); } for(let u=-U+9;u<rt-5;u+=17){ K.bench(X(u),Z(vm-1.6),0); K.bin(X(u+1.4),Z(vm-1.5)); K.post(X(u+4),Z(vm+2.4)); } }
+      /* sisi timur: lapangan, alun-alun kafe, atau taman saku */
+      if(rt<16){ const u0=rt+0.4, um=(u0+U)/2; if(sv===1){ K.rect(X(u0),Z(-V),X(U),Z(12.4),0.15,0xE2D6C0); K.fountain(X(um),Z(-9)); for(const [a,b,c] of [[-9.5,-19,0xD23B3B],[-3.5,-22,0xF2B53A],[4,-21,0x2E6FD8],[9.5,-16,0x178A55],[-10.5,2,0xE8762C],[9.5,1,0xD23B3B],[3,5,0xF2B53A],[-4,6.5,0x178A55]]) K.cafe(X(um+a),Z(b),c); for(const a of [-1,1]){ K.flowers(X(um+a*8),Z(-9),2.4,5); K.bench(X(um+a*5.9),Z(-9),-a*Math.PI/2); K.tree(X(um+a*12.4),Z(-26),0.75,'tb'); K.tree(X(um+a*12.6),Z(-5),0.7,'kt'); K.tree(X(um+a*12.4),Z(9),0.7,'fb'); K.post(X(um+a*5),Z(-3)); K.post(X(um+a*5),Z(-15)); }
+            K.solid(X(um),Z(-27.4),3.8,2); K.box(7,2.9,3,0xF1EDE3,X(um),1.6,Z(-27.6),0.05); K.box(7.6,0.2,3.8,0xA4472A,X(um),3.15,Z(-27.4),0.04); K.box(6,1.1,0.1,0x23324A,X(um),1.9,Z(-26.08)); K.box(6.4,0.08,1.4,0xE8762C,X(um),2.75,Z(-25.5)); }
+        else { K.lawn(X(u0),Z(-V),X(U),Z(12.2)); K.court(X(um),Z(-13.6),sv===2); K.curve([[X(u0+0.6),Z(10)],[X(um-7),Z(6)],[X(um),Z(8.2)],[X(um+7),Z(6)],[X(U-0.8),Z(10)]]); K.path(X(um),Z(8),X(um),Z(1),1.6); for(const a of [-1,1]){ K.bench(X(um+a*4),Z(4.2),Math.PI); K.tree(X(um+a*11),Z(3.2),0.7,a<0?'mg':'kt'); K.tree(X(um+a*12.2),Z(-24),0.62,'cm'); K.tree(X(um+a*12.2),Z(-8),0.62,'cm'); K.flowers(X(um+a*8),Z(9.8),3,1.1); } K.post(X(um-2),Z(5.4)); K.post(X(um+2),Z(5.4)); } }
+      else if(rt<U-4){ K.lawn(X(rt+0.4),Z(-V),X(U),Z(12.2)); for(let v=-25;v<10;v+=8) K.tree(X((rt+U)/2),Z(v),0.6,'kt'); }
+      return; }
+    if(kind===1){ const N=gz===-1&&gx===0, sg=N?-1:1, vEnd=N?13.6:V;   /* blok stasiun: parkir di utara, plaza KRL di selatan dibiarkan */
+      const zA=sg*19.4, zB=sg*V, lo=Math.min(zA,zB), hi=Math.max(zA,zB), uE=19.6, ud=0; K.rect(X(-U),Z(lo),X(uE),Z(hi),0.125,0x676A70); K.kerb(X(-U),Z(zA),X(uE),Z(zA)); K.kerb(X(-U),Z(lo),X(-U),Z(hi)); K.kerb(X(uE),Z(lo),X(uE),Z(hi)); K.kerb(X(-U),Z(zB),X(ud-3.1),Z(zB)); K.kerb(X(ud+3.1),Z(zB),X(uE),Z(zB));
+      K.stalls(X(-U+0.4),X(uE-0.4),Z(sg*(V-2.7)),sg,0.82,x=>Math.abs(x-X(ud))<4.4); K.mouth(X(ud),Z(zB),Z(sg*edge),sg); for(const u of [-30,-12,10]) K.arrow(X(u),Z(sg*22.4),u<0?Math.PI/2:-Math.PI/2);
+      /* parkir motor beratap di ujung lahan */
+      { const mz=sg*17.2; K.rect(X(5.4),Z(Math.min(mz-1.4,mz+1.4)),X(uE),Z(Math.max(mz-1.4,mz+1.4)),0.15,0xC9C5BB); for(const a of [6,12.6,19]) K.box(0.1,2.3,0.1,0x4A505B,X(a),1.25,Z(mz-sg*1.1)); K.box(14,0.08,2.7,0x5F87B0,X(12.5),2.45,Z(mz),0.02); for(let i=0;i<13;i++) if(K.hs(i,cz,5)<0.85) K.park('motor',X(6.3+i*1.0),Z(mz),sg>0?0:Math.PI,[0x23262D,0xC0392B,0x274E8C,0x178A55,0xE3E6EA][Math.floor(K.hs(i,cx,6)*5)]); }
+      K.pool(X(6),Z(N?-14.8:-13.4),X(19.4),Z(N?12.6:14.2)); if(!N){ K.lawn(X(-U),Z(-V),X(19.6),Z(-19.4)); K.curve([[X(-U+1),Z(-24)],[X(-26),Z(-26)],[X(-10),Z(-23.4)],[X(6),Z(-25.6)],[X(18.6),Z(-24)]]); for(let u=-36,i=0;u<19;u+=9,i++) K.tree(X(u),Z(i%2?-28.2:-21.4),0.66,['kt','mg','fb'][(i+sv)%3]); for(const u of [-31,-14,3]) K.bench(X(u),Z(-27.4),0); for(const u of [-22,-4,12]) K.post(X(u),Z(-26.6)); }
+      /* taman warga di timur (pohon acak lama tetap di sini) */
+      K.lawn(X(21),Z(-V),X(U),Z(vEnd)); K.path(X(38.6),Z(-V+0.4),X(38.6),Z(vEnd-0.4)); K.playground(X(29.5),Z(1)); K.path(X(38.6),Z(1),X(35.6),Z(1)); K.path(X(21),Z(10),X(38.6),Z(10)); K.path(X(21),Z(-12),X(38.6),Z(-12)); K.gazebo(X(29.5),Z(-19)); K.path(X(29.5),Z(-16.3),X(29.5),Z(-12)); for(const v of [-24,-6,6]){ K.bench(X(40.2),Z(v),-Math.PI/2); K.post(X(37.2),Z(v+2)); } K.flowers(X(24.6),Z(8.2),4,1.2); K.flowers(X(34.6),Z(8.2),4,1.2); if(!N){ K.flowers(X(29.5),Z(19),5,2.4); K.path(X(29.5),Z(10),X(29.5),Z(17)); K.bench(X(25.8),Z(19),Math.PI/2); K.bench(X(33.2),Z(19),-Math.PI/2); } K.hedge(X(21.5),Z(-V+0.6),X(37),Z(-V+0.6),1.5);
+      return; }
+    if(kind===2){ /* taman kota: air mancur di tengah, kolam, taman bermain, gazebo, bunga. mu/ml = cermin separuh utara/selatan supaya tiap taman beda */
+      const [mu,ml]=parkMirror(gx,gz), X=u=>cx+u;
+      YARD.way.push([cx-ix+2,cz-1.2,cx+ix-2,cz+1.2,0],[cx-1.2,cz-iz+2,cx+1.2,cz+iz-2,0]); YARD.pts.push([cx-ix+3,cz],[cx+ix-3,cz],[cx,cz-iz+3],[cx,cz+iz-3]); K.fountain(cx,cz,3); for(const a of [-1,1]) for(const b of [-1,1]){ K.flowers(X(a*6.2),Z(b*3.6),4,1.5); K.bench(X(a*3.9),Z(b*5.4),b>0?Math.PI:0); } for(const a of [-1,1]) for(const d of [12,22,33]){ K.post(X(a*d),Z(1.7)); if(d<30) K.post(X(1.7),Z(a*d)); }
+      const px=mu*ix*0.45, pz=-iz*0.5; K.solid(X(px),Z(pz),7,5,1); for(let i=0;i<(HI?26:12);i++){ const t=i/(HI?26:12)*6.283; city.add(gIco(0),i%3?0xA9A59C:0x8F8B83,X(px+Math.sin(t)*6.6),0.2,Z(pz+Math.cos(t)*4.6),t*3,0.5+K.hs(i,cx,2)*0.25,0.26,0.42); } WT.add(gCyl(1,0.05,28),0x3F8FA8,X(px),0.165,Z(pz),0,6.3,1,4.3); for(let i=0;i<7;i++){ const t=K.hs(i,cz,5)*6.283, r=0.35+K.hs(i,cz,6)*0.45; city.add(gCyl(0.34,0.02,9),0x4E8A3E,X(px+Math.sin(t)*6*r),0.2,Z(pz+Math.cos(t)*4*r)); if(i%2) city.add(gIco(0),0xE86FA6,X(px+Math.sin(t)*6*r),0.27,Z(pz+Math.cos(t)*4*r),0,0.14,0.1,0.14); }
+      K.curve([[X(mu),Z(-24)],[X(mu*8),Z(-25)],[X(mu*12),Z(pz-7.0)],[X(px),Z(pz-7.4)],[X(mu*29),Z(-18)],[X(mu*28.4),Z(-9)],[X(mu*27),Z(-1)]]); K.bench(X(px-2),Z(pz+6.4),Math.PI); K.bench(X(px+3),Z(pz+6.4),Math.PI);
+      K.playground(X(-22*ml),Z(15)); K.path(X(-22*ml),Z(1),X(-22*ml),Z(10)); K.gazebo(X(21*ml),Z(15)); K.path(X(21*ml),Z(1),X(21*ml),Z(12.4)); K.curve([[X(21*ml),Z(17)],[X(14*ml),Z(23)],[X(6*ml),Z(21)],[X(ml),Z(23.5)]]); K.curve([-1,-10,-18,-28,-32,-30].map((u,i)=>[X(u*mu),Z([-20,-18,-24,-17,-8,-1][i])]));
+      K.solid(X(-6.5*ml),Z(26),1.7,1.6); K.box(3,2.5,2.4,0xF1EDE3,X(-6.5*ml),1.4,Z(26),0.04); K.box(3.6,0.18,3.2,0x178A55,X(-6.5*ml),2.75,Z(25.8),0.03); K.box(2.4,0.9,0.08,0x23324A,X(-6.5*ml),1.75,Z(24.76)); K.box(2.6,0.08,0.6,0x9A6B42,X(-6.5*ml),1.2,Z(24.5)); K.rect(X(Math.min(-9*ml,-ml)),Z(21.4),X(Math.max(-9*ml,-ml)),Z(24.6),0.175,0xE2D6C0); K.cafe(X(-4*ml),Z(22.8),0xE8762C); K.cafe(X(-7.6*ml),Z(22.6),0xF2B53A); for(let i=0;i<5;i++) K.bush(X(ml*(-U+4+i*3.2)),Z(28.6),0.7);
+      return; }
+    /* depo kota: halaman truk, peti kemas, landasan silo, kebun surya, pagar */
+    K.rect(X(4),Z(12.4),X(U),Z(V),0.125,0x676A70); K.kerb(X(4),Z(12.4),X(4),Z(V)); K.kerb(X(4),Z(V),X(29.9),Z(V)); K.kerb(X(36.1),Z(V),X(U),Z(V)); K.kerb(X(U),Z(12.4),X(U),Z(V)); K.mouth(X(33),Z(V),Z(edge),1); K.stalls(X(6),X(28.6),Z(V-2.7),1,0.75); for(let i=0;i<4;i++){ const px=23.5-15+4.2+i*7.2; for(const e of [-1.7,1.7]) K.rect(X(px+e)-0.06,Z(12.9),X(px+e)+0.06,Z(18.6),0.137,0xF0B43C,0.012); if(i%2) K.park('pickup',X(px),Z(16.2),0,0xF4F5F7); } K.arrow(X(12),Z(21.4),Math.PI/2); K.arrow(X(22),Z(21.4),Math.PI/2);
+    forkParts(city,X(23.6),Z(15.4),2.6,true,{driver:false}); K.rect(X(-40),Z(-14),X(-12),Z(-2.6),0.15,0xBDB9B0); for(let u=-39;u<=-13;u+=5.2) for(const v of [-13.4,-3.2]) city.add(gCyl(0.1,0.95,8),0xF0B43C,X(u),0.6,Z(v)); K.path(X(-26),Z(-2.6),X(-26),Z(2),3.2,0xBDB9B0);
+    const CT=[0xC0562B,0x1F6E8C,0x2F7D57,0xB23A3A,0x8D949F]; for(let i=0;i<5;i++) for(let l=0;l<(i%2?1:2);l++){ const x=X(-4),z=Z(-24+i*2.9), c=CT[(i*2+l)%5]; K.box(6.1,2.5,2.4,c,x,1.4+l*2.55,z,0.04); if(HI) for(let k=0;k<11;k++) for(const e of [-1.21,1.21]) K.box(0.12,2.2,0.05,0x2A2E3A,x-2.7+k*0.54,1.4+l*2.55,z+e); }
+    K.rect(X(-8),Z(-26),X(0.6),Z(-10.6),0.15,0xBDB9B0); K.lawn(X(-U),Z(3.4),X(1.6),Z(V)); for(let r=0;r<4;r++) for(let i=0;i<8;i++){ const x=X(-38+i*4.7), z=Z(8+r*6); city.add(gR(4.4,0.07,2.6,0),0xC3CBDA,x,1.35,z,0,1,1,1,0.42,0); for(let a=0;a<4;a++) for(let b=0;b<2;b++) city.add(gR(1.02,0.03,1.2,0),0x1D3566,x-1.62+a*1.08,1.4-(b-0.5)*0.53,z+(b-0.5)*1.17,0,1,1,1,0.42,0); for(const e of [-1.6,1.6]) K.box(0.1,1.1,0.1,0x8D949F,x+e,0.7,z); }
+    K.lawn(X(3),Z(-V),X(U),Z(-6)); for(let u=7,i=0;u<40;u+=8,i++) K.tree(X(u),Z(i%2?-24:-15),0.75,['tb','mg','kt'][i%3]); K.lawn(X(-U),Z(-V),X(-10),Z(-16)); for(let u=-37;u<-12;u+=8) K.tree(X(u),Z(-23),0.7,'kt');
+    { const f=(x0,z0,x1,z1)=>{ const L=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(L/3)); for(let i=0;i<=n;i++) K.box(0.07,1.7,0.07,0x5F6B66,X(lerp(x0,x1,i/n)),0.95,Z(lerp(z0,z1,i/n))); for(const y of (HI?[0.4,0.85,1.3,1.75]:[0.7,1.7])) K.box(Math.abs(x1-x0)+0.04,0.035,Math.abs(z1-z0)+0.04,0x7F8C86,X((x0+x1)/2),y,Z((z0+z1)/2)); }; const a=ix-0.35, b=iz-0.2; f(-a,-b,a,-b); f(-a,-b,-a,b); f(a,-b,a,b); f(-a,b,29.6,b); f(36.4,b,a,b); } };
+  let KEEP=null;   /* v76: area yang harus bebas pohon acak (dipakai air mancur, taman bermain, dst.) */
   for(let gx=GRID.x0;gx<=GRID.x1;gx++) for(let gz=GRID.z0;gz<=GRID.z1;gz++){
     const cx=gx*PX, cz=gz*PZ, bw=PX-ROAD, bd=PZ-ROAD;
     plates.add(gR(bw,0.08,bd,0.35),LK(0xFFFFFF,0xD9D5CC),cx,0.04,cz,0,1,1,1,0,0,bw/2,bd/2);
     const S=sites.get(gx+','+gz);
     for(let t=-bw/2+6;t<=bw/2-6;t+=16){ lamp(cx+t,cz-bd/2+0.5,0); if(!S) lamp(cx+t,cz+bd/2-0.5,Math.PI); }
-    for(let t=-bd/2+8;t<=bd/2-8;t+=16){ lamp(cx-bw/2+0.5,cz+t,Math.PI/2); lamp(cx+bw/2-0.5,cz+t,-Math.PI/2); }
+    for(let t=-bd/2+8;t<=bd/2-8;t+=16){ if(LOOK.real&&S&&S.color&&t===-bd/2+24) continue;   /* v76: mulut parkiran toko */ lamp(cx-bw/2+0.5,cz+t,Math.PI/2); lamp(cx+bw/2-0.5,cz+t,-Math.PI/2); }
     if(S){ for(const t of [-bw/2+6,bw/2-6]) lamp(cx+t,cz+bd/2-0.5,Math.PI); continue; }
     /* v52: blok kampung (SPBU, masjid, warung) dibangun tersendiri. Isi blok aslinya tetap dibuat ke Parts buangan supaya
        pemanggilan R() sama banyak dan tata letak blok lain tidak bergeser */
     const KB=gx===KAMPUNG.gx&&gz===KAMPUNG.gz, keep=KB?[city,bldg,glass,trees,BB]:null; if(KB){ city=new Parts(); bldg=new Parts(); glass=new Parts(); trees=new Parts(); BB=new BlobBatch(); MUTE=true; }
-    const ix=bw/2-SW, iz=bd/2-SW, kind=Math.floor(R()*4);
+    const ix=bw/2-SW, iz=bd/2-SW, kind=Math.floor(R()*4), nb=CITY_BLDG.length;
     for(let t=-ix+4;t<=ix-4;t+=11){ tree(cx+t,cz-bd/2+0.9,0.6+R()*0.25); tree(cx+t,cz+bd/2-0.9,0.6+R()*0.25); }
     for(let t=-iz+6;t<=iz-6;t+=11){ tree(cx-bw/2+0.9,cz+t,0.6+R()*0.25); tree(cx+bw/2-0.9,cz+t,0.6+R()*0.25); }
+    if(LOOK.real){ const inR=(u0,v0,u1,v1)=>(x,z)=>x-cx>u0&&x-cx<u1&&z-cz>v0&&z-cz<v1, [mu,ml]=parkMirror(gx,gz), inM=(m,u0,v0,u1,v1)=>m>0?inR(u0,v0,u1,v1):inR(-u1,v0,-u0,v1), Q=kind===2?[inR(-9.5,-8,9.5,8),inM(ml,-30,7.5,-14,22),inM(ml,16,9.5,26,20),inM(mu,10,-25.5,30,-7),inM(ml,-11,20,0.5,28.5),inM(ml,-24,0,-20,9),inM(ml,19,0,23,12)]:kind===1?[inR(21.8,-6,37.4,11.8),inR(25,-23.5,34,-10.2),inR(24,8,35,22)]:[]; KEEP=(x,z)=>Q.some(f=>f(x,z)); }
     if(kind===0){
       const n=2+Math.floor(R()*2);
       for(let i=0;i<n;i++){ const w=14+R()*8, d=12+R()*6, h=8+Math.floor(R()*4)*3.2, x=cx-ix+8+w/2+i*(w+8), z=cz-6+R()*6; if(x+w/2>cx+ix-2) break;
@@ -973,8 +1083,8 @@ function buildCityView(){
         P.add(gR(w,h,d,0.15),P===glass?0xFFFFFF:wc<.5?0xFFFFFF:0xE6ECFB,x,h/2+0.08,z,0,1,1,1,0,0,w/3.2,h/3.2);
         city.box(w+0.3,0.3,d+0.3,0.08,LK(0xF2F4FA,0x8D9097),x,h+0.23,z); city.box(w*0.5,0.5,0.6,0.1,LK(0x3463F2,0x41546E),x,1.8,z+d/2+0.3); roofStuff(x,z,h+0.38,w,d);
         BB.add(w+5,d+5,x,z,0.1,true); }
-      for(let i=0;i<8;i++) addCar(city,pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B],R),cx-ix+6+i*3.1,cz+iz-5,0);
-      for(let i=0;i<=8;i++) city.box(0.08,0.01,4.8,0,0xFFFFFF,cx-ix+4.45+i*3.1,0.1,cz+iz-5);
+      for(let i=0;i<8;i++){ const c=pick([0xF3F5FB,0x2E5BFF,0x9AA4C2,0x3B4A7A,0xE0573B],R); if(!LOOK.real) addCar(city,c,cx-ix+6+i*3.1,cz+iz-5,0); }
+      if(!LOOK.real) for(let i=0;i<=8;i++) city.box(0.08,0.01,4.8,0,0xFFFFFF,cx-ix+4.45+i*3.1,0.1,cz+iz-5);
     } else if(kind===1){
       for(let i=0;i<3;i++){ const w=10, d=26+R()*6, h=12+Math.floor(R()*4)*3.2, x=cx-ix+8+i*16, z=cz;
         if(!MUTE) CITY_BLDG.push([x,z,w,d]); const wc=R(); if(LOOK.real){ cityLawn(city,trees,x,z,w,d,2.2); cityBldg(city,bldg,glass,x,z,w,h,d,'apt'); { const c0=city; city=new Parts(); roofStuff(x,z,0,w,d); city=c0; } BB.add(w+6,d+6,x,z,0.1,true); continue; }
@@ -984,8 +1094,8 @@ function buildCityView(){
     } else if(kind===2){
       city.box(ix*2,0.06,iz*2,1.5,0xDCF2E5,cx,0.1,cz);
       city.box(ix*2-4,0.05,2.4,1,0xF4F6FB,cx,0.12,cz); city.box(2.4,0.05,iz*2-4,1,0xF4F6FB,cx,0.12,cz);
-      city.box(12,0.05,8,3.5,0xA9C8F5,cx+ix*0.45,0.13,cz-iz*0.5); city.box(12.6,0.1,8.6,3.7,0xE6EBF6,cx+ix*0.45,0.11,cz-iz*0.5);
-      for(let i=0;i<4;i++) bench(cx-6+i*4,cz+2.2,Math.PI);
+      if(!LOOK.real){ city.box(12,0.05,8,3.5,0xA9C8F5,cx+ix*0.45,0.13,cz-iz*0.5); city.box(12.6,0.1,8.6,3.7,0xE6EBF6,cx+ix*0.45,0.11,cz-iz*0.5); }
+      if(!LOOK.real) for(let i=0;i<4;i++) bench(cx-6+i*4,cz+2.2,Math.PI);
       for(let i=0;i<22;i++){ const x=cx-ix+3+R()*(ix*2-6), z=cz-iz+3+R()*(iz*2-6); if(Math.abs(x-cx)<2.5||Math.abs(z-cz)<2.5) continue; if(Math.abs(x-cx-ix*0.45)<8&&Math.abs(z-cz+iz*0.5)<6) continue; tree(x,z,0.75+R()*0.5); }
     } else {
       for(let i=0;i<4;i++){ const x=cx-ix+8+i*5.5, z=cz-8; city.add(gCyl(2.4,10,16),0xF1F4FA,x,5.1,z); city.add(gHemi(2.4,12),0xE6EBF6,x,10.1,z); city.box(0.3,10,0.3,0.05,0x9AA3BA,x+2.5,5,z); BB.add(7,7,x,z,0.1);
@@ -996,8 +1106,9 @@ function buildCityView(){
         c(w+0.12,0.9,d+0.12,0x9A978F,0,0.5,0); for(let i=0;i<4;i++){ const px=-w/2+4.2+i*7.2; c(3.4,3.2,0.1,0x7E8C99,px,1.7,d/2+0.04); for(let k=0;k<(HI?7:3);k++) c(3.3,0.04,0.03,0x67747F,px,0.5+k*(HI?0.42:0.9),d/2+0.1); c(3.8,0.14,1.1,0x3F5A7A,px,3.6,d/2+0.55); for(const e of [-1.9,1.9]) c(0.14,3.4,0.16,0xE0A92E,px+e,1.75,d/2+0.08); c(1.8,0.6,0.06,0x3E5266,px+3.6>w/2-1?px-3.2:px+3.6,4.2,d/2+0.02); }
         for(let i=0;i<=6;i++) for(const e of [-1,1]) c(0.22,5,0.16,0xBDB8AD,-w/2+0.2+i*(w-0.4)/6,2.55,e*(d/2+0.05)); for(let i=0;i<5;i++) for(const e of [-1,1]) c(0.06,0.7,1.6,0x3E5266,e*(w/2+0.02),4.0,-d/2+1.8+i*3.1);
         c(w+0.2,0.7,d*0.16,0x9DA2A8,0,5.75,0,0.05); c(w+0.4,0.12,d*0.2,0x7F858C,0,6.15,0); for(let i=0;i<6;i++) for(const e of [-1,1]) turbine(city,x-w/2+3+i*4.8,5.4,z+e*d*0.3); for(let i=0;i<4;i++) c(1.1,0.05,d*0.3,0xBFD0DA,-w/2+5.4+i*6.4,5.43,d*0.3); } 
-      for(let i=0;i<5;i++) addCar(city,pick([0xF3F5FB,0x9AA4C2,0x3B4A7A],R),x-w/2+3+i*3,z+d/2+4,0);
+      for(let i=0;i<5;i++){ const c=pick([0xF3F5FB,0x9AA4C2,0x3B4A7A],R); if(!LOOK.real) addCar(city,c,x-w/2+3+i*3,z+d/2+4,0); }
     }
+    KEEP=null; if(LOOK.real&&!MUTE) blockYard(gx,gz,cx,cz,kind,CITY_BLDG.slice(nb));
     if(KB){ [city,bldg,glass,trees,BB]=keep; MUTE=false; buildKampung(g,city,trees,BB,lamp); }
   }
   /* signals at car intersections */
@@ -1302,7 +1413,7 @@ function buildCityView(){
     const sm=SG.build(.55,false,atlas); sm.material.side=THREE.FrontSide; g.add(sm); View.clutter.push(sm);
   }
   g.add(noTheme(L.build(.9,false))); g.add(plates.build(.9,false,paveTex)); const c0=g.children.length; g.add(city.build(.75)); { const bm=bldg.build(.6,true,LOOK.real?WIN4().map:windowTex); bm.material.emissive=C(LOOK.real?0xFFFFFF:0xFFD49A); bm.material.emissiveMap=LOOK.real?WIN4().glow:windowTex; bm.material.emissiveIntensity=0; View.nightMats.push({m:bm.material,max:LOOK.real?0.8:0.95}); g.add(bm); }
-  { const gl=glass.build(.25,true,LOOK.real?PANE4().map:glassTex); if(LOOK.real){ gl.material.emissive=C(0xFFFFFF); gl.material.emissiveMap=PANE4().glow; gl.material.emissiveIntensity=0; View.nightMats.push({m:gl.material,max:0.75}); } g.add(gl); } g.add(trees.build(.8)); BB.build(g); View.clutter.push(...g.children.slice(c0));
+  { const gl=glass.build(.25,true,LOOK.real?PANE4().map:glassTex); if(LOOK.real){ gl.material.emissive=C(0xFFFFFF); gl.material.emissiveMap=PANE4().glow; gl.material.emissiveIntensity=0; View.nightMats.push({m:gl.material,max:0.75}); } g.add(gl); } g.add(trees.build(.8)); if(!WT.empty){ const wm=WT.build(.12,false); wm.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.12,metalness:.1}); g.add(wm); } BB.build(g); View.clutter.push(...g.children.slice(c0));
   return g;
 }
 
