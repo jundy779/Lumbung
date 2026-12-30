@@ -2,9 +2,23 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 77.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 79.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v79 (30 Des 2026), jalan (hanya View, sidik jari sama dengan v78)**:
+- d_part1 sebelum `buildCityView`: `sweep(pts,sec,{closed,caps})` menyapu penampang `[[geser,tinggi],…]` sepanjang titik `[x,y,z]` (geser > 0 = kiri arah jalur, tulis dari kecil ke besar supaya menghadap atas/luar, `sec` boleh fungsi). `rpath(pts,r,closed)` membulatkan sudut dan mencatat `cor`; `gFillet(c)` = juring aspal di sudut; `cutPath`, `pathLen`, `kerbBW`, `gTurnArrow`. **Benda menerus di tikungan (jalan, kerb, pagar, marka) pakai `sweep`, jangan deretan kotak.** Penampang siap pakai `S_KERB/S_WALK/S_LINE/S_RAIL/S_NJ`; jalur trotoar & pagar ditulis dengan lahan di KIRI.
+- `RC=3,4` (jari-jari sudut simpang), `RC2=5,5` (mulut Jl. Penghubung), `ARM(x,z,sisi)` = lengan simpang yang ada jalannya (dipakai zebra & `buildPedSignals`). Tiang lampu di `ROAD/2+2,1`; titik tunggu penyeberang (`xingPts`) berada 1,1 m di belakang kerb lurus, jadi `RC` jangan di atas ±4.
+- Pelat blok = `ShapeGeometry` di y 0,08, kerb 0,115 (di bawah mulut parkiran 0,125). Sisi yang dilewati truk (`flat`: gudang & toko selatan/utara/barat, kampung utara) memakai kerb rata 0,086. Trotoar luar kota: daftar jalur `P` di blok jalan lingkar.
+- `runs(P,step,syarat,peta)` memotong jalur `RAMPS` jadi titik untuk `sweep`. Tinggi permukaan jalan: 0,04 < mulut simpang arteri 0,0425 < tambalan 0,0475 < bekas roda 0,0495 < marka 0,05.
+- Blok "v79" setelah rambu tol: bahu kerikil (`shoulderTex`, alphaTest), plaza tol, tambalan/tutup got (`hsh`), bekas roda (`trackTex79`, tembus pandang, hanya `HI`). Tambalan & bekas roda masuk `View.clutter`.
+
+**Perubahan v78 (30 Des 2026), stasiun & kereta KRL (hanya View/UI, sidik jari sama dengan v77)**:
+- d_part2 sebelum `buildRailView`: `twoFace(w,h,d)` (papan dua muka, tulisan tidak terbalik), `trackTex` (kerikil + bantalan, 1,4 m × 6,6 m per ulangan), `hallTex(malam)` (isi lantai tiket, ulangan 14 m), `thinBox(P)` (membungkus `P.box`: lembar < 7 cm, dan di HP semua sudut < 0,1, tanpa pembulatan), `krlParts(L,b)` → `{car(P,cab),lamps(P,depan)}`. Hidung kabin `nose(y)` linear supaya kaca & pita bidang datar. Titik tetap: `ST_DOORX`, lebar sisi 1,45–1,51, atap 4,05 dan pantograf 5,1 di atas `RAIL.top`. **Tanpa logo operator kereta.**
+- `R.mid/cab/win/leaves[].im/head/tail` kini `InstPool` (pakai `.set(i,m)`), jadi ikut pemangkasan layar. `R.head`/`R.tail` = lampu kabin terdepan/belakang per rangkaian.
+- Layar jadwal: `STN.pids[k].set([jalur,jam,tujuan,status])` menggambar ulang kanvas hanya saat isinya berubah; diisi `pidsTick` (tiap 0,5 dtk, dari `syncRail`) lewat `pidsRows`. Teks baru di sini wajib masuk `stationTexts()` + entri EN.
+- `motoParts(B,D)` (d_part1) = motor tanpa pengendara, dipakai `buildParked(list,clutter)`, parkiran stasiun (`clutter=false`, tetap tampil di Tampilan Bersih), dan ojek.
+- Plaza memakai `yardKit` (gaya realistis), jadi bangku & penghalangnya masuk `YARD` dan warga `LIFE` memakainya. Rute `stPlazaDest`, ojek (z −47,1 / −52,6), dan x −12,2 wajib bebas benda.
 
 **Perubahan v77 (30 Des 2026), warga di taman & halaman blok kota (hanya View/UI, sidik jari sama dengan v76)**:
 - d_part1 `YARD={obs,way,seat,play,court,pts,ng}` diisi `yardKit` saat halaman dibangun (koordinat dunia): `solid(x,z,hx,hz,lonjong)` = penghalang jalan kaki, `way` = setapak/paving, `seat {t,g,x,z,h,y}` (`t`: bangku, kafe, gazebo, berdiri, orangtua; `g` = kelompok duduk), `play`, `court`, `pts`. **Benda halaman baru yang tidak boleh ditembus wajib `K.solid`** (alat `yardKit` lain sudah memanggilnya sendiri). Ayunan & papan jungkat-jungkit tidak lagi di Parts statis. Pagar lapangan punya pintu di sisi selatan (x +4,55..+6,55). Kubah panjat di x −1,5.

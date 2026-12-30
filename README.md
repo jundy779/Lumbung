@@ -401,6 +401,8 @@ Sejak v45:
 - [x] Forklift, gedung, dan pohon dibentuk ulang, daun bergoyang mengikuti angin · v75
 - [x] Halaman blok kota: parkiran, taman, lapangan, kolam, setapak · v76
 - [x] Warga di taman: bermain, piknik, basket & futsal, jalan sore · v77
+- [x] Stasiun & kereta KRL model baru, layar jadwal peron, plaza hijau · v78
+- [x] Jalan, persimpangan, gerbang tol, dan simpang susun dirapikan, trotoar tepi kota, bahu jalan · v79
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript
 

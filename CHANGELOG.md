@@ -1,5 +1,28 @@
 # Changelog
 
+## v79 · 30 Des 2026
+Jalan kota, arteri, tol, dan simpang susun dirapikan. Jalur kendaraan dan simulasi tidak berubah (sidik jari sama dengan v78).
+
+- **Persimpangan:** sudutnya membulat dengan kerb hitam putih, jadi truk yang belok tidak lagi melewati sudut trotoar yang lancip. Garis tepi terputus di mulut simpang, garis henti tidak dobel, dan pergantian warna aspal tepat di garis henti.
+- **Panah belok:** satu marka bercabang, dulu tiga panah lepas yang bertumpuk.
+- **Trotoar tepi kota:** trotoar menerus di sisi luar kota dan sepanjang Jl. Lingkar Utara, lengkap dengan saluran air bertutup. Lampu merah dan ujung zebra tidak lagi di atas rumput. Zebra di lengan simpang yang tidak ada jalannya dihapus.
+- **Bahu jalan:** kerikil di pinggir jalan luar kota, Jl. Penghubung, dan jalan lokal Citeureup. Jalan luar kota kini punya garis tepi.
+- **Gerbang Tol Jagorawi:** palang utuh (dulu potongannya melintang dan tampak terputus-putus), pembatas beton sepanjang plaza, garis tepi, garis tengah, pita penggaduh, dan bantalan benturan di ujung median.
+- **Simpang Susun Citeureup:** ramp, lantai jembatan, dan tembok pembatas menerus mengikuti lengkung, celah rumput di ramp hilang, pagar pengaman berprofil W.
+- **Jl. Penghubung Pabrik:** tikungannya melengkung dan bergaris tepi, dulu sudut 90 derajat.
+- **Permukaan:** tambalan aspal, tutup got, dan tali air. Bekas roda tipis di tiap lajur hanya tampil di laptop.
+
+## v78 · 30 Des 2026
+Stasiun Cibinong dan kereta KRL dibangun ulang tampilannya. Jadwal kereta dan simulasi gudang tidak berubah (sidik jari sama dengan v77).
+
+- **Kereta baru:** badan baja melengkung dengan pita merah dan kuning, hidung kabin membulat berkaca hitam, lampu depan putih dan lampu belakang merah, AC atap, roda dan kotak alat di kolong, sambungan antargerbong, dan pantograf yang menyentuh kawat. Rancangan sendiri, tanpa logo operator.
+- **Rel:** kerikil, bantalan beton, dan rel baja. Tiang jalur layang di luar stasiun berkepala melebar.
+- **Peron:** layar jadwal yang menghitung mundur kedatangan kereta, garis antre di tiap pintu, mesin minuman, papan peta jalur, tempat sampah terpilah, APAR, kamera pengawas, dan bangku baru.
+- **Lantai tiket:** dari luar kaca terlihat gerbang tap, loket, dan orang. Malam hari ruangannya menyala.
+- **Plaza:** bak pohon dan bunga, pita paving, jalur pemandu, tonggak pembatas, gerobak beretalase, serta motor parkir dan ojek model baru. Warga ikut duduk di bangkunya.
+- **Perbaikan:** nama stasiun tidak lagi terpotong tiang jendela, tulisan papan gantung tidak lagi tergencet atau terbalik dari belakang.
+- **Beban:** gerbong di luar layar tidak lagi digambar.
+
 ## v77 · 30 Des 2026
 Taman dan halaman blok kota sekarang ada penghuninya. Simulasi tidak berubah (sidik jari sama dengan v76).
 

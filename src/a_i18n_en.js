@@ -409,6 +409,7 @@ Object.assign(I18N_EN,{
   'Awal Jalan Tol':'Toll Road Begins','Akhir Jalan Tol':'Toll Road Ends','Truk & bus':'Trucks & buses','Gunakan lajur kiri':'Keep to the left lane','Siapkan kartu uang elektronik':'Have your e-money card ready','Masuk Tol Jagorawi':'Entering Jagorawi Toll Road',
   'Bay {0} dialihkan ke {1} yang sudah menunggu di area tunggu':'Bay {0} reassigned to {1}, already waiting in the holding area','Dari {0}':'From {0}','sedang dimuat':'loading now','lalu masuk Tol Jagorawi':'then onto the Jagorawi Toll Road','via Tol Jagorawi':'via the Jagorawi Toll Road',
   'luar kota via Tol Jagorawi':'out of town via Jagorawi Toll Road','Memuat ulang peta dengan gaya {0}…':'Reloading the map in {0} style…','realistis':'realistic','klasik':'classic',
+  /* v78 */ 'Jakarta Kota':'Jakarta Kota','Jalur {0}':'Track {0}','Tidak beroperasi':'Not in service','Silakan naik':'Now boarding','Pintu segera ditutup':'Doors closing soon','Kereta masuk peron':'Train arriving','Tiba < 1 mnt':'Arriving < 1 min','Tiba {0} mnt lagi':'Arriving in {0} min',
   /* v77 */ 'Anak-anak bermain di taman':'Children playing in the park','Ayunan, perosotan, dan jungkat-jungkit':'Swings, a slide, and a seesaw','Main futsal di halaman kantor':'Futsal game outside the offices',
   'Main basket di halaman kantor':'Basketball game outside the offices','Merah {0} · Biru {1}':'Red {0} · Blue {1}',
   /* v74 */ 'Lipat panel':'Collapse panel','Buka panel':'Expand panel','Lipat pelacakan':'Collapse tracking','Buka pelacakan':'Expand tracking',
