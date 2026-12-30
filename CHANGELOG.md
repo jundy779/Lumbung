@@ -1,5 +1,27 @@
 # Changelog
 
+## v81 · 30 Des 2026
+Desa dan sawah di pinggir kota sekarang berpenghuni. Simulasi tidak berubah (sidik jari sama dengan v80).
+
+- **Sawah:** padi punya tinggi dan rumpun, sebagian menguning siap panen, petak berair berisi bibit, pematang berumput, saluran air berbibir semen, saung, orang-orangan sawah, tali berbendera, dan tumpukan jerami.
+- **Kampung:** jalan beton antar-rumah, pagar hidup dan pagar bambu, tiang listrik berlampu, pos ronda, mushola, kolam ikan, kebun sayur, kandang kambing, jemuran gabah, jemuran baju, serta motor dan mobil warga.
+- **Kegiatan:** petani menanam, memanen, mencangkul, dan memanggul gabah; kerbau membajak; bebek digembalakan; kuntul mencari makan lalu terbang; anak-anak main layang-layang; warga berjalan, mengobrol, dan memancing; ayam mematuk.
+- **Mengikuti jam dan cuaca:** tengah hari sebagian petani istirahat di saung, saat hujan sawah kosong, malam hari pos ronda terisi.
+- **Mode sinematik:** empat adegan baru di sawah.
+- **Perbaikan:** rumah tani tidak lagi berdiri di tengah padi atau air; petaknya jadi halaman.
+
+## v80 · 30 Des 2026
+Masjid, SPBU, warung, dan tiga pabrik Citeureup dibangun ulang tampilannya. Simulasi tidak berubah (sidik jari sama dengan v79).
+
+- **Masjid Al-Hikmah:** kubah berubin hijau emas dengan bulan sabit, jendela lengkung berkisi yang menyala malam hari, portal dan pintu kayu, serambi bertiang lengkung, menara berbalkon, gapura, pagar besi, beduk, rak sandal, tempat wudu berkeran, dan halaman bertaman.
+- **SPBU:** kanopi beratap baja dengan panel surya dan lis lampu, pompa dengan layar, tiga nozel, dan selang, pelindung tiang, parit minyak, serta tutup tangki pendam. Minimarketnya berdinding kaca, ada musala kecil, AC, dan rak tabung gas.
+- **Warung & rumah:** atap seng miring warna-warni, tenda bergaris, etalase, papan nama di atas atap, buah dan jajanan. Atap rumah warga bergenteng.
+- **PBK-01:** atap gergaji berkaca, silo baja bergelombang dengan anjungan, cerobong bertangga, dan kantor dua lantai.
+- **PBK-02:** menara pemanas berangka baja dengan siklon, tanur putar panjang, silo beton berpagar, dan galeri ban berjalan.
+- **PBK-03:** atap pelana dengan panel surya, tangki baja tahan karat dengan anjungan dan pipa, ruang ketel, dan menara pendingin.
+- **Semua pabrik:** dinding dan atap baja bergelombang, jendela pita yang menyala malam hari, kanopi dan nomor dock, pintu gulung, talang, dan hidran.
+- **Perbaikan:** papan nama pabrik pangan tidak lagi terpotong atap, garis berkedip di tepi atap pabrik hilang, dan papan nama kampung ikut hilang di Tampilan Bersih.
+
 ## v79 · 30 Des 2026
 Jalan kota, arteri, tol, dan simpang susun dirapikan. Jalur kendaraan dan simulasi tidak berubah (sidik jari sama dengan v78).
 

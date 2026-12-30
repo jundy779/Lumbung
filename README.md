@@ -403,6 +403,8 @@ Sejak v45:
 - [x] Warga di taman: bermain, piknik, basket & futsal, jalan sore · v77
 - [x] Stasiun & kereta KRL model baru, layar jadwal peron, plaza hijau · v78
 - [x] Jalan, persimpangan, gerbang tol, dan simpang susun dirapikan, trotoar tepi kota, bahu jalan · v79
+- [x] Masjid, SPBU, warung, dan tiga pabrik Citeureup model baru · v80
+- [x] Desa dan sawah hidup: petani, kerbau, bebek, layang-layang, jalan kampung · v81
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript
 

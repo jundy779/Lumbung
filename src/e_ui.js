@@ -791,7 +791,7 @@ function cineCandidates(){
     const sup=s.people.find(p=>p.role==='Pengawas dock'); if(sup&&sup.pose) c.push({key:sup.id,score:3,rec:sup,zoom:3.1,phi:0.42,title:`${sup.name}`,sub:`${sup.doing} · ${s.name}`});
     c.push({key:s.id,score:2,rec:s,zoom:0.95,phi:0.72,title:s.name,sub:`${s.type} · ${siteNumbers(s).docked} truk di dock`});
   }
-  c.push(...lifeShots());   /* v77 */
+  c.push(...lifeShots(),...desaShots());   /* v77 */
   /* v52: kampung: SPBU, warung, sholat berjamaah */
   { const K=KAMPUNG, S=sholatNow(), kp=Store.all('people').filter(p=>p.kp);
     if(S&&kp.some(p=>/^Sholat/.test(p.doing))) c.push({key:'masjid',score:6,pos:new THREE.Vector3(K.cx+24,0,K.cz+6),zoom:1.9,phi:0.55,title:`Sholat ${S.n} berjamaah`,sub:'Masjid Al-Hikmah · warga, pedagang, dan petugas SPBU'});
@@ -1091,7 +1091,7 @@ await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'M
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
 await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); buildParked(); bindEntities(); initWeatherFX(); tileInit();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,LIFE,YARD,lfPath,syncLife,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,DESA,DS,dsSubj,desaShots,worldPos,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,LIFE,YARD,lfPath,syncLife,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 /* v74: laptop langsung menampilkan kota; HP & perangkat ringan mulai dari Tampilan Bersih. Kunci lama 'lumbung.clean' terisi '1' otomatis
    sejak kunjungan pertama, jadi hanya nilai '0' (pasti pilihan pengguna) yang masih dihormati. */

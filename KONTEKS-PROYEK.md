@@ -365,6 +365,10 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Selesai (v79):** jalan, persimpangan, Gerbang Tol Jagorawi, Simpang Susun Citeureup, trotoar tepi kota, dan bahu jalan dirapikan (hanya lapis View). Rincian di CHANGELOG dan CLAUDE.md.
 
+**Selesai (v80):** Masjid Al-Hikmah, SPBU, warung, rumah kampung, dan tiga pabrik Citeureup dibangun ulang (hanya lapis View, gaya realistis; gaya klasik tetap). Rincian di CHANGELOG dan CLAUDE.md.
+
+**Selesai (v81):** Desa dan sawah di pinggir kota diisi bangunan kecil, jalan kampung, warga, dan hewan (hanya lapis View, gaya realistis). Rincian di CHANGELOG dan CLAUDE.md.
+
 **Selesai (v77):** taman, kafe, dan lapangan di blok kota diisi warga yang ikut jam & cuaca (hanya lapis View). Rincian di CHANGELOG dan CLAUDE.md.
 
 **Selesai (v76):** halaman blok kota, toko, dan gudang diisi parkiran, taman, dan setapak (hanya lapis View). Rincian di CHANGELOG dan CLAUDE.md.
