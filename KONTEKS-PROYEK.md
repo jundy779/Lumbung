@@ -357,6 +357,10 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Ditutup (v62.1):** pallet jack BGR-02 menyerempet jack lain saat berputar keluar parkir (`xdGo` `clear` diperlebar ke 3,6 m arah barat). Muncul di regresi pertama v62 seed `20 42 cycle`, dimunculkan ulang dari kode saat itu, lalu dipastikan hilang.
 
+**Selesai (v74):** kota tampil bawaan di laptop, panel lipat, pemangkasan semua objek di luar layar (hanya lapis View/UI, sidik jari sama dengan v73). Rincian di CHANGELOG dan CLAUDE.md.
+
+**Selesai (v75):** model forklift, gedung kota, gudang, toko, rumah, dan pohon berdaun (hanya lapis View, sidik jari sama dengan v74). Rincian di CHANGELOG dan CLAUDE.md.
+
 **Selesai (v73):** Three.js r128 → r188, tanpa CDN (hanya lapis View, sidik jari sama dengan v72). Rincian di CHANGELOG dan CLAUDE.md.
 
 **Selesai (v72):** model kendaraan & orang dari profil, pemangkasan petak desa di luar layar, panel tanpa gambar ulang (hanya lapis View/UI, sidik jari sama dengan v71). Rincian di CHANGELOG dan CLAUDE.md.

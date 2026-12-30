@@ -1,5 +1,24 @@
 # Changelog
 
+## v75 · 30 Des 2026
+Forklift, gedung, dan pohon kini sehalus truk dan mobil v72. Simulasi tidak berubah (sidik jari sama dengan v74).
+
+- **Forklift dibentuk ulang:** pemberat belakang membulat, tiang angkat bersilinder hidrolik dan rantai, garpu yang menipis ke ujung, sandaran beban, lampu, kursi, setir, dan operator yang benar-benar duduk memegang setir. Reach truck, pallet jack, robot rak, dan AGV ikut.
+- **Pohon berdaun:** kanopi, pelepah kelapa, daun pisang, bambu, dan cemara memakai lembar daun, dan bergoyang mengikuti angin cuaca. Mode Ringan tetap memakai bentuk sederhana.
+- **Gedung kota:** empat gaya (apartemen berbalkon, sirip beton, kisi peneduh, dinding kaca), lobi kaca, kanopi, parapet, tandon air, AC atap, taman kecil. Malam hari hanya sebagian jendela yang menyala.
+- **Gudang, toko, dan rumah:** ventilator turbin, lampu dinding, tangga atap, alas beton, atap bening; fasad mal dan supermarket berjendela dengan pintu masuk; rumah desa beratap genteng dengan teras.
+- Perbaikan: pohon dulu setengah tembus pandang karena berbagi material dengan pagar pabrik.
+- Perbaikan: warna aksen toko dulu dikonversi dua kali, jadi ungu Nusantara Plaza tampil biru tua.
+
+## v74 · 29 Des 2026
+Kota langsung tampil di laptop, layar kecil lebih lega, dan beban gambar jauh lebih ringan. Simulasi tidak berubah (sidik jari sama dengan v73).
+
+- **Kota langsung tampil di laptop** pada kunjungan pertama, dengan kamera sedikit mundur supaya jalan ikut terlihat. HP dan perangkat ringan tetap mulai dari Tampilan Bersih. Pilihan pengguna diingat.
+- **Kartu Pelacakan dan panel detail bisa dilipat.** Di layar sempit atau pendek kartu Pelacakan terlipat sejak awal. Memilih objek membuka panelnya lagi.
+- **Bilah tombol peta** di layar pendek diringkas (tombol ··· membuka sisanya dalam dua kolom), jadi tidak lagi tertimpa kartu Pelacakan.
+- Tombol zoom tidak lagi tertutup bilah "Di dalam gudang" di laptop.
+- **Hanya yang terlihat kamera yang digambar:** palet, rak, orang, kendaraan, jalan, tol, dan halaman gudang. Di layar awal ukuran HP (Tampilan Bersih) segitiga per frame turun 81% (1,86 juta → 0,35 juta, tanpa bayangan). Gambarnya sama piksel per piksel di 27 pemandangan uji.
+
 ## v73 · 28 Des 2026
 Mesin 3D naik dari Three.js r128 ke r188. Simulasi tidak berubah (sidik jari sama dengan v72).
 

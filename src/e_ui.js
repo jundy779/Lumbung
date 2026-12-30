@@ -59,6 +59,8 @@ const IC={
   focus:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
   open:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg>',
   code:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>',
+  foldUp:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 15 6-6 6 6"/></svg>',
+  foldDn:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>',
   chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg>',
   check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>',
   doc:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>',
@@ -131,7 +133,7 @@ function palletWhere(p){ const L=p.location||{}; if(L.type==='slot'){ const sl=S
   return '—'; }
 function header(icon,cls,small,title,sub,extra=''){
   return `<div class="dh"><div class="dic ${cls}">${icon}</div><div><small>${esc(small)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>
-  <div class="acts">${extra}<button data-act="data" aria-pressed="${showData}" aria-label="Lihat data mentah" title="Data mentah (JSON)" class="${showData?'on':''}">${IC.code}</button><button data-act="focus" aria-label="Fokus" title="Fokus">${IC.focus}</button>${sel||document.body.classList.contains('site-sheet')?`<button data-act="close" aria-label="Tutup" title="Tutup">${IC.close}</button>`:''}</div></div>`;
+  <div class="acts">${extra}<button data-act="data" aria-pressed="${showData}" aria-label="Lihat data mentah" title="Data mentah (JSON)" class="${showData?'on':''}">${IC.code}</button><button data-act="fold" class="foldbtn" aria-expanded="${!FOLD.detail}" aria-label="${FOLD.detail?'Buka panel':'Lipat panel'}" title="${FOLD.detail?'Buka panel':'Lipat panel'}">${FOLD.detail?IC.foldDn:IC.foldUp}</button><button data-act="focus" aria-label="Fokus" title="Fokus">${IC.focus}</button>${sel||document.body.classList.contains('site-sheet')?`<button data-act="close" aria-label="Tutup" title="Tutup">${IC.close}</button>`:''}</div></div>`;
 }
 const dataBlock=rec=>showData?`<div class="rawdata"><div class="rawh"><b>Store.${Store.tableOf(rec)}</b><small>record yang dibaca tampilan 3D &amp; panel ini</small></div><pre data-noi18n>${JSON.stringify(publicRecord(rec),null,2).replace(/</g,'&lt;')}</pre></div>`:'';
 /* v72: panel dirender tiap 0,5 dtk. HTML yang sama tidak ditulis ulang: tidak ada parsing & layout ulang, dan elemen di bawah jari tidak diganti */
@@ -265,12 +267,18 @@ $('#detail').addEventListener('click',ev=>{
   const l=ev.target.closest('[data-sel]'); if(l){ select(Store.find(l.dataset.sel),true); return; }
   const b=ev.target.closest('[data-act]'); if(!b) return;
   if(b.dataset.act==='close') select(null);
+  else if(b.dataset.act==='fold') setFold('detail',!FOLD.detail);
   else if(b.dataset.act==='data'){ showData=!showData; renderDetail(); }
   else if(b.dataset.act==='bay'&&sel&&sel.bay) select(sel.bay,true);
   else { const p=sel&&sel.kind!=='shipment'?worldPos(sel):siteHome(active); flyTo(p,Math.max(cam.zoomGoal,1.6)); if(sel&&['truck','forklift','person'].includes(sel.kind)) follow=true; }
 });
 function focusTruck(){ const s=S_(); if(sel&&sel.kind==='truck'&&sel.state!=='parked'&&sel.siteId===s.id) return sel;
   return s.trucks.find(t=>t.state==='docked')||s.trucks.find(t=>['approach','prep','reverse'].includes(t.state))||s.trucks.find(t=>t.state!=='parked'); }
+/* v74: kartu Pelacakan & panel detail bisa dilipat (laptop). Di layar sempit/pendek kartu Pelacakan terlipat sejak awal */
+const FOLD={track:matchMedia('(max-width:1280px),(max-height:820px)').matches,detail:false};
+for(const k in FOLD) try{ const v=localStorage.getItem('lumbung.lipat.'+k); if(v) FOLD[k]=v==='1'; }catch(_){}
+function setFold(k,on,quiet){ FOLD[k]=on; document.body.classList.toggle('fold-'+k,on); if(!quiet) try{ localStorage.setItem('lumbung.lipat.'+k,on?'1':'0'); }catch(_){} uiBoxT=0; if(k==='track') renderTrack(); else renderDetail(); }
+for(const k in FOLD) document.body.classList.toggle('fold-'+k,FOLD[k]);
 function renderTrack(){
   const s=S_(), t=focusTruck(); if(!t) return;
   const load=t.mode==='load';
@@ -280,11 +288,12 @@ function renderTrack(){
   const cur = load ? (pre?1: t.state==='docked'?2:3) : (pre?3: t.state==='docked'?4:5);
   const lbl=i=>(i===cur&&((load&&i===2)||(!load&&i===4)))?`${names[i]} ${t.done}/${t.total}`:names[i];
   const meta=t.bay?`${s.id} · ${t.bay.label} · ${t.state==='docked'?Math.max(1,(t.total-t.done)*3)+' mnt lagi':'tiba ±'+Math.max(1,truckEta(t))+' mnt'}`:t.state==='away'?`Tiba ±${truckEta(t)} mnt`:t.state==='gate'||t.state==='yard_wait'?`${s.id} · ${qText(t)}`:s.id;
-  setHTML($('#track'),`<div class="main"><div class="h"><b>${IC.road} Pelacakan pengiriman</b><small>${esc(t.id)} · ${esc(t.carrier.name)}</small></div>
+  if(FOLD.track){ setHTML($('#track'),`<button class="tk-open" data-fold aria-expanded="false" aria-label="Buka pelacakan" title="Buka pelacakan">${IC.road}<b>${esc(t.id)}</b>${chip(truckStatus(t))}<span class="tk-bar"><i style="width:${Math.round(Math.min(cur,4)/4*100)}%"></i></span>${IC.foldUp}</button>`); return; }
+  setHTML($('#track'),`<div class="main"><div class="h"><b>${IC.road} Pelacakan pengiriman</b><small>${esc(t.id)} · ${esc(t.carrier.name)}</small><button class="foldbtn" data-fold aria-expanded="true" aria-label="Lipat pelacakan" title="Lipat pelacakan">${IC.foldDn}</button></div>
     <div class="steps">${names.map((n,i)=>`<div class="step ${i<cur?'done':i===cur?'now':''}"><span class="c">${i<cur?IC.check:icons[i]}</span><b>${lbl(i)}</b><small>${i<cur?'±'+minsFrom(-((cur-i)*26)):i===cur?'Sekarang':'ETA ±'+minsFrom((i-cur)*24)}</small></div>`).join('')}</div></div>
     <button class="ship" data-id="${esc(t.id)}">${img3(ICON3D.truck(),'tkimg')}<span style="flex:1;min-width:0"><b>${esc(t.ship)}</b><small>${load?'Ke':'Dari'}: ${esc(t.place)}</small>${chip(truckStatus(t))}<span class="meta" style="display:block">${esc(meta)}</span></span>${IC.chev}</button>`);
 }
-$('#track').addEventListener('click',ev=>{const b=ev.target.closest('[data-id]'); if(b) select(Store.find(b.dataset.id),true);});
+$('#track').addEventListener('click',ev=>{ if(ev.target.closest('[data-fold]')){ setFold('track',!FOLD.track); return; } const b=ev.target.closest('[data-id]'); if(b) select(Store.find(b.dataset.id),true);});
 let tab='dock';
 document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tabs [role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));renderOps();});
 function renderOps(){
@@ -573,7 +582,7 @@ function setClean(on,init){
   if(on){ cleanPrev.time=Store.clock.mode; cleanPrev.wx=Store.weather.condition; setTimeMode('siang'); setWeather('clear',true); }
   else if(!init&&cleanPrev.time){ setTimeMode(cleanPrev.time); setWeather(cleanPrev.wx,true); }
   applyClean(on); $('#cleanBtn').setAttribute('aria-pressed',on);
-  try{ localStorage.setItem('lumbung.clean',on?'1':'0'); }catch(_){}
+  if(!init) try{ localStorage.setItem('lumbung.bersih',on?'1':'0'); }catch(_){}   /* v74: hanya pilihan pengguna yang disimpan */
   refreshUI(true);
 }
 $('#cleanBtn').onclick=e=>{ e.stopPropagation(); setClean(!CLEAN); };
@@ -620,7 +629,7 @@ $('#tvq').addEventListener('input',renderTable);
 $('#tvBody').addEventListener('click',e=>{const r=e.target.closest('[data-id]'); if(!r) return; const rec=Store.find(r.dataset.id); if(!rec) return; tableOpen=false; document.body.classList.remove('table-open'); $('#viewToggle span').textContent='Tabel'; select(rec,true);});
 
 /* ---------- seleksi, kamera, menu ---------- */
-const HOME_ZOOM=()=>isMobile()?0.82:1.5; /* tampilan awal lebih dekat: truk & forklift tampil besar */
+const HOME_ZOOM=()=>isMobile()?0.82:CLEAN?1.5:0.96;   /* v74: saat kota tampil, jalan di depan gudang ikut terlihat */ /* tampilan awal lebih dekat: truk & forklift tampil besar */
 function flyTo(p,zoom,dur=0.9){ cam.flight={from:cam.target.clone(),to:p.clone(),z0:cam.zoom,z1:zoom??cam.zoomGoal,t:0,dur:reduceMotion?0.001:dur,dip:p.distanceTo(cam.target)>40}; follow=false; }
 function select(e,fly){
   if(e&&e.kind==='slot') e=e.palletId?Store.get('pallets',e.palletId):null;
@@ -628,6 +637,7 @@ function select(e,fly){
   const sid=e&&(e.kind==='site'?e.id:e.siteId);
   if(sid){ const i=SITES().findIndex(s=>s.id===sid); if(i>=0) active=i; }
   sel=(e&&e.kind!=='site')?e:null;
+  if(sel&&FOLD.detail) setFold('detail',false,true);   /* objek dipilih = panelnya dibuka */
   document.body.classList.toggle('has-sel',!!sel);
   document.body.classList.toggle('site-sheet',!!(e&&e.kind==='site'));   /* ponsel: ketuk gedung = buka ringkasan gudang + Kinerja khas */
   applySelVis(sel);
@@ -1078,11 +1088,14 @@ Store.unread=2;
 document.body.classList.toggle('lowp',LOWPOWER); document.body.classList.toggle('look-real',LOOK.real); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
 await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'Membangun kota…'); buildOutskirts();
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
-await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX();
+await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); bindEntities(); initWeatherFX(); tileInit();
 removeEventListener('keydown',holdKeys,true);
-if(QS.has("debug")) window.__L={roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
+if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
-{ let pref='1'; try{ pref=localStorage.getItem('lumbung.clean')??'1'; }catch(_){} if(pref==='1') setClean(true,true); }
+/* v74: laptop langsung menampilkan kota; HP & perangkat ringan mulai dari Tampilan Bersih. Kunci lama 'lumbung.clean' terisi '1' otomatis
+   sejak kunjungan pertama, jadi hanya nilai '0' (pasti pilihan pengguna) yang masih dihormati. */
+{ let pref=null; try{ pref=localStorage.getItem('lumbung.bersih')??(localStorage.getItem('lumbung.clean')==='0'?'0':null); }catch(_){}
+  if(pref==='1'||(pref===null&&LOWPOWER)) setClean(true,true); else if(pref===null){ setTimeMode('siang'); setWeather('clear',true); } }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
 syncView(0,performance.now());
 { const L=$('#loading'); L.classList.add('done'); setTimeout(()=>L.remove(),600); } refreshUI(true);
@@ -1398,7 +1411,8 @@ function bloomPass(mat,dst){ BLOOM.q.material=mat; renderer.setRenderTarget(dst)
 /* dipanggil sekali per frame sebelum renderFrame: menaikkan/menurunkan kekuatan dengan halus */
 function bloomTick(dt){ const n=ENV.cur?ENV.cur.n:0, want=bloomWant()&&!SIM_PAUSED;
   const tgt=want?Math.max(0,Math.min(1,(n-0.22)/0.5)):0; BLOOM.k+=(tgt-BLOOM.k)*(1-Math.exp(-dt*3)); if(BLOOM.k<0.004&&tgt===0) BLOOM.k=0; }
-function renderFrame(){ if(TILED.length&&!CLEAN){ camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); tileCull(_frus.setFromProjectionMatrix(_fm4)); }   /* v72: hanya desa & pohon yang terlihat */
+function renderFrame(){ camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_fm4);
+  if(TILED.length&&!CLEAN) tileCull(_frus); poolCull(_frus); meshCull(_frus);   /* v72 & v74: hanya yang terlihat kamera yang dikirim ke GPU */
   const s=BLOOM.k; renderer.setRenderTarget(null); renderer.render(scene,camera); if(s<=0.004) return;
   if(!BLOOM.q) bloomInit(); renderer.getDrawingBufferSize(BLOOM.v); const W=BLOOM.v.x|0, H=BLOOM.v.y|0;
   if(W!==BLOOM.w||H!==BLOOM.h){ BLOOM.w=W; BLOOM.h=H; if(BLOOM.rt) BLOOM.rt.dispose(); BLOOM.rt=new THREE.FramebufferTexture(W,H); BLOOM.rt.minFilter=BLOOM.rt.magFilter=THREE.LinearFilter; const w2=Math.max(1,W>>1), h2=Math.max(1,H>>1), w4=Math.max(1,W>>2), h4=Math.max(1,H>>2);
@@ -1567,7 +1581,7 @@ addEventListener('keydown',e=>{
     keyPan(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0,k==='ArrowUp'?1:k==='ArrowDown'?-1:0); return; }
   if(k==='c'&&cine.on){ e.preventDefault(); stopCine(); return; }
   if(k==='u'||k==='x'){ e.preventDefault(); lpRun(k==='u'?'pdf':'xlsx',null); return; }
-  const sel_=KEY_BTN[k]; if(!sel_) return; const b=$(sel_); if(!b||b.disabled||!b.offsetParent) return; e.preventDefault(); b.click(); });
+  const sel_=KEY_BTN[k]; if(!sel_) return; const b=$(sel_); if(!b||b.disabled||!(b.offsetParent||(b.matches('.mapctl [data-x]')&&$('.mapctl').offsetHeight))) return;   e.preventDefault(); b.click(); });   /* v74: tombol yang tersimpan di balik ··· tetap punya pintasan */
 for(const [k,s_] of Object.entries(KEY_BTN)){ const b=$(s_); if(b) b.setAttribute('aria-keyshortcuts',k.toUpperCase()); }
 [['#zIn','+'],['#zOut','-'],['#photoBtn','P'],['#soundBtn','M'],['#q','/']].forEach(([s_,k])=>{ const b=$(s_); if(b) b.setAttribute('aria-keyshortcuts',k); });
 /* pengunjung pertama: tur dibuka otomatis setelah dunia siap (tidak saat uji mandiri, putar ulang, atau mode foto) */

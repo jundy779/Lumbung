@@ -397,6 +397,8 @@ Sejak v45:
 - [x] Perapian tampilan: lantai beton, cahaya siang & malam, panel gudang, bilah kontrol HP · v71
 - [x] Model truk, mobil, motor & orang lebih realistis, desa di luar layar tidak digambar · v72
 - [x] Three.js terbaru (r188), tanpa CDN · v73
+- [x] Kota langsung tampil di laptop, panel bisa dilipat, hanya yang terlihat yang digambar · v74
+- [x] Forklift, gedung, dan pohon dibentuk ulang, daun bergoyang mengikuti angin · v75
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript
 

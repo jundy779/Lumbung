@@ -409,6 +409,7 @@ Object.assign(I18N_EN,{
   'Awal Jalan Tol':'Toll Road Begins','Akhir Jalan Tol':'Toll Road Ends','Truk & bus':'Trucks & buses','Gunakan lajur kiri':'Keep to the left lane','Siapkan kartu uang elektronik':'Have your e-money card ready','Masuk Tol Jagorawi':'Entering Jagorawi Toll Road',
   'Bay {0} dialihkan ke {1} yang sudah menunggu di area tunggu':'Bay {0} reassigned to {1}, already waiting in the holding area','Dari {0}':'From {0}','sedang dimuat':'loading now','lalu masuk Tol Jagorawi':'then onto the Jagorawi Toll Road','via Tol Jagorawi':'via the Jagorawi Toll Road',
   'luar kota via Tol Jagorawi':'out of town via Jagorawi Toll Road','Memuat ulang peta dengan gaya {0}…':'Reloading the map in {0} style…','realistis':'realistic','klasik':'classic',
+  /* v74 */ 'Lipat panel':'Collapse panel','Buka panel':'Expand panel','Lipat pelacakan':'Collapse tracking','Buka pelacakan':'Expand tracking',
   /* v73 */ 'Gagal memuat mesin 3D. Muat ulang halaman.':'The 3D engine failed to load. Please reload the page.',
   'Peta 3D butuh browser dengan WebGL 2. Perbarui browser atau nyalakan akselerasi perangkat keras, lalu muat ulang.':'The 3D map needs a browser with WebGL 2. Update your browser or turn on hardware acceleration, then reload.',
 });

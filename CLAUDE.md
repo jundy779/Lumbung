@@ -2,9 +2,24 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 73.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 75.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v75 (30 Des 2026), forklift, gedung, pohon (hanya View, sidik jari sama dengan v74)**:
+- d_part1 daun: `LEAFY` (gaya realistis & bukan Mode Ringan), `LEAF_TEX()` atlas 2 × 2 (`LEAF_CELL` broad/fine/frond/blade), `gLeafBall(cell,n)`, `gLeafCone(n)`, `gFrond(cell)`, `gCore(d)` (inti gumpal berindeks), `gTrunk`. Geometri daun bertanda `userData.leaf`. `leafInto(P)` = pemancar untuk `treeEmit` yang mengarahkan daun ke `P.leaf`; `Parts.build` merakitnya jadi **anak mesh** (tidak ikut `P.geometry()`). InstancedMesh pinggiran memakai `leafMat(true)`. Normal dipaksa menghadap keluar di shader. **Jangan pakai `alphaToCoverage`** (alpha bocor ke kanvas, muncul bintik putih malam hari). Angin: `LEAF_U.uT/uWd`, diisi `updateClouds`.
+- Gedung kota: `cityBldg(P,W,G,x,z,w,h,d,type)` tipe `apt/sirip/kisi/kaca`, `cityLawn`, `turbine`, `gBldg` (UV per sisi, 4 sel per ulangan), `WIN4()`/`PANE4()` = `{map,glow}`. Ragam dari `hsh`, bukan `R()`; `roofStuff` tetap dipanggil ke Parts buangan supaya urutan `R()` sama. Rumah desa: `houseBody`, `houseRoof`, `HOUSE4()`, `TILE_TEX()`, teras (`porch`, `awn`).
+- Forklift: `forkParts` memakai `gBody` (kunci `fk…`, `jk…`, `dv…`), `forkCarriage(A,tall)` untuk garpu & sandaran. Batas luar, posisi tiang (z 0,7), lampu putar, dan `stage` reach truck tidak berubah. `FORK_LOOK.reach` bertanda `reach:true`.
+- **`Parts.build` memakai material bersama (`vcMat`). Sebelum mengubah `transparent`/`opacity`/`emissive`, `clone()` dulu.**
+- d_part2: detail gudang (blok "v75" di `buildSiteView`, masuk `SHT`/`SHG` jadi ikut cangkang), detail toko & mal di `buildStoreView`.
+
+**Perubahan v74 (29 Des 2026), kota bawaan di laptop + panel lipat + gambar hanya yang terlihat (hanya View/UI, sidik jari sama dengan v73)**:
+- `InstPool` (d_part1): data asli di `src`/`srcC`/`sph`, buffer GPU diisi `cull()` tiap `renderFrame` lewat `poolCull(_frus)`. **Jangan menulis `pool.mesh.setMatrixAt`/`mesh.count`/`mesh.instanceMatrix` langsung; pakai `set`/`color`/`release`.** `flush()` kosong (sisa kompatibilitas). Posisi instance di buffer tidak sama dengan nomor slot.
+- `tileInit()` (startup, setelah `initWeatherFX`) mendaftarkan mesh `Parts` ≥ 1.500 segitiga & radius ≥ 30 m ke `TILE_M`; `meshCull` menyusun ulang index per petak 40 m (`TILE_P`), urutan bagian dipertahankan. Mesh ini wajib diam (kotak petak dihitung sekali dalam koordinat dunia). Mesh `Parts` lebar yang dibuat setelah startup tidak ikut.
+- `shadowReach()` = panjang bayangan per meter tinggi, dipakai supaya benda di luar layar yang bayangannya masuk layar tetap digambar.
+- **Semua render adegan wajib lewat `renderFrame()`** (memanggil pemangkasan). `renderer.render` langsung memakai hasil pemangkasan frame sebelumnya.
+- e_ui: `FOLD={track,detail}`, `setFold(k,on,quiet)`, kelas body `fold-track`/`fold-detail`, `localStorage['lumbung.lipat.*']`. Tampilan Bersih: kunci baru `lumbung.bersih`, hanya disimpan saat pengguna memilih (`lumbung.clean` lama hanya dihormati bila `'0'`); bawaan = `LOWPOWER`. `HOME_ZOOM` desktop 0,96 (1,5 di Tampilan Bersih).
+- Uji visual: `__L.TILE_M`, `__L.renderFrame`.
 
 **Perubahan v73 (28 Des 2026), Three.js r188 (hanya View, sidik jari sama dengan v72)**. Catatan lama yang menyebut r128, `encoding`, `updateRange`, atau `WebGLMultisampleRenderTarget` sudah tidak berlaku:
 - `assets/three-r188.min.js` = IIFE global `THREE` berisi **hanya nama `THREE.*` yang dipakai di src/**. Memakai kelas/konstanta baru → `npm run build` berhenti dengan pesan; jalankan ulang `alat/rakit-three.mjs` (petunjuk di file itu, butuh `three` + `esbuild` sementara). Naik versi = ganti nama file di shell.html juga.
