@@ -405,6 +405,7 @@ Sejak v45:
 - [x] Jalan, persimpangan, gerbang tol, dan simpang susun dirapikan, trotoar tepi kota, bahu jalan · v79
 - [x] Masjid, SPBU, warung, dan tiga pabrik Citeureup model baru · v80
 - [x] Desa dan sawah hidup: petani, kerbau, bebek, layang-layang, jalan kampung · v81
+- [x] Kota langsung tampil di HP dan versi HP lebih ringan · v82
 - [ ] Integrasi data nyata — termasuk sebagai tampilan "Toko Live" FUSIONIFY BOT
 - [ ] Migrasi ke TypeScript
 

@@ -629,7 +629,7 @@ $('#tvq').addEventListener('input',renderTable);
 $('#tvBody').addEventListener('click',e=>{const r=e.target.closest('[data-id]'); if(!r) return; const rec=Store.find(r.dataset.id); if(!rec) return; tableOpen=false; document.body.classList.remove('table-open'); $('#viewToggle span').textContent='Tabel'; select(rec,true);});
 
 /* ---------- seleksi, kamera, menu ---------- */
-const HOME_ZOOM=()=>isMobile()?0.82:CLEAN?1.5:0.96;   /* v74: saat kota tampil, jalan di depan gudang ikut terlihat */ /* tampilan awal lebih dekat: truk & forklift tampil besar */
+const HOME_ZOOM=()=>isMobile()?(CLEAN?0.82:0.58):CLEAN?1.5:0.96;   /* v74: saat kota tampil, jalan di depan gudang ikut terlihat */ /* tampilan awal lebih dekat: truk & forklift tampil besar */
 function flyTo(p,zoom,dur=0.9){ cam.flight={from:cam.target.clone(),to:p.clone(),z0:cam.zoom,z1:zoom??cam.zoomGoal,t:0,dur:reduceMotion?0.001:dur,dip:p.distanceTo(cam.target)>40}; follow=false; }
 function select(e,fly){
   if(e&&e.kind==='slot') e=e.palletId?Store.get('pallets',e.palletId):null;
@@ -1089,14 +1089,16 @@ Store.unread=2;
 document.body.classList.toggle('lowp',LOWPOWER); document.body.classList.toggle('look-real',LOOK.real); { const av=document.querySelector('.user .avatar'); if(av){ av.textContent=''; av.style.backgroundImage=`url(${AVATAR})`; av.classList.add('img'); } }
 await breathe(62,'Membangun kota…',true); buildCityView(); await breathe(70,'Membangun kota…'); buildOutskirts();
 for(const s of SITES()){ await breathe(72+s.idx*4,'Membangun gudang…'); buildSiteView(s); }
-await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); buildParked(); bindEntities(); initWeatherFX(); tileInit();
+await breathe(92,'Menyiapkan toko, kereta & armada…'); stores().forEach(buildStoreView); buildFactoryView(); buildRailView(); buildPedSignals(); initClouds(); buildParked(); bindEntities(); initWeatherFX(); tileInit(); if(LOWP) scene.traverse(o=>{ const g=o.geometry; if(!o.isMesh||o.isInstancedMesh||!o.castShadow) return; const n=(g.index?g.index.count:g.attributes.position.count)/3; if(!g.boundingSphere) g.computeBoundingSphere(); if(n<=60&&(g.boundingSphere.radius<0.9||o.material.map)) o.castShadow=false; });   /* v82: benda mungil & papan bergambar tidak ikut digambar ke peta bayangan HP */
+/* v82: Three.js mengurutkan benda padat menurut material, jadi tanah dan pelat jalan dulu digambar lebih dulu lalu tertutup semuanya. Permukaan paling bawah digambar terakhir supaya piksel yang tertutup tidak dihitung */
+scene.updateMatrixWorld(); scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.renderOrder||o.material.transparent||!o.material.isMeshStandardMaterial) return; const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld), w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z); if(w>150&&b.max.y<=0.13) o.renderOrder=b.max.y<=0.001?3:b.max.y<=0.045?2:1; });
 removeEventListener('keydown',holdKeys,true);
 if(QS.has("debug")) window.__L={TILE_M,renderFrame,roadInfo,RAMPS,POOLS,PAL:()=>PAL,PPL:()=>PPL,renderer,scene,camera,View,Store,cam,syncForkBreak,animPerson,updatePerson,RAIL,DESA,DS,dsSubj,desaShots,worldPos,setTimeMode,setWeather,syncView,CITY_TREES,CITY_BLDG,STN,LIFE,YARD,lfPath,syncLife,syncRail,syncStation,INSIDE,INV,enterInside,exitInside,select,
   ff(sec,dt=1/15){ for(let t=0;t<sec;t+=dt){ for(const s of SITES()) simSite(s,dt); for(const st of stores()) simStore(st,dt); simCity(dt); } syncView(0.016); }}; /* ?debug: buka objek inti untuk diagnosis & uji performa (Playwright) */
 /* v74: laptop langsung menampilkan kota; HP & perangkat ringan mulai dari Tampilan Bersih. Kunci lama 'lumbung.clean' terisi '1' otomatis
    sejak kunjungan pertama, jadi hanya nilai '0' (pasti pilihan pengguna) yang masih dihormati. */
 { let pref=null; try{ pref=localStorage.getItem('lumbung.bersih')??(localStorage.getItem('lumbung.clean')==='0'?'0':null); }catch(_){}
-  if(pref==='1'||(pref===null&&LOWPOWER)) setClean(true,true); else if(pref===null){ setTimeMode('siang'); setWeather('clear',true); } }
+  if(pref==='1') setClean(true,true); else if(pref===null){ setTimeMode('siang'); setWeather('clear',true); } }
 cam.target.copy(siteHome(0)); cam.zoom=cam.zoomGoal=HOME_ZOOM(); applyCam();
 syncView(0,performance.now());
 { const L=$('#loading'); L.classList.add('done'); setTimeout(()=>L.remove(),600); } refreshUI(true);
@@ -1412,8 +1414,10 @@ function bloomPass(mat,dst){ BLOOM.q.material=mat; renderer.setRenderTarget(dst)
 /* dipanggil sekali per frame sebelum renderFrame: menaikkan/menurunkan kekuatan dengan halus */
 function bloomTick(dt){ const n=ENV.cur?ENV.cur.n:0, want=bloomWant()&&!SIM_PAUSED;
   const tgt=want?Math.max(0,Math.min(1,(n-0.22)/0.5)):0; BLOOM.k+=(tgt-BLOOM.k)*(1-Math.exp(-dt*3)); if(BLOOM.k<0.004&&tgt===0) BLOOM.k=0; }
+let SH_N=1, SH_K=2;
 function renderFrame(){ camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_fm4);
   if(TILED.length&&!CLEAN) tileCull(_frus); poolCull(_frus); meshCull(_frus);   /* v72 & v74: hanya yang terlihat kamera yang dikirim ke GPU */
+  if(LOWP&&renderer.shadowMap.enabled){ renderer.shadowMap.autoUpdate=false; if((SH_N=(SH_N+1)%SH_K)===0) renderer.shadowMap.needsUpdate=true; }   /* v82: di HP peta bayangan digambar tiap dua frame (tiga bila HP kewalahan) */
   const s=BLOOM.k; renderer.setRenderTarget(null); renderer.render(scene,camera); if(s<=0.004) return;
   if(!BLOOM.q) bloomInit(); renderer.getDrawingBufferSize(BLOOM.v); const W=BLOOM.v.x|0, H=BLOOM.v.y|0;
   if(W!==BLOOM.w||H!==BLOOM.h){ BLOOM.w=W; BLOOM.h=H; if(BLOOM.rt) BLOOM.rt.dispose(); BLOOM.rt=new THREE.FramebufferTexture(W,H); BLOOM.rt.minFilter=BLOOM.rt.magFilter=THREE.LinearFilter; const w2=Math.max(1,W>>1), h2=Math.max(1,H>>1), w4=Math.max(1,W>>2), h4=Math.max(1,H>>2);
@@ -1430,17 +1434,20 @@ function renderFrame(){ camera.updateMatrixWorld(); _fm4.multiplyMatrices(camera
 /* ---------- performa adaptif ----------
    1) Batas 60 fps: layar 90/120 Hz tidak perlu menggambar dua kali lebih sering (hemat baterai & panas di ponsel/laptop).
    2) Resolusi dinamis: bila rata-rata frame > 26 ms (di bawah ±38 fps) selama 2 dtk, resolusi render turun 0,25 langkah
-      (paling rendah 1× di desktop, 0,75× di ponsel). Bila sudah di batas bawah dan masih berat, peta bayangan diperkecil.
+      (paling rendah 1× di desktop & Mode Ringan, 1,25× di ponsel; v82: dikembalikan bila tidak terbukti lebih cepat). Bila sudah di batas bawah dan masih berat, peta bayangan diperkecil.
       Saat ringan lagi (< 20 ms tiga kali berturut-turut), resolusi naik kembali sampai bawaan perangkat.
    ?hq mematikan penyesuaian otomatis (untuk foto/rekaman). Status terakhir di window.__perf. */
-const PERF={off:QS.has('hq'), base:renderer.getPixelRatio(), min:LOWP?0.75:1, acc:0, n:0, t:0, fast:0, drawn:0};
+const PERF={off:QS.has('hq'), base:renderer.getPixelRatio(), min:Math.min(renderer.getPixelRatio(),LOWP&&!LIGHT.on?1.25:1), acc:0, n:0, t:0, fast:0, drawn:0};
 PERF.pr=PERF.base;
 function perfSetPR(pr){ PERF.pr=pr; renderer.setPixelRatio(pr); resize(); }
 function perfTick(rdt){ if(PERF.off||SIM_PAUSED||document.hidden||rdt>0.25) return; PERF.acc+=rdt; PERF.n++; PERF.t+=rdt; if(PERF.t<2) return;
   const avg=PERF.acc/PERF.n; PERF.acc=PERF.n=PERF.t=0;
+  /* v82: ketajaman hanya diturunkan kalau terbukti menambah kecepatan. Di HP yang mentok di prosesor, gambar buram tidak membuat lebih lancar, jadi dikembalikan */
+  if(PERF.coba){ const c=PERF.coba; PERF.coba=null; if(avg>c.avg*0.92&&avg>0.02){ PERF.kunci=true; PERF.fast=0; perfSetPR(c.pr); return; } }
   if(avg>0.026){ PERF.fast=0;
     if(BLOOM.k>0.05&&BLOOM.pref==='auto'&&!QS.get('bloom')) BLOOM.perfOff=true;   /* v67: matikan bloom otomatis dulu */
-    else if(PERF.pr>PERF.min+0.01) perfSetPR(Math.max(PERF.min,PERF.pr-0.25));
+    else if(LOWP&&renderer.shadowMap.enabled&&SH_K<3) SH_K=3;   /* bayangan lebih jarang digambar: nyaris tak terlihat, beban turun */
+    else if(PERF.pr>PERF.min+0.01&&!PERF.kunci){ PERF.coba={avg,pr:PERF.pr}; perfSetPR(Math.max(PERF.min,PERF.pr-0.25)); }
     else if(sun.shadow.mapSize.x>1024){ const n=sun.shadow.mapSize.x/2; sun.shadow.mapSize.set(n,n); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }
   else if(avg<0.02&&PERF.pr<PERF.base-0.01){ if(++PERF.fast>=3){ PERF.fast=0; perfSetPR(Math.min(PERF.base,PERF.pr+0.25)); } }
   else PERF.fast=0;

@@ -14,14 +14,15 @@ const View={spinners:[],vapor:[],clutter:[],lampPts:[],nightMats:[],barriers:[],
 await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,1500))]);
 if(!window.THREE){ $('#loading').textContent=T('Gagal memuat mesin 3D. Muat ulang halaman.'); return; }
 const canvas = $('#scene');
-/* v58: Mode Ringan = tanpa MSAA, resolusi 1×, tanpa bayangan (lihat LIGHT di a_core) */
+/* v58: Mode Ringan = tanpa bayangan, geometri & tekstur lebih kecil (lihat LIGHT di a_core).
+   v82: penghalus tepi (MSAA) menyala lagi dan resolusi 1,25×; tanpa itu garis tampak pecah di layar HD+ */
 /* v73: Three.js r188 (dulu r128). Semua warna di kode ini sudah diubah ke linear secara eksplisit lewat C()/convertSRGBToLinear,
    jadi konversi otomatis dimatikan. Satuan cahaya baru: intensitas lampu dikali π (LPI) supaya terang adegan sama. */
 THREE.ColorManagement.enabled=false; const LPI=Math.PI;
-let renderer; try{ renderer=new THREE.WebGLRenderer({canvas, antialias:!LIGHT.on, powerPreference:LIGHT.on?'low-power':'default'}); }
+let renderer; try{ renderer=new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:LIGHT.on?'low-power':'default'}); }
 catch(_){ $('#loading').textContent=T('Peta 3D butuh browser dengan WebGL 2. Perbarui browser atau nyalakan akselerasi perangkat keras, lalu muat ulang.'); return; }   /* r163+ tidak lagi mendukung WebGL 1 */
 const LOWP=LIGHT.on||matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=4;
-renderer.setPixelRatio(Math.min(devicePixelRatio,LIGHT.on?1:LOWP?1.5:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,LIGHT.on?1.25:LOWP?1.5:2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 /* v44: tone mapping filmis di gaya realistis: sorotan matahari tidak "terbakar" putih dan bayangan punya kedalaman */
 if(LOOK.real){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.9; }
@@ -347,8 +348,10 @@ class Parts{
     }
     if(tp) tp.o[pi]=io;
     const g=new THREE.BufferGeometry(); if(tp) g.userData.tp=tp;
-    g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
-    g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('uv',new THREE.BufferAttribute(uvs,2)); g.setIndex(new THREE.BufferAttribute(ind,1));
+    /* v82: di HP normal 8 bit, warna 16 bit, dan index 16 bit bila cukup (44 → 32 byte per titik); geometri yang dipakai ulang tetap utuh */
+    const pk=LOWP&&!this.keep, q4=(T,s,mx)=>{ const o=new T(nv*4); for(let i=0;i<nv;i++){ for(let a=0;a<3;a++) o[i*4+a]=Math.round(clamp(s[i*3+a],-1,1)*mx); o[i*4+3]=mx; } return new THREE.BufferAttribute(o,4,true); };
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',pk?q4(Int8Array,nor,127):new THREE.BufferAttribute(nor,3));
+    g.setAttribute('color',pk?q4(Uint16Array,col,65535):new THREE.BufferAttribute(col,3)); g.setAttribute('uv',new THREE.BufferAttribute(uvs,2)); g.setIndex(new THREE.BufferAttribute(pk&&nv<65535?new Uint16Array(ind):ind,1));
     g.computeBoundingSphere();
     /* v58: Mode Ringan: gabungan statis tidak pernah dibaca lagi di CPU, jadi salinan JS-nya dibuang setelah dikirim ke GPU */
     if(LIGHT.on&&!this.keep) for(const a of [...Object.values(g.attributes),g.index]) a.onUpload(function(){ if(!g.userData.cpu) this.array=new this.array.constructor(0); });   /* userData.cpu = masih dipakai raycast (tagRef) */
@@ -410,7 +413,7 @@ function drawLogo(x,cx,cy,size){ if(logoReady()) x.drawImage(LOGO_IMG,cx-size/2,
 function logoTex(w,h,draw){ const t=canvasTex(w,h,draw); if(!logoReady()) LOGO_IMG.addEventListener('load',()=>{ const c=t.image, x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); draw(x,c.width,c.height); t.needsUpdate=true; },{once:true}); return t; }
 /* v58: Mode Ringan menggambar tekstur besar (> 256 px) di kanvas setengah ukuran; fungsi gambar tetap memakai koordinat penuh lewat scale() */
 function canvasTex(w,h,draw){const cv=document.createElement('canvas'), k=LIGHT.on&&Math.max(w,h)>256?0.5:1; cv.width=Math.round(w*k);cv.height=Math.round(h*k); const cx=cv.getContext('2d'); if(k<1) cx.scale(k,k); draw(cx,w,h);
-  const t=new THREE.CanvasTexture(cv);t.anisotropy=LIGHT.on?2:8;t.colorSpace=THREE.SRGBColorSpace;return t;}
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=LOWP?2:8;t.colorSpace=THREE.SRGBColorSpace;return t;}
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
 const doorMat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF8';x.fillRect(0,0,w,h);x.fillStyle='#CCD4EC';for(let y=6;y<h;y+=11)x.fillRect(0,y,w,2);})});
 const trailerDoorTex=canvasTex(64,128,(x,w,h)=>{x.fillStyle='#E9EDF7';x.fillRect(0,0,w,h);x.fillStyle='#B9C2DC';x.fillRect(18,6,5,h-12);x.fillRect(42,6,5,h-12);x.fillStyle='#D3DAEC';x.fillRect(0,0,w,4);x.fillRect(0,h-4,w,4);});

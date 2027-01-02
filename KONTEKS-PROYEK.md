@@ -369,6 +369,8 @@ v45: `PERF` di e_ui (batas 60 fps dengan jadwal rata, resolusi dinamis 0,25 lang
 
 **Selesai (v81):** Desa dan sawah di pinggir kota diisi bangunan kecil, jalan kampung, warga, dan hewan (hanya lapis View, gaya realistis). Rincian di CHANGELOG dan CLAUDE.md.
 
+**Selesai (v82):** Kota tampil bawaan di HP dan jalur gambar ringan khusus HP. **Ditunda:** "Tanya Lumbung" (asisten AI), menunggu API key Claude. Rincian di CHANGELOG dan CLAUDE.md.
+
 **Selesai (v77):** taman, kafe, dan lapangan di blok kota diisi warga yang ikut jam & cuaca (hanya lapis View). Rincian di CHANGELOG dan CLAUDE.md.
 
 **Selesai (v76):** halaman blok kota, toko, dan gudang diisi parkiran, taman, dan setapak (hanya lapis View). Rincian di CHANGELOG dan CLAUDE.md.

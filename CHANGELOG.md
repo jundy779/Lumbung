@@ -1,5 +1,15 @@
 # Changelog
 
+## v82 · 31 Des 2026
+Kota dan desa langsung tampil di HP, dan versi HP jauh lebih ringan. Simulasi tidak berubah (sidik jari sama dengan v81).
+
+- **Tampilan awal HP:** kota tampil sejak awal dengan sudut lebih lebar, jadi jalan, pohon, dan taman ikut terlihat. Tampilan bersih tetap ada di menu titik tiga, dan pilihan yang pernah disimpan pengguna tetap dipakai.
+- **Lebih ringan di HP** (diukur di peramban uji, profil HP): waktu gambar tampilan awal 453 → 307 ms walau sekarang kotanya tampil, area kampung 325 → 174 ms, pabrik 229 → 94 ms, sawah 101 → 60 ms. Mode Ringan: tampilan awal 108 → 66 ms.
+- **JavaScript per frame** turun sekitar 30%: truk, forklift, mobil, dan orang di luar layar tidak dihitung, jam WIB tidak lagi memanggil format tanggal tiap frame, dan matriks adegan dihitung sekali.
+- **Data 3D di HP** 187 → 139 MB.
+- **Gambar tidak pecah lagi di HP spek rendah:** ketajaman otomatis dulu bisa turun sampai 0,75×, sekarang paling rendah 1,25× (Mode Ringan 1×), dan dikembalikan kalau ternyata tidak membuat lebih lancar. Mode Ringan kini memakai penghalus tepi dan resolusi awal 1,25×.
+- **Perbaikan:** noda biru besar di parkiran belakang gudang diganti bayangan per mobil.
+
 ## v81 · 30 Des 2026
 Desa dan sawah di pinggir kota sekarang berpenghuni. Simulasi tidak berubah (sidik jari sama dengan v80).
 

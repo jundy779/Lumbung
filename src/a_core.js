@@ -25,7 +25,7 @@ const SEED = (()=>{ const v=QS.get('seed')??(typeof __LUMBUNG_SEED!=='undefined'
 const SEEDED = QS.has('seed')||typeof __LUMBUNG_SEED!=='undefined';
 const RAND = rng(SEED);
 const strHash = s => { let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
-function nowWIB(){ return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'})); }
+function nowWIB(){ const n=Math.floor(Date.now()/1000)*1000, d=new Date(n); return new Date(n+(420+d.getTimezoneOffset())*60000); }   /* v82: WIB = UTC+7 tetap; toLocaleString di sini dulu memakan ±0,2 ms per frame */
 const hm = d => pad(d.getHours())+':'+pad(d.getMinutes());
 const minsFrom = m => { const h=(typeof Store!=='undefined'&&Store.clock)?Store.clock.hour:null; if(h==null){ const d=nowWIB(); d.setMinutes(d.getMinutes()+Math.round(m)); return hm(d); }
   let t=Math.round(h*60+m); t=((t%1440)+1440)%1440; return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); };

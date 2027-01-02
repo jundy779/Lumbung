@@ -2,9 +2,19 @@
 
 Dokumen ini adalah "otak cadangan" proyek Lumbung. Ditulis dari pembacaan penuh seluruh `src/` (3.434 baris), uji jalan di Chromium headless (desktop 1440×900 dan ponsel 390×844), dan simulasi headless 30 serta 150 menit. Taruh file ini di root repo supaya sesi AI berikutnya langsung paham tanpa membaca ulang 320 KB kode.
 
-Patokan versi: `package.json` 81.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
+Patokan versi: `package.json` 82.0.0 (peta baris di bawah masih mengacu ke 28.0.0), CHANGELOG terakhir v28.3 (17 Okt 2026). Kalau kode berubah, perbarui bagian yang terdampak, terutama nomor baris.
 
 **Hubungan dengan `KONTEKS-PROYEK.md`:** dokumen itu ringkasan resmi proyek (aturan kerja, invariant keselamatan §11, pelajaran dari bug §14, backlog §15). `CLAUDE.md` ini pelengkapnya: peta kode yang lebih rinci dengan nomor baris, temuan audit, dan resep pengembangan. Kalau keduanya bertentangan soal aturan kerja, `KONTEKS-PROYEK.md` yang berlaku.
+
+**Perubahan v82 (31 Des 2026), kota bawaan di HP + jalur ringan HP (hanya View/UI, sidik jari sama dengan v81)**:
+- Bawaan Tampilan Bersih kini mati di semua perangkat (hanya nyala bila `lumbung.bersih='1'`). `HOME_ZOOM` HP: 0,58 (0,82 di Tampilan Bersih).
+- d_part2 `lowShader(sh,m)` dipasang di prototipe `MeshStandardMaterial.onBeforeCompile` **hanya bila `LOWP`**: `NZ_GLSL` (`gNoise`/`gFbm` dari tekstur `NZ_TEX`), `SH1_GLSL` (makro `getShadow` dua ketukan), `ENV_GLSL` (pantulan dari gradien, ganti warna `vehEnv()` = ganti juga di sini), `FLAT_GLSL` untuk `litFlat(m)` (kasar > 0,5, bukan logam, tanpa `envMap`): cahaya Lambert tanpa kilau. `customProgramCacheKey` membedakan `litFlat`. Mengubah `roughness`/`envMap` setelah kompilasi di HP perlu `needsUpdate`.
+- `onView(x,z,r,h)` (dunia, termasuk panjang bayangan) dipakai `syncView`: truk & forklift jauh `v.far` → grup disembunyikan (`visUMW` melewati matriksnya) beserta paletnya; orang jauh `v.off2`; mobil jauh `CAR_OFF`. `View.noCull=true` mematikan untuk uji banding. Di HP pose orang dihitung selang-seling.
+- **`syncView` tidak lagi memanggil `scene.updateMatrixWorld()`.** Kode baru yang membaca `matrixWorld` di tengah frame wajib `updateWorldMatrix(true,false)` dulu.
+- Ketajaman HP: `PERF.min` 1,25 (Mode Ringan: awal 1,25, min 1, MSAA menyala lagi; menggantikan angka 0,75 di catatan v45 dan "tanpa antialias, pixel ratio 1" di v58). Urutan `perfTick` saat berat: bloom mati → `SH_K=3` (bayangan tiap tiga frame, `LOWP`) → turun 0,25. Setelah turun, `PERF.coba` membandingkan 2 dtk berikutnya: tidak lebih cepat minimal 8% → ketajaman dikembalikan dan `PERF.kunci=true`.
+- `renderFrame` di HP memperbarui peta bayangan tiap dua frame. Startup (setelah `tileInit`): benda mungil/papan bergambar tidak membayangi di HP; permukaan paling bawah selebar > 150 m diberi `renderOrder` 1–3 supaya digambar terakhir (semua perangkat).
+- `Parts.build` di HP: normal `Int8`×4, warna `Uint16`×4 (normalized), index 16 bit bila cukup; tidak berlaku untuk `geometry()`/`keep`.
+- `nowWIB()` = UTC+7 dihitung langsung. "Tanya Lumbung" ditunda sampai ada API key.
 
 **Perubahan v81 (30 Des 2026), desa & sawah hidup (hanya View/UI, gaya realistis, sidik jari sama dengan v80)**:
 - d_part1 sebelum `buildOutskirts`: `DESA={sc,saung,ronda,lanes,blk,shot}`. `sawah81(g,PL,TT,RT)` (petak, ubin, rumah tani) dan `kampung81(g,K,H)` dipanggil di `buildOutskirts` setelah daftar rumah jadi, sebelum penyaringan pohon. **Ragam baru wajib dari `hsh`, bukan `R()`**, supaya letak petak & rumah tidak bergeser. `dBlk(x,z,hw,hd)` mencatat tapak (kotak 16 m), `dHit` memeriksanya; pohon ikut menghindarinya dan jalan di `DESA.lanes`.
